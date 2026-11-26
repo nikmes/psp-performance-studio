@@ -1,23 +1,72 @@
 # Build outputs
 /build/
 /build-*/
+/out/
 /cmake-build-*/
-/site/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+compile_commands.json
+.ninja_deps
+.ninja_log
+*.ninja
 *.o
+*.obj
 *.a
+*.lib
+*.so
+*.dylib
+*.dll
+*.exe
 *.elf
 *.prx
 *.pbp
+*.pdb
+*.ilk
+*.exp
+*.map
+
+# CMake user files
+CMakeUserPresets.json
+
+# Documentation site and Python tooling
+/site/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
 
 # Local tool state
 ai-memory.db*
 *.psptrace
 *.psptrace.partial
+*.trace
+*.pftrace
+*.perfetto-trace
 *.log
 
-# Editor and OS files
+# IDE, editor and OS files
 .DS_Store
+Thumbs.db
 .idea/
 .vscode/
+.vs/
 *.swp
 *.swo
+*.user
+*.suo
+*.VC.db
+*.VC.opendb
+.clangd/
+.cache/
+.ccls-cache/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# Local captures and media
+*.iso
+*.cso
+*.wav
