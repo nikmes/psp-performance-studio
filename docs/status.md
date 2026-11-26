@@ -1,0 +1,70 @@
+# Project Status
+
+> **Status:** Living · **Last updated:** 2026-11-25
+
+This is the one-screen answer to “where are we?”. Update it at every sprint review and phase gate.
+
+## Current state
+
+| Field | Value |
+|---|---|
+| Project state | **Design-only**; no product source code, build system or tests |
+| Version control | Git initialized; documentation committed |
+| Current phase | **Phase 0 — Research and foundations** (planned, not started) |
+| Active sprint | **None**; next is [Sprint 0 — Kickoff](sprints/sprint-00-kickoff.md) |
+| Next gate | Phase 0 gate after Sprint 2 |
+| Documentation site | Running at `0.0.0.0:9001`; `mkdocs build --strict` passes |
+| Latest measured baseline | None yet; first is the Sprint 1 USB baseline |
+| V1 boundary | Windows-only UI, one PSP model/CFW baseline, one workload family, no Remote Screen/plugin API/macOS |
+
+## Phase status
+
+| Phase | Name | Status |
+|---|---|---|
+| 0 | Research and foundations | Planned |
+| 1 | Transport and telemetry | Planned |
+| 2 | SDK instrumentation and CPU | Planned |
+| 3 | GE and frame timeline | Planned |
+| 4 | Memory, VFPU, ME and cache | Planned |
+| 5 | Graphics lab and benchmarks | Planned |
+| 6 | Studio UI v1 | Planned |
+| 7 | Platforms and extensions | Planned |
+| 8 | Optimization and ecosystem evolution | Planned |
+
+## Blockers and unknowns
+
+| Item | Impact | Next action | Owner |
+|---|---|---|---|
+| Hardware and CFW/HEN baseline | Blocks Phase 0 hardware work | Confirm model, motherboard revision, firmware and PSPLink connection | TBD |
+| PSPLink Next / USBHostFS fork path | Blocks Sprint 1 and transport work | Confirm local/private location in Sprint 0 | TBD |
+| PSPProfiler and PSP-GPLab locations | Blocks target-agent and benchmark work | Confirm paths and owners in Sprint 0 | TBD |
+| Test framework choice | Blocks the first test skeleton | Choose Catch2, doctest or GoogleTest in Sprint 0 | TBD |
+| Target-agent privilege | Blocks the instrumented path | Record an ADR after the Sprint 1 probe | TBD |
+| Profiler block at `0xBC400000` | Unknown capability | Probe access and semantics in Phase 0/2 | TBD |
+
+## Decisions due
+
+| Decision | Needed by | Status |
+|---|---|---|
+| Test framework | Sprint 0 | Open |
+| C++ standard and build presets | Sprint 0 | Open |
+| Target-agent privilege | Sprint 1 | Open |
+| Trace compression default | Sprint 2 | Open |
+| Profiler-block usefulness | Phase 2 | Open |
+| VFPU canonical microbenchmark | Phase 2 | Open |
+
+## Next actions
+
+1. Execute [Sprint 0 — Kickoff](sprints/sprint-00-kickoff.md): repository, checkouts, hardware, protocol/trace review and reference study.
+2. Run [Sprint 1 — USB baseline](sprints/sprint-01-usb-baseline.md).
+3. Run [Sprint 2 — Protocol and trace v0](sprints/sprint-02-protocol-trace-v0.md).
+4. Hold the Phase 0 gate review and update this page.
+
+## Links
+
+- [`delivery-model.md`](delivery-model.md) — how program, phases and sprints relate.
+- [`phases.md`](phases.md) — phase definitions and exit criteria.
+- [`sprints/README.md`](sprints/README.md) — sprint process.
+- [`measurements/README.md`](measurements/README.md) — evidence policy.
+- [`open-questions.md`](open-questions.md) — unresolved decisions.
+- [`risks.md`](risks.md) — risk register.

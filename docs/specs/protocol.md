@@ -1,0 +1,236 @@
+# Host↔Device Protocol
+
+> **Status:** Draft v0.1 · **Last updated:** 2026-11-24
+
+This is the intended wire contract between the host core and the PSP target agent. It is not implemented. The layout may change before v0 is frozen in Phase 0.
+
+## 1. Scope
+
+Covers:
+
+- framing and integrity;
+- session lifecycle and version negotiation;
+- capability advertisement;
+- telemetry stream registration and sample encoding;
+- flow control and priority classes;
+- error reporting and recovery.
+
+Does not cover:
+
+- the PSPLink USB device API itself;
+- file transfer semantics (owned by PSPLink Next / USBHostFS Next);
+- trace file layout (see [`trace-format.md`](trace-format.md));
+- metric definitions (see [`measurement-methods.md`](measurement-methods.md)).
+
+## 2. Design goals
+
+- Work over a stream-like USB transport with no assumption of low latency.
+- Never block the PSP application waiting for the host.
+- Make loss visible: sequence gaps and drop reports are normal protocol events.
+- Allow additive evolution without breaking older agents.
+- Keep control traffic small and always ahead of bulk data.
+- Validate every length before allocating.
+
+## 3. Transport assumptions
+
+- The link provides an ordered byte stream, but may stall, disconnect or reset.
+- Throughput and latency are unknown until measured in Phase 0.
+- The device is the data producer for telemetry; the host is the consumer and credit grantor.
+- Compression may be applied to bulk payloads, not to control frames.
+- USBHostFS reports a 64 KiB maximum read block and a 1 MiB maximum write block; treat these as starting points, not guarantees.
+- The hostfs driver writes back the data cache (`sceKernelDcacheWritebackRange`) before DMA. The target agent must do the same before handing buffers to USB.
+
+## 4. Primitives
+
+- Little-endian.
+- Unsigned integers only unless stated.
+- `u8`, `u16`, `u32`, `u64` are fixed-width.
+- CRC is CRC-32C (Castagnoli), stored little-endian.
+- Timestamps are microseconds. Device timestamps use the device monotonic clock; the method is recorded in the session metadata.
+
+## 5. Frame format
+
+Every frame begins with a fixed 36-byte header.
+
+| Field | Width | Notes |
+|---|---|---|
+| `magic` | 4 bytes | ASCII `PSP1`. |
+| `version_major` | u8 | Incompatible changes. |
+| `version_minor` | u8 | Additive changes. |
+| `type` | u8 | See frame types. |
+| `flags` | u8 | Bit 0 ACK requested, bit 1 response, bit 2 drop report follows, bit 3 compressed payload; rest reserved, must be zero. |
+| `header_len` | u16 | 36 for v0. |
+| `stream_id` | u16 | 0 for control frames. |
+| `seq` | u32 | Per stream; wraps. |
+| `device_ts_us` | u64 | Device monotonic time at send. |
+| `payload_len` | u32 | 0 allowed. |
+| `header_crc32c` | u32 | Over the preceding 28 header bytes. |
+| `payload_crc32c` | u32 | Over the payload; 0 when `payload_len` is 0. |
+
+Size limits:
+
+| Class | Maximum payload |
+|---|---|
+| Control | 4 KiB |
+| Telemetry | 64 KiB per frame |
+| Bulk | 1 MiB per chunk |
+
+A receiver that sees a length above its class limit treats the frame as corrupt and resynchronizes.
+
+## 6. Frame types
+
+| Value | Name | Class | Purpose |
+|---|---|---|---|
+| `0x01` | `HELLO` | Control | Host opens a session, proposes version. |
+| `0x02` | `HELLO_ACK` | Control | Device accepts, reports version and identity. |
+| `0x03` | `CAPS` | Control | Feature bitmap, limits, metric registry version. |
+| `0x04` | `CONFIG` | Control | Host configures streams and rates. |
+| `0x05` | `START` | Control | Begin capture. |
+| `0x06` | `STOP` | Control | End capture. |
+| `0x07` | `HEARTBEAT` | Control | Host liveness and clock sample. |
+| `0x08` | `HEARTBEAT_ACK` | Control | Device clock sample. |
+| `0x09` | `CREDIT` | Control | Host grants class credits. |
+| `0x0A` | `CLOSE` | Control | Graceful shutdown. |
+| `0x0B` | `STREAM_INFO` | Control | Describes a metric stream. |
+| `0x0E` | `ACK` | Control | Acknowledges a specific `seq`, carries a status code. |
+| `0x10` | `TELEMETRY` | Telemetry | A batch of samples for one stream. |
+| `0x11` | `EVENT` | Telemetry | Timestamped discrete event. |
+| `0x12` | `DROP_REPORT` | Telemetry | Explicit gap declaration. |
+| `0x20` | `BULK_BEGIN` | Bulk | Starts a bulk object. |
+| `0x21` | `BULK_CHUNK` | Bulk | Carries bulk bytes. |
+| `0x22` | `BULK_END` | Bulk | Ends a bulk object, carries its digest. |
+| `0x7E` | `ERROR` | Control | Error with code and detail. |
+| `0x7F` | `RESET` | Control | Abort the session and resynchronize. |
+
+## 7. Session lifecycle
+
+```mermaid
+sequenceDiagram
+    participant H as Host
+    participant D as Device
+    H->>D: HELLO (version, nonce)
+    D->>H: HELLO_ACK (version, device info)
+    H->>D: CAPS? (or device sends CAPS)
+    D->>H: CAPS (features, limits)
+    H->>D: CONFIG (streams, rates)
+    D->>H: ACK
+    H->>D: START
+    D->>H: ACK
+    loop capture
+        D->>H: TELEMETRY / EVENT
+        H->>D: HEARTBEAT
+        D->>H: HEARTBEAT_ACK
+        H->>D: CREDIT
+    end
+    H->>D: STOP
+    D->>H: ACK
+    H->>D: CLOSE
+```
+
+Rules:
+
+- A device may send `CAPS` immediately after `HELLO_ACK`.
+- The host must not send `START` before `CONFIG` is acknowledged.
+- `RESET` may be sent by either side at any time. It discards the session; the host reconnects.
+- `CLOSE` finalizes the session gracefully; the device must stop streaming before acknowledging.
+
+## 8. Version negotiation and capabilities
+
+- Major versions are incompatible. A receiver rejects a different major with `ERROR(BAD_VERSION)`.
+- Minor versions are additive. Unknown frame types in the data classes are skipped; unknown control types produce `ERROR(UNKNOWN_TYPE)`.
+- Capabilities are a 64-bit feature bitmap plus a metric-registry version.
+- Feature bits cover: streaming telemetry, events, bulk objects, compression, crash flush, Memory Stick fallback, per-stream configurable rates, kernel-assisted collection.
+- The metric registry is versioned separately from the protocol. A host that does not know a metric ID may record it as opaque bytes but must not invent semantics.
+
+## 9. Telemetry schema
+
+### Stream registration
+
+`STREAM_INFO` fields:
+
+| Field | Type | Notes |
+|---|---|---|
+| `stream_id` | u16 | Non-zero, unique per session. |
+| `metric_id` | u32 | Registry identifier. |
+| `source_id` | u16 | CPU, GE, ME, memory, USB, or subsystem-specific. |
+| `unit` | u8 | Registry code (percent, nanoseconds, bytes, count, …). |
+| `value_type` | u8 | `u8/u16/u32/u64/f32/f64/TLV`. |
+| `nominal_rate_hz` | u32 | 0 for event streams. |
+| `provenance` | u8 | Default for the stream; samples may override. |
+| `method_id` | u32 | Method registry identifier. |
+| `name_len` | u16 | UTF-8 bytes. |
+| `name` | bytes | Human-readable, not used for identity. |
+
+### Sample batch
+
+`TELEMETRY` payload for one stream:
+
+| Field | Type | Notes |
+|---|---|---|
+| `sample_count` | u16 | |
+| `sample_bytes` | u16 | Bytes per fixed-size sample, or 0 for variable. |
+| `samples` | records | Each record starts with timestamp, sequence, quality, provenance. |
+
+Sample record header:
+
+| Field | Type | Notes |
+|---|---|---|
+| `device_ts_us` | u64 | |
+| `seq` | u32 | Per stream. |
+| `quality` | u8 | Confidence or validity flags. |
+| `provenance` | u8 | Overrides the stream default. |
+| `payload_len` | u16 | 0 for a pure timestamped marker. |
+| `payload` | bytes | Typed by the stream registration. |
+
+### Drops
+
+A producer that drops samples must send `DROP_REPORT` with `stream_id`, `first_missing_seq`, `count` and a reason code. The consumer also detects gaps from `seq`; an explicit report is authoritative and prevents double counting.
+
+## 10. Flow control and QoS
+
+- The host grants byte credits per class. The device tracks remaining credit.
+- **Control** has reserved credit and is never blocked by telemetry or bulk.
+- **Telemetry** is best effort. On overflow the device drops the oldest samples, increments its drop counter, and reports the gap.
+- **Bulk** only transmits when bulk credit is available. A bulk object that cannot complete before credit exhaustion is delayed, not truncated mid-object.
+- Device-side queues are bounded and preallocated. The device never blocks the application for USB.
+- The host may reduce credit to rebalance the link; it may not revoke credit already granted.
+
+## 11. Errors and recovery
+
+| Code | Name | Meaning |
+|---|---|---|
+| `0x0001` | `BAD_VERSION` | Incompatible major version. |
+| `0x0002` | `BAD_FRAME` | Header invalid. |
+| `0x0003` | `CRC` | Header or payload checksum failed. |
+| `0x0004` | `UNKNOWN_TYPE` | Control frame type not supported. |
+| `0x0005` | `UNSUPPORTED_CAP` | Requested capability unavailable. |
+| `0x0006` | `BAD_CONFIG` | Invalid stream, rate or limit. |
+| `0x0007` | `NO_CREDIT` | Bulk send attempted without credit. |
+| `0x0008` | `BUSY` | Device cannot accept the command now. |
+| `0x0009` | `INTERNAL` | Target agent fault. |
+| `0x000A` | `TRUNCATED` | Object ended early. |
+| `0x000B` | `TIMEOUT` | Expected frame did not arrive. |
+
+Recovery:
+
+- Resynchronize on `magic` plus a valid header CRC.
+- A corrupt payload may be skipped if framing is intact; report the drop.
+- Repeated CRC failures trigger `RESET` and reconnect.
+- A reconnect starts a new session; recordings record the session boundary.
+
+## 12. Safety limits
+
+- Validate `payload_len`, `header_len`, counts and string lengths before allocation.
+- No unbounded recursion or allocation from untrusted fields.
+- The host protocol decoder is a fuzz target.
+- The device validates host commands and rejects writes outside declared buffers. Arbitrary memory access is a separate, explicit debug capability, not part of telemetry.
+- Compression is applied per bulk chunk with a declared uncompressed size limit.
+
+## 13. Open questions
+
+- Exact constraints of the PSPLink Next device API (packet size, blocking behaviour, buffer ownership).
+- Whether transport-level retransmission is available or whether loss must be tolerated end to end.
+- Whether zstd is practical on the PSP for bulk chunks or only on the host.
+- Multi-device sessions: one stream namespace per device or a global one.
+- Whether `EVENT` and `TELEMETRY` should share sequence space.
+- Conformance test vectors and a reference decoder.

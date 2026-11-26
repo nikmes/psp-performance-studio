@@ -1,0 +1,72 @@
+# Architecture Decision Records
+
+> **Status:** Living · **Last updated:** 2026-11-24
+
+An Architecture Decision Record (ADR) captures one decision, the context that forced it, and what it costs. ADRs are the binding memory of this project.
+
+## Index
+
+| ADR | Title | Status |
+|---|---|---|
+| [0001](0001-core-gui-separation.md) | The measurement core must not depend on any GUI | Accepted |
+| [0002](0002-host-side-recording.md) | Host-side rolling recording with a small device safety buffer | Proposed |
+| [0003](0003-windows-first-native-ui.md) | Windows-first native UI with a portable core | Proposed |
+| [0004](0004-measurement-provenance.md) | Provenance is part of every metric sample | Accepted |
+| [0005](0005-usb-link-qos.md) | The shared USB link is scheduled with priority classes | Proposed |
+
+## Status values
+
+| Status | Meaning |
+|---|---|
+| **Proposed** | Under discussion; implementation may begin behind a flag, but the decision is not binding. |
+| **Accepted** | Binding. Changing it requires a new ADR that supersedes it. |
+| **Superseded** | Replaced by a later ADR; kept for history. |
+| **Rejected** | Considered and not adopted; kept so the reasoning is not repeated. |
+
+## When to write one
+
+Write an ADR when a choice:
+
+- constrains more than one component;
+- is expensive to reverse;
+- resolves a repeated debate;
+- changes a previously accepted decision;
+- trades one quality (cost, portability, fidelity) against another.
+
+Do not write one for naming a variable or choosing a local helper.
+
+## Template
+
+```markdown
+# ADR-NNNN: Title
+
+> **Status:** Proposed · **Date:** YYYY-MM-DD · **Supersedes:** none
+
+## Context
+
+What forces the decision? What is true today?
+
+## Decision
+
+What we will do, stated in the present tense.
+
+## Consequences
+
+What becomes easier, what becomes harder, and what must be enforced.
+
+## Alternatives considered
+
+What else was plausible, and why it lost.
+
+## Links
+
+Related ADRs, specs and documents.
+```
+
+## Rules
+
+1. One decision per ADR.
+2. Never edit an accepted decision to change its meaning; write a new ADR and mark the old one **Superseded**.
+3. Add every new ADR to this index and to [`../memory-map.md`](../memory-map.md).
+4. Keep the date of the decision, not of the last typo fix.
+5. An ADR may be short. Clarity beats ceremony.

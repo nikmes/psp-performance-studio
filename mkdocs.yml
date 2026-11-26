@@ -1,0 +1,127 @@
+site_name: PSP Performance Studio
+site_description: Design documentation for PSP Performance Studio — a native PSP homebrew profiling and benchmarking environment.
+docs_dir: docs
+site_dir: site
+
+# `docs/README.md` mirrors the repository-facing entry point. MkDocs treats it
+# as a conflicting index, so it is intentionally excluded from the site.
+exclude_docs: |
+  README.md
+  !*/README.md
+
+theme:
+  name: material
+  language: en
+  palette:
+    - scheme: slate
+      primary: cyan
+      accent: cyan
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+    - scheme: default
+      primary: cyan
+      accent: cyan
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+  features:
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - navigation.footer
+    - content.code.copy
+    - search.highlight
+    - search.suggest
+    - toc.follow
+
+nav:
+  - Home: index.md
+  - Start:
+      - Overview: project-overview.md
+      - Vision: vision.md
+      - Ecosystem: ecosystem.md
+      - raylib-psp promise: raylib-psp.md
+      - Phases: phases.md
+      - Delivery model: delivery-model.md
+      - Status: status.md
+  - Delivery:
+      - Process: sprints/README.md
+      - Foundations:
+          - Overview: sprints/phase-0.md
+          - 0 Kickoff: sprints/sprint-00-kickoff.md
+          - 1 USB baseline: sprints/sprint-01-usb-baseline.md
+          - 2 Protocol and trace v0: sprints/sprint-02-protocol-trace-v0.md
+      - Telemetry:
+          - Overview: sprints/phase-1.md
+      - Profiler:
+          - Overview: sprints/phase-2.md
+      - Graphics:
+          - Overview: sprints/phase-3.md
+      - Memory:
+          - Overview: sprints/phase-4.md
+      - Benchmarks:
+          - Overview: sprints/phase-5.md
+      - Interface:
+          - Overview: sprints/phase-6.md
+      - Platforms:
+          - Overview: sprints/phase-7.md
+      - Optimization:
+          - Overview: sprints/phase-8.md
+      - Template: sprints/template.md
+      - Measurements and evidence: measurements/README.md
+  - Architecture:
+      - System architecture: architecture.md
+      - Repository structure: repository-structure.md
+      - UI and experience: ui.md
+      - Decisions:
+          - Overview: decisions/README.md
+          - ADR-0001 — Core/GUI separation: decisions/0001-core-gui-separation.md
+          - ADR-0002 — Host-side recording: decisions/0002-host-side-recording.md
+          - ADR-0003 — Windows-first UI: decisions/0003-windows-first-native-ui.md
+          - ADR-0004 — Measurement provenance: decisions/0004-measurement-provenance.md
+          - ADR-0005 — USB link QoS: decisions/0005-usb-link-qos.md
+      - Specifications:
+          - Overview: specs/README.md
+          - Protocol: specs/protocol.md
+          - Measurement methods: specs/measurement-methods.md
+          - Trace format: specs/trace-format.md
+          - Target runtime: specs/target-runtime.md
+          - Benchmarking: specs/benchmarking.md
+  - Research:
+      - Analysis:
+          - Overview: analysis/README.md
+          - PSP neural networks: analysis/psp-neural-networks.md
+          - Graphics libraries: analysis/graphics-libraries.md
+      - Checkout matrix: checkouts.md
+      - External references: references.md
+  - Project health:
+      - Testing strategy: testing-strategy.md
+      - Risks: risks.md
+      - Open questions: open-questions.md
+      - Glossary: glossary.md
+      - Contributing: contributing.md
+      - Documentation map: memory-map.md
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+
+extra_css:
+  - assets/extra.css

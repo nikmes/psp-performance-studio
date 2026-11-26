@@ -1,0 +1,240 @@
+# AGENTS.md
+
+## Project overview
+
+PSP Performance Studio is a planned desktop development environment for PlayStation Portable (PSP) homebrew. It is intended to combine hardware monitoring, CPU/GPU profiling, USB diagnostics, remote execution and reproducible performance benchmarking in one application, connected to physical PSP hardware through PSPLink Next / USBHostFS Next.
+
+The architecture is inspired by TMOG and separates the measurement engine from the presentation layer: a platform-independent C++ core does all measurement and is consumed by native front ends on Windows, Linux and macOS, as well as by command-line tools and CI.
+
+### Current state: design-only
+
+This repository currently contains **no source code, build system or tests**. The Git repository is initialized. The tree contains:
+
+| Path | Purpose |
+|---|---|
+| `README.md` | Project entry point |
+| `.gitignore` | Excludes build output, local tool state, traces and checkouts |
+| `mkdocs.yml`, `requirements-docs.txt` | Documentation site configuration and pinned tooling |
+| `psp-performance-studio-full-architecture.md` | Original design memo, retained for rationale |
+| `psp-development-chat.md`, `psp-development-chat-image.png` | Reconstructed discussion export and its screenshot; source material for the broader ecosystem aim and graphics research, not verified data |
+| `docs/` | Maintained project documentation: memory map, overview, vision, ecosystem, raylib-psp promise, delivery model, status, phases, sprint plans, architecture, repository structure, ADRs, draft specs, risks, open questions, checkouts, measurements and research |
+| `ai-memory.db`, `ai-memory.db-shm`, `ai-memory.db-wal`, `ai-memory.db.deferred-audit.journal` | Local state of the `ai-memory` MCP server; not project source |
+
+There is no `CMakeLists.txt`, `package.json`, `pyproject.toml`, `Cargo.toml`, `Makefile` or `meson.build`. Everything described below as architecture, stack or layout is a **proposal** from the design memo and the maintained docs, not implemented behavior. Do not assume files or features exist; read `docs/memory-map.md`, the relevant document, and check the tree before acting.
+
+The maintained source-of-truth order is: accepted ADRs under `docs/decisions/`, then accepted specs under `docs/specs/`, then the project documents under `docs/`, then the original memo. The index is `docs/memory-map.md`.
+
+## Architecture
+
+The design memo defines a four-layer flow. The maintained decomposition, including device/session handling, time correlation, data-quality provenance and USB scheduling, is in `docs/architecture.md`:
+
+```text
+Windows (Win32/Direct2D) ─┐
+Linux (Qt 6) ─────────────┼──> Platform-independent C++20 API
+macOS (Swift/AppKit) ─────┘             │
+                                        v
+                              PSP Studio Core
+        (telemetry, CPU profiler, GE analyzer, USB transport,
+         flight recorder, benchmarks)
+                                        │
+                                        v
+                          PSPLink Next / USBHostFS Next
+                                        │
+                                        v
+                              Physical PSP hardware
+```
+
+Core components named in the design:
+
+- **Telemetry** — live system health and performance data.
+- **CPU profiler** — Allegrex profiling, threads, function hotpaths.
+- **GE analyzer** — Graphics Engine draw calls, GE lists, synchronization.
+- **VFPU** — vector and matrix workloads.
+- **Media Engine** — coprocessor workloads and communication.
+- **Memory** — RAM, VRAM, allocations and fragmentation.
+- **Cache** — instruction/data cache metrics where available.
+- **USB transport** — bandwidth, latency and transfer queues.
+- **Symbols** — ELF/DWARF symbol processing.
+- **Recorder** — continuous Flight Recorder into a rolling host-side buffer.
+- **Benchmarks** — cross-library performance comparisons.
+
+Additional planned subsystems from the document: Remote Screen (RemoteJoy integration), PSPLink Console, System Information, Processes & Modules (loaded PRX modules and threads), and a Frame Debugger for GE command/rendering inspection.
+
+The maintained architecture adds **device/session** (discovery, attach, reconnect), **time** (device/host clock correlation and drift), **quality** (provenance, rate, drops, staleness), **replay** and a **simulator** source. These are proposed in `docs/architecture.md`, not implemented.
+
+### Proposed source layout
+
+The design document proposes this organization. None of it exists yet:
+
+```text
+psp-performance-studio/
+├── core/
+│   ├── device/           # discovery, session, reconnection
+│   ├── telemetry/
+│   ├── transport/        # USB abstraction, link scheduling
+│   ├── protocol/         # framing, capabilities, schema
+│   ├── time/             # device/host clock correlation
+│   ├── quality/          # provenance, rate, drops, staleness
+│   ├── profiler/
+│   ├── ge/
+│   ├── vfpu/
+│   ├── media/            # Media Engine
+│   ├── memory/
+│   ├── cache/
+│   ├── symbols/
+│   ├── recorder/         # rolling buffer, trace writer
+│   ├── replay/
+│   ├── benchmarks/
+│   └── app/              # facade used by front ends and CLI
+├── platform/
+│   ├── windows/          # win32/, direct2d/, directwrite/, composition/, widgets/
+│   ├── linux/
+│   └── macos/
+├── target/               # PSP-side code: pspprofiler/, psplink-extensions/
+├── tools/                # cli/, usbmark/, trace-analyzer/, simulator/
+├── third_party/
+├── tests/
+└── docs/
+```
+
+### Related ecosystem
+
+The design document places this project in a six-project ecosystem:
+
+| Project | Responsibility |
+|---|---|
+| PSPSDK | Modernized SDK and hardware access |
+| ../raylib-psp | High-performance graphics and game development |
+| PSPLink Next | USB communication and remote debugging |
+| PSPProfiler | On-device performance instrumentation |
+| PSP-GPLab | Graphics and hardware benchmarks |
+| PSP Performance Studio | Unified desktop development environment |
+
+## Technology stack (proposed)
+
+The design document recommends, but has not yet adopted, the following:
+
+| Component | Proposed technology |
+|---|---|
+| Core language | C++20/23 |
+| Windows GUI | Win32 |
+| Windows graphics | Direct2D 1.1 |
+| Windows typography | DirectWrite |
+| Windows composition | DirectComposition |
+| Graphics device | Direct3D 11 / DXGI |
+| USB | WinUSB / libusb |
+| Windows accessibility | Windows UI Automation |
+| Linux GUI | Qt 6 |
+| macOS GUI | Swift / AppKit |
+| Recording format | Custom binary trace format |
+| Compression | Zstandard |
+| Database | SQLite |
+| Symbol processing | ELF / DWARF |
+| Build system | CMake |
+| Windows IDE | Visual Studio |
+| GUI prototyping | Dear ImGui / ImPlot |
+
+### Key architectural decisions in the document
+
+- **The profiler core must never depend on the GUI.** It must remain usable from command-line tools and automated CI benchmarking.
+- For the production Windows application the document prefers native **Win32 + Direct2D + DirectWrite + DirectComposition** over Dear ImGui; Dear ImGui is retained only for internal diagnostic tools, experimental profilers and rapid prototyping.
+- Cross-platform portability is a stated goal, with Linux (Qt 6) and macOS (Swift/AppKit) front ends sharing the same core.
+- Only display utilization percentages for hardware components where a validated measurement exists or an estimate is clearly identified.
+- Synthetic/demo data must be labeled as synthetic, never presented as measured hardware results.
+
+The maintained ADRs refine these decisions:
+
+- `docs/decisions/0001-core-gui-separation.md` — the core never depends on a GUI (accepted).
+- `docs/decisions/0002-host-side-recording.md` — host-side history plus a small device safety buffer (proposed).
+- `docs/decisions/0003-windows-first-native-ui.md` — Windows-first production UI; other front ends deferred (proposed).
+- `docs/decisions/0004-measurement-provenance.md` — provenance is part of every sample (accepted).
+- `docs/decisions/0005-usb-link-qos.md` — control > telemetry > bulk scheduling on the shared link (proposed).
+
+## Build and test commands
+
+The product has **no build or test commands**, because no source code or product build files exist yet.
+
+The documentation site is the only runnable artifact. It uses MkDocs with the Material theme:
+
+```bash
+pip install -r requirements-docs.txt
+./scripts/serve-docs.sh         # always 0.0.0.0:9001, restarts on exit
+mkdocs build --strict           # validate the site
+```
+
+Verify the product state with:
+
+```bash
+ls -la
+find . -maxdepth 3 -type f -name 'CMakeLists.txt'
+```
+
+When implementation starts, the design document specifies **CMake** as the build system and Visual Studio as the Windows development environment. Keep platform front ends buildable independently from the shared core, and keep the core buildable headless for CLI and CI use. Update this section with real, working product commands once a build system lands.
+
+## Code style guidelines
+
+No code style configuration exists yet. The intended language is C++20/23. The design document consistently uses:
+
+- lowercase kebab-case for markdown and proposed directory names (e.g. `trace-analyzer`, `psplink-extensions`),
+- lower-case component names within `core/` (e.g. `telemetry`, `recorder`).
+
+Do not invent a style guide before code exists. If you introduce C++ sources, add the corresponding formatter/linter configuration in the same change and document it here.
+
+## Testing strategy
+
+No tests exist. The design document specifies these intended verification approaches:
+
+- The shared core should be testable without any GUI, including through command-line tools.
+- Automated CI benchmarking should exercise the core.
+- The Flight Recorder should support automatic preservation of a recording when a benchmark crosses a configured frame-time threshold or when the PSP application crashes.
+- Benchmarks are intended for cross-library performance comparisons.
+
+The proposed layout reserves `tests/` for this purpose. The intended verification layers — headless unit/property tests, golden traces and replay, protocol fuzzing, and hardware-in-the-loop jobs — are documented in `docs/testing-strategy.md`. When adding tests, place them under `tests/` and document how to run them here.
+
+## Deployment and runtime
+
+No packaging, installer or release process is defined. Intended deployment targets:
+
+- Native desktop applications for Windows (primary), Linux and macOS.
+- PSP-side instrumentation under `target/` (PSPProfiler, PSPLink Next extensions), communicating with the host over USB.
+- Host-side recording stored in a binary trace format, compressed with Zstandard and/or stored in SQLite.
+
+USB communication depends on PSPLink Next / USBHostFS Next being available on the device side. Flight Recorder data is streamed to the host so the PSP does not need to reserve large amounts of memory for historical recordings. A small bounded device ring buffer is proposed for link gaps and crash flush; see `docs/decisions/0002-host-side-recording.md`.
+
+## Security and repository hygiene
+
+- The host accesses PSP hardware over USB through WinUSB/libusb; expect driver installation and device-permission requirements on each platform.
+- Recordings and telemetry come from physical hardware and application binaries; treat captured traces and symbol data as potentially sensitive developer artifacts.
+- Do not commit the local `ai-memory.db*` files (database, WAL, shared memory, audit journal). If a Git repository is initialized, add them to `.gitignore`; they are local MCP server state, not project source.
+- No authentication, networking or credential handling is described in the design yet. Do not add such mechanisms without an explicit requirement.
+- Code contributions must not embed hardware measurements that are actually synthetic; follow the design document's labeling rule above.
+
+## Working agreements for agents
+
+1. Read `docs/memory-map.md`, `docs/architecture.md` and the relevant ADRs/specs before making architectural changes. Accepted ADRs and specs under `docs/` are the source of truth; the original memo is rationale and history.
+2. Treat everything as unimplemented. Do not claim that modules, builds, tests or binaries exist unless you have verified them in the tree.
+3. Preserve the core/GUI separation: put measurement logic in `core/`, platform-specific UI and integration code in `platform/<os>/`, PSP-side code in `target/`, and developer utilities in `tools/`.
+4. Prefer a headless core plus CLI harness over starting with a GUI; this matches the document and keeps CI possible.
+5. Update this `AGENTS.md` whenever a proposal becomes a decision or an implemented command, and keep "proposed" versus "actual" clearly distinguished.
+6. Documentation in this repository is written in English; keep new docs and comments consistent with that.
+7. Record decisions as ADRs under `docs/decisions/` and contracts under `docs/specs/`. Update `docs/memory-map.md` in the same change whenever a document is added, moved or accepted.
+8. Cite external hardware sources in `docs/references.md`. Treat wiki and emulator behaviour as evidence to verify on hardware, not as measured results.
+9. Track delivery in `docs/sprints/` and keep the active sprint file current. Record measured evidence in `docs/measurements/`, never only in chat or commit messages.
+10. Treat `psp-development-chat.md` as source material, not verified measurement. Raylib references mean the local checkout at `/home/psp/raylib-psp`.
+11. Keep `docs/status.md` current at every sprint review and phase gate, and keep the program, phase and sprint plans consistent with `docs/delivery-model.md`.
+12. Keep `docs/repository-structure.md` in sync with any directory or layout change, and update `docs/architecture.md` and this file in the same change.
+
+## Visual identity (planned UI)
+
+The proposed instrument-panel aesthetic uses a dark background, cyan digital headers, colored segmented LED meters and a recording status bar. Documented theme colors:
+
+| Theme | Color |
+|---|---|
+| Cyan | `#00DDFF` |
+| Phosphor | `#39FF65` |
+| Amber | `#FFB000` |
+| White | `#EEEEEE` |
+| Purple | `#CF62FF` |
+| Red | `#FF4949` |
+
+The theme applies to digital readouts, graph traces, grid lines and segmented meters. Reusable widgets mentioned in the document include LED meters, dot-matrix displays, oscilloscope-style graphs, memory maps and scrolling timelines. The sample panel (333 MHz clock, synthetic CPU load) is illustrative only.

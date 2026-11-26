@@ -1,0 +1,25 @@
+# Phase 3 — GE analyzer and frame timeline
+
+> **Status:** Planned · **Indicative sprints:** 9–11 · **Phase definition:** [Phases](../phases.md)
+
+Connect graphics behaviour to the frame.
+
+## Sprint sequence
+
+| Sprint | Focus | Status |
+|---|---|---|
+| 9 | GE counters, frame time and draw-call analysis | Planned |
+| 10 | Triggered GE list capture with a bounded frame window | Planned |
+| 11 | Unified CPU/GE/USB timeline, stall classification and Phase 3 gate | Planned |
+
+## Phase gate
+
+A capture of N frames completes within the measured bandwidth budget, CPU/GE/USB correlation meets the alignment target, and a synthetic stall with a known cause is classified correctly.
+
+## Links
+
+- [Sprint process](README.md)
+- [Phase 2](phase-2.md)
+- [Architecture](../architecture.md)
+- [USB QoS](../decisions/0005-usb-link-qos.md)
+- [Measurement methods](../specs/measurement-methods.md)

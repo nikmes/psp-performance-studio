@@ -1,0 +1,27 @@
+:root {
+  --psp-cyan: #00ddff;
+  --psp-phosphor: #39ff65;
+  --psp-amber: #ffb000;
+  --psp-purple: #cf62ff;
+  --psp-red: #ff4949;
+}
+
+[data-md-color-scheme="slate"] {
+  --md-primary-fg-color: var(--psp-cyan);
+  --md-primary-fg-color--light: #66eaff;
+  --md-primary-fg-color--dark: #00aacc;
+  --md-accent-fg-color: var(--psp-cyan);
+}
+
+.md-typeset table:not([class]) th {
+  background-color: rgba(0, 221, 255, 0.08);
+}
+
+.md-typeset code {
+  font-variant-ligatures: none;
+}
+
+.md-typeset .admonition,
+.md-typeset details {
+  border-color: var(--psp-cyan);
+}

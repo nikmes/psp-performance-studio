@@ -1,0 +1,200 @@
+# Trace Format
+
+> **Status:** Draft v0.1 · **Last updated:** 2026-11-24
+
+This spec defines the on-disk recording produced by the Flight Recorder and consumed by replay and analysis. It is not implemented. The layout may change before v0 is frozen in Phase 0.
+
+## 1. Goals
+
+- **Immutable.** A finalized recording is never rewritten.
+- **Self-describing.** Device, firmware, clocks, streams and symbol references travel with the data.
+- **Crash-safe.** An interrupted write leaves a recoverable prefix, not a corrupt container.
+- **Seekable.** Analysis can jump to a time range without decompressing everything.
+- **Compressed.** Chunk-level compression without losing random access.
+- **Loss-honest.** Gaps, drops and truncated tails are represented explicitly.
+- **Versioned.** Older readers reject or skip what they do not understand; newer readers handle older files.
+
+## 2. Non-goals
+
+- A universal trace format for other tools. Export adapters may exist, but the native format is optimized for this project.
+- Storing symbol tables inline. Recordings store build identifiers and symbol hashes; symbol files live separately.
+- Real-time editing of a recording.
+
+## 3. Container layout
+
+```text
+[ File header ]
+[ Metadata block ]
+[ Chunk 0 ]
+[ Chunk 1 ]
+...
+[ Chunk N ]
+[ Index ]
+[ Footer ]
+```
+
+All integers are little-endian. Offsets are absolute byte offsets unless stated.
+
+### 3.1 File header
+
+| Field | Type | Notes |
+|---|---|---|
+| `magic` | 8 bytes | ASCII `PSPTRACE`. |
+| `format_major` | u16 | Incompatible changes. |
+| `format_minor` | u16 | Additive changes. |
+| `header_len` | u16 | |
+| `flags` | u16 | Compressed, partial, replay-derived, synthetic. |
+| `created_utc_us` | u64 | Wall-clock metadata only; not used for ordering. |
+| `device_clock_id` | u32 | Identifies the device time base. |
+| `chunk_count` | u32 | 0 until finalized. |
+| `header_crc32c` | u32 | |
+
+### 3.2 Metadata block
+
+A sequence of typed records:
+
+- device model, firmware version, CFW/HEN identity;
+- CPU/GPU clock configuration;
+- application title, build ID, ELF/PBP hash;
+- module list with load addresses and hashes;
+- symbol file references and hashes;
+- session configuration: streams, rates, capture modes, provenance defaults;
+- tool and protocol versions;
+- environment notes supplied by the user.
+
+Metadata is decoded before any chunk is analysed. Missing metadata is a valid but degraded state and must be visible to the user.
+
+### 3.3 Chunk
+
+| Field | Type | Notes |
+|---|---|---|
+| `magic` | 4 bytes | ASCII `CHNK`. |
+| `chunk_type` | u8 | Telemetry, event, bulk, metadata, gap, snapshot. |
+| `codec` | u8 | None, zstd. |
+| `flags` | u16 | Truncated, synthetic, recovered. |
+| `chunk_seq` | u32 | Monotonic. |
+| `first_ts_us` | u64 | Device time of first record. |
+| `last_ts_us` | u64 | Device time of last record. |
+| `uncompressed_len` | u32 | |
+| `stored_len` | u32 | |
+| `uncompressed_crc32c` | u32 | |
+| `stored_crc32c` | u32 | |
+| `payload` | bytes | |
+
+A reader must validate lengths and checksums before decoding. A chunk with a bad checksum is reported and skipped; analysis continues with a gap.
+
+### 3.4 Records
+
+Chunks contain normalized records, not raw USB frames. Normalization happens once, at capture, so replay is independent of the protocol version.
+
+Common record header:
+
+| Field | Type | Notes |
+|---|---|---|
+| `record_type` | u16 | Sample, stream info, event, drop, gap, marker. |
+| `record_len` | u16 | |
+| `stream_id` | u16 | 0 for non-stream records. |
+| `device_ts_us` | u64 | |
+| `host_ts_us` | u64 | Arrival time at the host; 0 if unavailable. |
+| `seq` | u32 | Source sequence. |
+| `provenance` | u8 | See [ADR-0004](../decisions/0004-measurement-provenance.md). |
+| `quality` | u8 | |
+| `flags` | u16 | Drop, stale, synthetic, truncated. |
+
+Sample records carry the typed payload. Bulk records carry opaque application/trace bytes. Gap records carry the missing sequence range and reason.
+
+### 3.5 Index
+
+The index maps time ranges and chunk sequences to file offsets.
+
+| Field | Type | Notes |
+|---|---|---|
+| `chunk_seq` | u32 | |
+| `offset` | u64 | |
+| `stored_len` | u32 | |
+| `first_ts_us` | u64 | |
+| `last_ts_us` | u64 | |
+| `record_count` | u32 | |
+
+The index is written at finalization. If it is missing or corrupt, the reader rebuilds it by scanning chunk headers. Rebuilding is slower but must produce the same result.
+
+### 3.6 Footer
+
+| Field | Type | Notes |
+|---|---|---|
+| `index_offset` | u64 | |
+| `chunk_count` | u32 | |
+| `duration_us` | u64 | |
+| `partial` | u8 | 1 if the session ended abnormally. |
+| `footer_crc32c` | u32 | |
+
+A file without a footer is a partial recording. Readers must still open it and mark it partial.
+
+## 4. Compression
+
+- zstd per chunk, chosen because chunk boundaries give random access.
+- The uncompressed length is always stored and validated before decompression.
+- A dictionary may be generated per project or per workload; its identifier is stored in metadata.
+- Control and metadata chunks may be stored uncompressed for fast startup.
+- Compression is optional. A reader must handle uncompressed chunks in any file.
+
+## 5. Crash safety and partial files
+
+- Write to `<name>.psptrace.partial`.
+- Append chunks and flush periodically.
+- On normal stop: write the index and footer, fsync, then rename to `.psptrace`.
+- On abnormal termination: leave the `.partial` file. The reader scans chunks, uses whatever index it can rebuild, and marks the trace **partial**.
+- Never overwrite an existing finalized trace. Use a new name or an explicit user action.
+- Disk-full is reported to the user; the recorder stops cleanly and finalizes what it has when possible.
+
+## 6. Catalog
+
+SQLite stores metadata and search indices, not the sample stream:
+
+| Table | Contents |
+|---|---|
+| `recordings` | Path, format version, start/end, duration, device, firmware, partial flag, tags. |
+| `sessions` | Protocol version, capability set, capture configuration. |
+| `benchmarks` | Scenario, environment, statistics, baseline linkage. |
+| `symbols` | Symbol file paths, hashes, build IDs. |
+| `triggers` | Thresholds, automatic preservation events. |
+
+The catalog is rebuildable from trace files; it is an index, not the source of truth. Use WAL mode and crash-safe writes.
+
+## 7. Replay
+
+Replay feeds the same analysis pipeline as live capture:
+
+- normalize records into the same in-memory types;
+- apply the stored clock mapping, with an option to recompute it;
+- reproduce summaries and rankings exactly;
+- refuse to replay a file with an incompatible major version;
+- mark replay-derived exports as replay, not live.
+
+Determinism is a test requirement: the same trace plus the same analysis version produces identical results.
+
+## 8. Retention and disk policy
+
+| Policy | Behaviour |
+|---|---|
+| Rolling window | Keep the last N minutes/hours; drop oldest finalized traces first. |
+| Threshold preservation | A benchmark crossing a configured frame-time threshold preserves its trace. |
+| Crash preservation | A partial trace is promoted and tagged, never deleted automatically. |
+| Disk pressure | Warn at a configurable threshold; stop recording cleanly at the hard limit. |
+| User deletion | Explicit only. Never silently delete crash evidence. |
+
+## 9. Versioning
+
+- Major version changes when a reader cannot safely interpret older files.
+- Minor version changes for additive record types or metadata fields.
+- Unknown chunk types are skipped using their stored length.
+- Unknown record types inside a known chunk are skipped using `record_len`.
+- A file records the tool version that wrote it, but readers must not depend on it for layout.
+
+## 10. Open questions
+
+- Is a custom format worth it versus an existing trace ecosystem (for example Perfetto or Chrome trace JSON) with a custom binary core?
+- Should raw protocol frames be stored alongside normalized records for protocol debugging?
+- What chunk size balances compression with seek latency?
+- Should the catalog also store derived summaries to speed up listing?
+- How are multi-device recordings represented: one file per device or one session file with device namespaces?

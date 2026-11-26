@@ -1,0 +1,23 @@
+# Build outputs
+/build/
+/build-*/
+/cmake-build-*/
+/site/
+*.o
+*.a
+*.elf
+*.prx
+*.pbp
+
+# Local tool state
+ai-memory.db*
+*.psptrace
+*.psptrace.partial
+*.log
+
+# Editor and OS files
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo
