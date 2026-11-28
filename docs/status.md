@@ -18,7 +18,7 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 | Next gate | Phase 1 gate after Sprint 5 |
 | Documentation site | Running at `0.0.0.0:9001`; `mkdocs build --strict` passes |
 | Sprint 0 | **Closed** — all tasks done; CI exception recorded |
-| Latest measured baseline | USB 2026-11-28: Street read 27.0 / write 10.6 MiB/s at 64 KiB; PSP-1000 23.0 / 8.8. Live session: 606 ticks / 619 records (Street), 608 / 621 (PSP-1000), zero drops |
+| Latest measured baseline | Soak 2026-11-28: 10 min at 60 Hz, 36 603 samples, 0 drops, replay hash stable. USB 2026-11-28: Street read 27.0 / write 10.6 MiB/s at 64 KiB; PSP-1000 23.0 / 8.8. Live session: 606 ticks / 619 records (Street), 608 / 621 (PSP-1000), zero drops |
 | CI | `scripts/ci-local.sh` passes; hosted GitHub Actions disabled pending billing |
 | V1 boundary | Windows-only UI, PSP only, one model/CFW baseline, one workload family, no Remote Screen/plugin API/macOS |
 

@@ -85,6 +85,7 @@ nav:
           - 2026-11-28 Live channel: measurements/2026-11-28-live-channel.md
           - 2026-11-28 Live session: measurements/2026-11-28-live-session.md
           - 2026-11-28 Sessions and quarantine: measurements/2026-11-28-sessions-and-quarantine.md
+          - 2026-11-28 Ten-minute soak: measurements/2026-11-28-soak-ten-minutes.md
   - Architecture:
       - System architecture: architecture.md
       - Repository structure: repository-structure.md
