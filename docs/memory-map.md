@@ -57,7 +57,7 @@ When documents disagree, the higher entry wins:
 | [`analysis/graphics-libraries.md`](analysis/graphics-libraries.md) | Graphics library research matrix, raylib-psp subsystem mapping, B01–B30 benchmarks and EXP001–EXP020 | Proposed backlog |
 | [`measurements/README.md`](measurements/README.md) | Measured evidence policy, environment header and measurement template | Living |
 | [`sprints/README.md`](sprints/README.md) | Sprint cadence, phase-to-sprint map, Definition of Ready/Done | Proposed |
-| [`sprints/phase-0.md`](sprints/phase-0.md) … [`sprints/phase-9.md`](sprints/phase-9.md) | Per-phase sprint indexes and planned sprint sequences | Living |
+| [`sprints/phase-0.md`](sprints/phase-0.md) … [`sprints/phase-9.md`](sprints/phase-9.md) | Per-phase sprint indexes and planned sprint sequences (all ten phase pages) | Living |
 | [`sprints/template.md`](sprints/template.md) | Copyable sprint plan template | Living |
 | [`sprints/sprint-00-kickoff.md`](sprints/sprint-00-kickoff.md) | Sprint 0 — repository bootstrap, checkouts, hardware and contract review | Planned |
 | [`sprints/sprint-01-usb-baseline.md`](sprints/sprint-01-usb-baseline.md) | Sprint 1 — USB throughput and latency baseline | Planned |
@@ -75,6 +75,8 @@ When documents disagree, the higher entry wins:
 | [`specs/trace-format.md`](specs/trace-format.md) | Recording container, chunks, compression, indexing, crash safety | Draft |
 | [`specs/target-runtime.md`](specs/target-runtime.md) | PSP-side agent, privilege, memory budget, threads, crash handling, firmware matrix | Draft |
 | [`specs/benchmarking.md`](specs/benchmarking.md) | Reproducibility contract, statistics, artifacts, CI baselines | Draft |
+
+The phase range row covers all ten phase pages, `sprints/phase-0.md` through `sprints/phase-9.md`; the range keeps the inventory readable.
 
 ## Reading paths
 
@@ -95,6 +97,9 @@ When documents disagree, the higher entry wins:
 
 **Mature ecosystem**
 `vision.md` → `ecosystem.md` → `raylib-psp.md` → `analysis/graphics-libraries.md` → `delivery-model.md`
+
+**Vita target**
+`decisions/0006-dual-target-and-toolchains.md` → `phases.md` (Phase 9) → `sprints/phase-9.md` → `repository-structure.md` → `specs/protocol.md`
 
 ## Where new knowledge belongs
 
@@ -118,7 +123,18 @@ When documents disagree, the higher entry wins:
 | A technique observed in a reference implementation | `analysis/` (use the template in `analysis/README.md`) |
 | A sprint plan or retrospective | `sprints/`, using `sprints/template.md` |
 | A measured baseline or measurement report | `measurements/` |
+| A local agent skill or toolchain convention | `AGENTS.md`; skills live outside the repository |
 | A change to repository layout or commands | `AGENTS.md` and this map |
+
+## Local agent skills
+
+User-scope skills are installed outside this repository under `/home/psp/.kimi-code/skills` and are documented in `AGENTS.md` at the repository root:
+
+- `psp-developer` — PSP homebrew, PSPDEV/PSPSDK, profiling and hardware behavior.
+- `vita-port` — porting games and engines to PS Vita.
+- `vita-app-port` — porting Android apps and non-game tools to PS Vita.
+
+Skills are not project source and are not part of the MkDocs site. Project ADRs, specs and `AGENTS.md` take precedence over generic skill advice.
 
 ## Maintenance rules
 
@@ -143,6 +159,8 @@ When documents disagree, the higher entry wins:
 | §8 Technology stack | [`architecture.md`](architecture.md) (full proposed stack table) |
 | §9 Ecosystem | [`project-overview.md`](project-overview.md), [`vision.md`](vision.md) (design lineage), [`glossary.md`](glossary.md) |
 
+Post-memo additions are tracked in the inventory: the raylib-psp promise, dual-target/Vita strategy, delivery model, status dashboard, repository structure, case studies and graphics research.
+
 The detailed memo content is carried explicitly: the ImGui/Win32 comparison matrix is in ADR-0003; the instrument-panel mock-up and theme preview are in `ui.md`; the Flight Recorder investigation targets and their metric coverage are in `architecture.md` and `specs/measurement-methods.md`; the Windows technology stack is in `architecture.md`; and the TMOG lineage is recorded in `architecture.md`, `project-overview.md` and `vision.md`.
 
 ## Reserved slots
@@ -156,3 +174,5 @@ These are known gaps, not forgotten documents:
 - Installer, driver distribution and release process
 - Protocol conformance test vectors
 - Trace format formal grammar and reference reader
+- Vita transport and privilege model (Phase 9)
+- Vita metric definitions and target-scope matrix
