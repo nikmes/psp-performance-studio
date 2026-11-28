@@ -58,9 +58,33 @@ What is bounded is disk, and what can be reported is a slow write path. Real
 backpressure requires credits or a blocking send — which is why credit-based
 flow control belongs to Sprint 4, not this one.
 
-## PSP-1000
+## Lane A — PSP-1000 under lock
 
-Same harness, port 11000, 8 s:
+Taken after the lane policy: lane A locked by `studio-1`, port 11000, root
+`/home/psp/psp-lanes/p1000`. One `pspsh -e reset` was required first, because a
+module from an earlier shared session was resident and the console would not
+perform module-side I/O until it was cleared.
+
+| | Normal | Injected 1.2 s per frame |
+|---|---|---|
+| Ticks at 60 Hz | 608 | 606 |
+| Frames | 28 | 17 |
+| Samples in the trace | 619 | 502 |
+| Dropped, reported | 0 | 115 |
+| `DROP_REPORT` records | 0 | 2 |
+| Records imported | 621 | 506 |
+| Device write time | 60 125 µs = **0.60 %** | 69 098 µs |
+| Stop latency | **74 ms** | 10 442 ms |
+
+Reconciliation: 606 counter + ~10 memory = 616 expected; 502 present + 115
+reported = 617. The 32 MB profile behaves exactly like the 64 MB one.
+
+### Earlier PSP-1000 run, before the lane policy
+
+The first PSP-1000 numbers (8 s, 487 ticks, 0.60 %, stop 90 ms) were taken
+while lane A was shared with another client. They are kept below as history
+rather than deleted, because the difference between a shared and a locked run
+is the point of the lock.
 
 | Metric | PSP-1000 | Street (10 s) |
 |---|---|---|
@@ -70,6 +94,8 @@ Same harness, port 11000, 8 s:
 | Drops | 0 | 0 |
 | Device write time | 47 724 µs = **0.60 % of wall** | 0.35 % |
 | Stop latency | **90 ms** | 105 ms |
+
+Same harness, port 11000, 8 s:
 
 A later clean rerun gave 0.41 % and 40 ms on this console; both are within
 run-to-run noise and are recorded in the rerun section above.

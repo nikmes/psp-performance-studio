@@ -64,17 +64,22 @@ has to reconstruct a boundary or guard against a slot being rewritten while
 it reads. The host consumes and deletes each file, which bounds the directory
 for a long session.
 
-### PSP-1000, same harness
+### PSP-1000, lane A under lock
+
+Rerun post-policy with lane A locked, root `/home/psp/psp-lanes/p1000`, after a
+`pspsh -e reset` to clear a module left by an earlier shared session:
 
 | Strategy | First readable | Opens 32 frames | Write 2 MiB |
 |---|---|---|---|
-| a | 7 ms | 30.6 ms | 167.9 ms |
-| b | 7 ms | 32.1 ms | 168.5 ms |
-| c | 7 ms | 36.8 ms | 167.8 ms |
+| a | 6 ms | 33.4 ms | 169.5 ms |
+| b | 6 ms | 32.1 ms | 167.9 ms |
+| c | 5 ms | 29.9 ms | 166.3 ms |
 
-Same ordering and same conclusion as the Street: b costs ~5 % more in opens
-than a and buys atomicity; c is the most expensive. First-readable is again
-at the polling floor.
+On this console the ordering is not the same as the Street's: c is cheapest
+here and was the most expensive there, so the per-open cost differences are
+inside run-to-run noise. The decision is therefore unchanged and rests where it
+always did — b's atomic frames, not its ranking on opens. First-readable is at
+the polling floor on both consoles.
 
 ### What this does not support
 

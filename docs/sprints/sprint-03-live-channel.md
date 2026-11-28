@@ -64,7 +64,7 @@ A future USB device API replaces this; the protocol's frame types do not change 
 | S3-03 | Live telemetry through the chosen channel | psp | L | S3-01, S3-02 | Done | Ran on the Street: host configured via the control file, received 28 frames / 620 records over 10.1 s, stopped the agent in 105 ms (100 ms poll plus flush). No reset, no manual console step. Evidence: [`../measurements/2026-11-28-live-session.md`](../measurements/2026-11-28-live-session.md) |
 | S3-04 | Bound the device's pending work | psp | M | S3-03 | Done | Verified on the Street: normal run 604 ticks / 615 samples / 0 drops; with an injected 1.2 s write delay, **605 ticks** (sampling continues) with 113 samples dropped and 2 `DROP_REPORT` records. 503 present + 113 reported reconciles with the 614 expected. Evidence: [`../measurements/2026-11-28-live-session.md`](../measurements/2026-11-28-live-session.md) |
 | S3-05 | Recorder writes while capturing | psp | M | S3-03 | Ready | `capture` writes a PSPTRACE as records arrive rather than from a finished file; a capture killed mid-run reopens as partial with a readable prefix |
-| S3-06 | Record the live baseline | psp | S | S3-04, S3-05 | Ready (lane B only) | [`../measurements/YYYY-MM-DD-live-channel.md`](../measurements/README.md) with latency, sustained rate, drop behaviour, and device time in file operations, measured on lane B (default) and, if its lock is free, lane A for the 32 MB profile |
+| S3-06 | Record the live baseline | psp | S | S3-04, S3-05 | Done | [`../measurements/YYYY-MM-DD-live-channel.md`](../measurements/README.md) Recorded on both lanes under lock: Street 606 ticks / 619 records / 0 drops, and 605 ticks / 113 reported drops under a slow medium; PSP-1000 608 ticks / 621 records / 0 drops, and 606 ticks / 115 reported drops. Evidence: [`../measurements/2026-11-28-live-session.md`](../measurements/2026-11-28-live-session.md) |
 | S3-07 | Groom Sprint 4 | psp | S | S3-06 | Ready | Sprint 4 backlog Ready per the Definition of Ready |
 
 ## Implementation order
@@ -119,7 +119,7 @@ For each candidate, on the Street, one point each:
 - [x] Control latency measured: 105 ms, matching the 10 Hz poll.
 - [x] A slow write path produces one report per gap and the session survives: 605 ticks under a 1.2 s write delay, 113 drops reported in two records.
 - [ ] `capture` writes a trace while capturing; a killed capture opens as partial.
-- [x] Live baseline recorded on lane B.
+- [x] Live baseline recorded on both lanes under lock.
 - [ ] `./scripts/ci-local.sh` and `mkdocs build --strict` pass.
 - [ ] Sprint 4 backlog Ready.
 
