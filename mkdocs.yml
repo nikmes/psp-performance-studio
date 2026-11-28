@@ -83,6 +83,7 @@ nav:
           - 2026-11-28 Telemetry spike: measurements/2026-11-28-telemetry-spike.md
           - 2026-11-28 Live channel: measurements/2026-11-28-live-channel.md
           - 2026-11-28 Live session: measurements/2026-11-28-live-session.md
+          - 2026-11-28 Sessions and quarantine: measurements/2026-11-28-sessions-and-quarantine.md
   - Architecture:
       - System architecture: architecture.md
       - Repository structure: repository-structure.md

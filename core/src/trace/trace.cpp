@@ -579,10 +579,25 @@ bool summarize(Reader& reader, Summary& out, std::string& error) {
         case RecordType::gap:
           ++out.gaps;
           break;
+        case RecordType::marker:
+          ++out.markers;
+          if (!record.payload.empty() &&
+              static_cast<int>(record.payload[0]) == static_cast<int>(MarkerKind::session_start)) {
+            ++out.sessions;
+          }
+          if (!record.payload.empty() &&
+              static_cast<int>(record.payload[0]) ==
+                  static_cast<int>(MarkerKind::quarantined_file)) {
+            ++out.quarantined;
+          }
+          break;
         default:
           break;
       }
-      if (std::find(streams.begin(), streams.end(), record.stream_id) == streams.end()) {
+      /* A marker is not a stream: it is written with stream_id 0 and would
+       * otherwise inflate the count. */
+      if (record.type != RecordType::marker && record.stream_id != 0 &&
+          std::find(streams.begin(), streams.end(), record.stream_id) == streams.end()) {
         streams.push_back(record.stream_id);
       }
       if (out.records == 1 || record.device_ts_us < out.first_ts_us) {
@@ -609,9 +624,11 @@ std::string format_summary(const std::string& path, const Summary& summary) {
   out += std::string("  partial: ") + (summary.partial ? "yes" : "no") + "\n";
   std::snprintf(buffer, sizeof(buffer),
                 "  chunks: %zu\n  records: %zu\n  samples: %zu\n  events: %zu\n"
-                "  drops: %zu\n  gaps: %zu\n  streams: %zu\n",
+                "  drops: %zu\n  gaps: %zu\n  streams: %zu\n  markers: %zu\n"
+                "  sessions: %zu\n  quarantined: %zu\n",
                 summary.chunks, summary.records, summary.samples, summary.events, summary.drops,
-                summary.gaps, summary.streams);
+                summary.gaps, summary.streams, summary.markers, summary.sessions,
+                summary.quarantined);
   out += buffer;
   std::snprintf(buffer, sizeof(buffer),
                 "  first_ts_us: %llu\n  last_ts_us: %llu\n  duration_us: %llu\n"

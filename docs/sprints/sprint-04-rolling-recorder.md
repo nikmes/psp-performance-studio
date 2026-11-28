@@ -34,9 +34,9 @@ Phase 1's remaining deliverables are the rolling host buffer, the device safety 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
 | S4-01 | Decide flow control for the file channel | psp | S | — | Done | [ADR-0017](../decisions/0017-flow-control-on-file-channel.md) accepted; protocol §6 and §10 amended: drop-and-report is the only flow control, `CREDIT` is unused in v1.1 and must be ignored by a receiver, and no capability bit claims credits |
-| S4-02 | Session-scoped output, markers and reconnect | psp | M | S4-01 | In progress | Implemented: agent reads `hello_nonce`, writes to `out/s<nonce>/`, echoes it in `HELLO_ACK`; `FrameConversionState` emits a session-start marker per `HELLO_ACK` and a gap marker per sequence jump; the importer scans recursively and keys on the relative path, so a restart cannot collide. Host-side tests cover two sessions and a gap. **Device verification pending:** kill and restart the agent mid-capture and confirm two directories, two markers |
+| S4-02 | Session-scoped output, markers and reconnect | psp | M | S4-01 | Done | Verified on both lanes: two agent sessions inside one capture produced two directories (`s000003e9`, `s000003ea`), 620 records, 614 samples, **2 session markers**, zero reused filenames. Evidence: [`../measurements/2026-11-28-sessions-and-quarantine.md`](../measurements/2026-11-28-sessions-and-quarantine.md) |
 | S4-03 | Rolling retention in the recorder | psp | M | — | Done | `capture --retain-size/--retain-age` and `trace-analyzer prune` delete oldest finalized traces first; `<trace>.pin` and `*.partial` are never deleted; `--pin` works on every capture mode. Demonstrated: three traces pruned to 4 KiB deleted the two unpinned and kept the pinned one. Six tests |
-| S4-04 | Crash-safe device path | psp | M | S4-02 | In progress | Quarantine implemented: a file that never becomes a valid frame (bad header, checksum, or torn for longer than the deadline) is renamed `<name>.bad`, marked kind 3 with its size, and the capture continues. Tests cover both a garbage file and a torn tail. **Device verification pending:** tear a file with a mid-run reset and confirm the capture keeps going |
+| S4-04 | Crash-safe device path | psp | M | S4-02 | Done | Verified on both lanes: a torn file is renamed `.bad`, marked kind 3, and the capture continued (128 records, 124 samples, `quarantined: 1`). The reset did not tear a frame naturally, so the fault was induced by truncation and is labelled synthetic in the measurement |
 | S4-05 | Ten-minute soak on lane B | psp | M | S4-03, S4-04 | Ready | 10 min at 60 Hz with the agent's reported tick count compared against records present plus reported drops; zero unexplained samples; disk growth linear; replay reproduces the summary hash |
 | S4-06 | Measure recorder overhead | psp | S | S4-05 | Ready | Host RSS, bytes per minute, chunk count and device write share recorded in `docs/measurements/`, with the retention window that was actually in force |
 | S4-07 | Groom Sprint 5 | psp | S | S4-06 | Ready | Sprint 5 plan Ready, including what "real workload" will mean and how the gate is judged |
@@ -91,10 +91,10 @@ sprint can add kinds without a version bump.
 ## Definition of Done
 
 - [x] Flow-control ADR accepted ([0017](../decisions/0017-flow-control-on-file-channel.md)); protocol §6 and §10 updated.
-- [ ] Session markers implemented with a defined payload; restart produces two separated sessions with no reused filenames.
+- [x] Session markers implemented with a defined payload; restart produces two separated sessions with no reused filenames (both lanes).
 - [x] Retention deletes only finalized, unpinned traces, oldest first; `<trace>.pin` protects a trace.
-- [ ] A killed session leaves a partial with a marker, and loss is bounded by the ring plus one file.
-- [ ] A torn frame file is quarantined and the capture continues.
+- [x] A killed session leaves a partial with a marker, and loss is bounded by the ring plus one file (verified on both lanes).
+- [x] A torn frame file is quarantined and the capture continues (induced tear, both lanes).
 - [ ] Ten-minute soak on lane B: zero unexplained samples, replay hash identical.
 - [ ] Recorder overhead measured and written up.
 - [ ] `./scripts/ci-local.sh` and `mkdocs build --strict` pass.

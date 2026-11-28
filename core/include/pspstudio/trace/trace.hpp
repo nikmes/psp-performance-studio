@@ -120,6 +120,9 @@ struct Summary {
   std::size_t drops = 0;
   std::size_t gaps = 0;
   std::size_t streams = 0;
+  std::size_t markers = 0;
+  std::size_t sessions = 0;
+  std::size_t quarantined = 0;
   std::uint64_t first_ts_us = 0;
   std::uint64_t last_ts_us = 0;
   std::uint64_t duration_us = 0;
