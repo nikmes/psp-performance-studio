@@ -114,6 +114,40 @@ the recorded spread, so the earlier baseline stands.
 the PSP-1000 it wedged module-side file I/O while the shell stayed healthy.
 Check for competing `pspsh` before believing a device measurement.
 
+## Threaded agent: sampling survives a slow medium
+
+The v2 agent was single-threaded, so a slow write blocked the sampler and the
+data was thinned with no report. v3 splits the sampler and writer with a
+256-slot ring. Verified on the Street, 10 s each:
+
+| | Normal | Injected 1.2 s per frame |
+|---|---|---|
+| Ticks at 60 Hz | 604 | **605** |
+| Samples in the trace | 615 | 503 |
+| Dropped samples reported | 0 | **113** |
+| `DROP_REPORT` records | 0 | **2** (one per stream) |
+| Records imported | 617 | 507 |
+| Streams | 2 | 2 |
+| Stop latency | 68 ms | 10 436 ms |
+
+Reconciliation: 604 counter samples + ~10 memory samples = 614 expected;
+503 present + 113 reported = 616. The gap is reported once per stream and
+neither double-counted nor silently lost.
+
+**Stop latency under a slow medium is the backlog drain, not the poll.** With
+1.2 s per frame the writer needed 10.4 s to flush its queued batches before
+exiting. That is a real property of the design and is why a long session needs
+the recorder to keep up, not just the agent to report honestly.
+
+Two defects were found by these runs and fixed before the numbers above:
+
+- `sceKernelStartThread` passes a pointer to the copied argument block, not
+  the argument, so the writer thread was reading a garbage `Shared*` and never
+  wrote telemetry.
+- A single drain takes up to 256 ring slots while the batch buffer holds 64,
+  so under a slow medium the writer overran its array. The symptom was a trace
+  with a third stream and a nonsensical duration — corruption, not data.
+
 ## Interpretation
 
 - The live path works: start, configure, stream, stop, all from the host.

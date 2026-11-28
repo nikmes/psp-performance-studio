@@ -74,6 +74,9 @@ typedef struct {
   Config config;
   StreamInfo streams[STREAM_COUNT];
   SceUID lock;
+  /* Serialises complete frame writes: the writer thread and the control ACK
+   * both use one frame buffer, and racing them corrupts a frame. */
+  SceUID write_lock;
   unsigned int frame_files;
   unsigned long long write_us;
   unsigned int ticks;
@@ -130,11 +133,13 @@ static void unlock(Shared *shared) { sceKernelSignalSema(shared->lock, 1); }
 static int write_frame(Shared *shared, unsigned char type, unsigned short stream_id,
                        unsigned int seq, unsigned long long ts_us, const unsigned char *payload,
                        int payload_len) {
+  sceKernelWaitSema(shared->write_lock, 1, NULL);
   const long long t0 = sceKernelGetSystemTimeWide();
   char path[64];
   snprintf(path, sizeof(path), OUT_DIR "/f-%06u.bin", ++shared->frame_files);
   SceUID fd = sceIoOpen(path, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0666);
   if (fd < 0) {
+    sceKernelSignalSema(shared->write_lock, 1);
     return -1;
   }
 
@@ -164,6 +169,7 @@ static int write_frame(Shared *shared, unsigned char type, unsigned short stream
   if (shared->config.write_delay_us > 0) {
     sceKernelDelayThread((SceUInt)shared->config.write_delay_us);
   }
+  sceKernelSignalSema(shared->write_lock, 1);
   return ok ? 0 : -1;
 }
 
@@ -302,7 +308,11 @@ static int flush_batch(Shared *shared, int stream_index, const Slot *batch, int 
 
 static int writer_thread(SceSize argc, void *arg) {
   (void)argc;
-  Shared *shared = (Shared *)arg;
+  (void)arg;
+  /* sceKernelStartThread hands the entry a pointer to the copied argument
+   * block, not the argument itself; the shared state is a single global, so
+   * do not dereference it through that pointer. */
+  Shared *shared = &g_shared;
   Slot taken[RING_SLOTS];
   Slot batches[STREAM_COUNT][MAX_BATCH];
   int batch_counts[STREAM_COUNT] = {0, 0, 0};
@@ -322,6 +332,13 @@ static int writer_thread(SceSize argc, void *arg) {
 
     for (int i = 0; i < drained; ++i) {
       const int stream_index = taken[i].stream < STREAM_COUNT ? taken[i].stream : 0;
+      /* A single drain can take the whole ring (256) while the batch buffer
+       * holds 64; flush before appending or the array is overrun. */
+      if (batch_counts[stream_index] >= MAX_BATCH) {
+        flush_batch(shared, stream_index, batches[stream_index], batch_counts[stream_index],
+                    taken[i].ts_us);
+        batch_counts[stream_index] = 0;
+      }
       batches[stream_index][batch_counts[stream_index]++] = taken[i];
     }
 
@@ -425,8 +442,9 @@ int main(void) {
   shared->streams[2].provenance = 1;
   shared->streams[2].name = "mem.main_free";
 
+  shared->write_lock = sceKernelCreateSema("tel-write", 0, 1, 1, NULL);
   shared->lock = sceKernelCreateSema("tel-lock", 0, 1, 1, NULL);
-  if (shared->lock < 0) {
+  if (shared->lock < 0 || shared->write_lock < 0) {
     printf("TELEMETRY fail reason=sema %08X\n", (unsigned int)shared->lock);
     return 1;
   }
