@@ -12,6 +12,7 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 | Version control | Git initialized; documentation committed |
 | Toolchains | PSP and Vita verified (`psp-gcc 15.2.0`, `arm-vita-eabi-gcc 15.2.0`) |
 | Hardware | PSP Street 64 MB / ARK-5 on port 10000; PSP-1000 32 MB / ARK-4 on port 11000; Vita on UDCD for Phase 9 |
+| CFW plan | No changes: Street stays ARK-5, PSP-1000 stays ARK-4 for compatibility; no reflash planned |
 | Current phase | **Phase 0 — Research and foundations** (planned, not started) |
 | Active sprint | **None**; next is [Sprint 0 — Kickoff](sprints/sprint-00-kickoff.md) |
 | Next gate | Phase 0 gate after Sprint 2 |

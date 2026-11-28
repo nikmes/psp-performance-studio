@@ -118,7 +118,21 @@ Use for the Phase 9 transport/privilege spike:
 - Whether the PSP-1000 free-memory headroom changes after unloading non-essential plugins.
 - Whether 333 MHz is stable on the PSP-1000 under sustained measurement.
 
-## 7. Links
+## 7. Current decision
+
+**Leave both consoles as they are (2026-11-28).** No ARK-5 upgrade is planned for the PSP-1000.
+
+- The PSP Street remains the ARK-5 primary baseline.
+- The PSP-1000 remains the ARK-4 low-memory compatibility target.
+- ARK-5 is currently a pre-release; upgrading the only ARK-4 device would remove compatibility coverage.
+- Revisit only if:
+  - ARK-4 compatibility is no longer needed;
+  - ARK-5 leaves pre-release and matching CFW becomes a benchmark requirement;
+  - a tested recovery path (DC10, Pandora or Baryon Sweeper) is ready.
+
+The devices are not to be reflashed, reset or reconfigured as part of normal measurement work.
+
+## 8. Links
 
 - [`specs/target-runtime.md`](specs/target-runtime.md) — agent memory budget and low-memory fallback.
 - [`specs/protocol.md`](specs/protocol.md) — session defaults and device identity.

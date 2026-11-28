@@ -115,6 +115,18 @@ The phase range row covers all ten phase pages, `sprints/phase-0.md` through `sp
 **Hardware validation**
 `hardware.md` → `specs/target-runtime.md` → `specs/measurement-methods.md` → `measurements/README.md`
 
+## Hardware state
+
+Confirmed on 2026-11-28. Both consoles are left as they are; no CFW upgrade is planned.
+
+| Role | Device | CFW | RAM | PSPLink |
+|---|---|---|---|---|
+| Primary | PSP Street (1002) | ARK-5 | 64 MB | PID `0x1CA`, port 10000, 333/166 MHz, ~51 MiB free |
+| Compatibility | PSP-1000 | ARK-4 | 32 MB | PID `0x1C9`, port 11000, 222/111 MHz, ~764 KiB free / 512 KiB max block |
+| Phase 9 | PS Vita | VitaCompanion | TBD | `054c:1337` UDCD; no v1 target |
+
+Access is one `usbhostfs_pc` per PID on a distinct base port, then `pspsh -p 10000` or `pspsh -p 11000`. The PSP-1000 stays on ARK-4 as the low-memory compatibility target; the Street remains the ARK-5 primary. ARK-5 is currently a pre-release, and upgrading the only ARK-4 device would remove compatibility coverage. Revisit only if matching CFW becomes a benchmark requirement and a tested recovery path is ready. Details and open items: [`hardware.md`](hardware.md).
+
 ## Where new knowledge belongs
 
 | Kind of knowledge | Record it in |
