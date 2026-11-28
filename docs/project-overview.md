@@ -121,11 +121,13 @@ Hardware facts and their sources are catalogued in [`references.md`](references.
 
 ## 8. Current state
 
-The repository is **design-only**:
+The repository is in **Sprint 0 implementation**:
 
-- no source code;
-- no build system;
-- no tests;
+- headless CMake skeleton and `psp-studio-cli --version`;
+- one doctest test under CTest;
+- GitHub Actions for host build/test and strict docs;
+- PSP and Vita cross-configure/build for the core;
+- no measurement, transport, recorder, target-agent or UI implementation;
 - no packaged application.
 
 Git is initialized, and the documentation is committed.

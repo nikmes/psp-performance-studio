@@ -2,7 +2,7 @@
 
 > **Status:** Living · **Last updated:** 2026-11-24
 
-This repository is design-only. There is no code style guide yet, because there is no code. This document covers how the written memory is maintained.
+The repository has a headless CMake skeleton and one test. Measurement features are still in design. This document covers how the written memory is maintained; C++ formatting is configured in `.clang-format`.
 
 ## 1. Before you write
 

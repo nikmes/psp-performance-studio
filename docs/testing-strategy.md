@@ -2,7 +2,7 @@
 
 > **Status:** Proposed · **Last updated:** 2026-11-24
 
-No tests exist yet. This document defines the intended verification approach so that the headless core can be trusted before any UI is built.
+One doctest test runs under CTest for the version skeleton. The rest of this document defines the intended verification approach so that the headless core can be trusted before any UI is built.
 
 ## 1. Principles
 

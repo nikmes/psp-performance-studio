@@ -1,6 +1,6 @@
 # Sprint 0 — Kickoff
 
-> **Status:** Ready · **Phase:** 0 · **Dates:** TBD (one week)
+> **Status:** In progress · **Phase:** 0 · **Dates:** started 2026-11-28
 > **Previous:** none · **Next:** [Sprint 1 — USB baseline](sprint-01-usb-baseline.md)
 
 ## Goal
@@ -44,19 +44,19 @@ Remaining work is the code skeleton, CI, transport audit, reference study, graph
 | ID | Task | Owner | Size | State | Acceptance |
 |---|---|---|---|---|---|
 | S0-01 | Verify version control and repository hygiene | psp | S | Done | Git repository exists; `.gitignore` excludes build output, `site/`, `ai-memory.db*`, traces, logs and checkouts |
-| S0-02 | Create the minimal headless CMake skeleton | psp | M | Ready | `core/`, `tools/cli`, `tests/` build with C++20; warnings as errors |
-| S0-03 | Wire doctest and add the first test | psp | S | Ready | One test runs under CTest |
-| S0-04 | Add GitHub Actions for build, test and docs | psp | M | Ready | CI runs host build, `ctest` and `mkdocs build --strict` |
+| S0-02 | Create the minimal headless CMake skeleton | psp | M | Done | `core/`, `tools/cli`, `tests/` build with C++20; warnings as errors |
+| S0-03 | Wire doctest and add the first test | psp | S | Done | One test runs under CTest |
+| S0-04 | Add GitHub Actions for build, test and docs | psp | M | Partial | Workflow added; first hosted CI run pending |
 | S0-05 | Complete the checkout matrix | psp | M | Partial | [`../checkouts.md`](../checkouts.md) has commit hashes and local/private paths |
 | S0-06 | Record both PSPs and the Vita | psp | M | Partial | Both PSPs, ports, CFW, RAM and clocks in [`../hardware.md`](../hardware.md); Vita identity recorded |
 | S0-07 | Review protocol and trace v0 drafts | psp | M | Ready | Decisions listed; no code written around unresolved framing |
-| S0-08 | Specify `usbmark` and groom Sprint 1 | psp | M | Ready | Sprint 1 has a CLI contract, device probe contract and measurement template |
-| S0-09 | Update docs, memory map and nav | psp | S | Ready | New files linked; `mkdocs build --strict` passes |
+| S0-08 | Specify `usbmark` and groom Sprint 1 | psp | M | Done | Sprint 1 has a CLI contract, device probe contract and measurement template |
+| S0-09 | Update docs, memory map and nav | psp | S | Done | New files linked; `mkdocs build --strict` passes |
 | S0-10 | Study the highest-value reference implementations | psp | M | Partial | Initial technique notes for PSPSDK, raylib-psp and PSP-GPLab in [`../analysis/`](../analysis/README.md) |
 | S0-11 | Audit the transport and stub graphics-lab adapters | psp | M | Partial | PSPLink/USBHostFS limits documented; native GU and raylib-psp adapter stubs exist |
 | S0-12 | Establish the shared toolchain root | psp | M | Done | Both SDKs under `/home/psp/toolchains`; readable by `psp` |
 | S0-13 | Add environment and verification scripts | psp | S | Done | Scripts work and refuse mixed SDK environments |
-| S0-14 | Verify per-target CMake toolchain files | psp | S | Partial | Files exist; trivial configure proven for PSP and Vita |
+| S0-14 | Verify per-target CMake toolchain files | psp | S | Done | Files exist; trivial configure and core build proven for PSP and Vita |
 | S0-15 | Add dual-target target skeleton | psp | S | Done | `target/psp/` and `target/vita/` responsibilities documented |
 | S0-16 | Add device type to the protocol draft | psp | S | Done | PSP/Vita identity and target-scoped metric rules documented |
 | S0-17 | Plan the Vita feasibility spike | psp | S | Ready | Spike questions for transport, privilege and telemetry in the Phase 9 backlog |
@@ -182,34 +182,34 @@ Do not commit third-party checkouts or SDK binaries.
 
 ## Evidence and artifacts
 
-- CI run URL or local CI log:
-- Checkout commit hashes:
-- Toolchain versions and paths: `psp-gcc`, `arm-vita-eabi-gcc`, CMake, Ninja.
-- `scripts/check-toolchains.sh` output:
+- CI run URL or local CI log: `.github/workflows/ci.yml` added; first GitHub Actions run pending.
+- Checkout commit hashes: existing documentation commits include `2266b9b`, `bee1d63`, `a98f247`, `e2810bd`, `ea54980`, `4deebd1`, `3aa162a`; pin third-party hashes in S0-05.
+- Toolchain versions and paths: `psp-gcc 15.2.0`, `arm-vita-eabi-gcc 15.2.0`, CMake 3.28.3, Ninja 1.11.1.
+- `scripts/check-toolchains.sh` output: all host, PSP and Vita checks PASS.
 - Device identity: both PSPs and Vita in [`../hardware.md`](../hardware.md), including model, firmware/CFW, RAM, clocks and PSPLink port.
-- Protocol/trace review notes:
-- Transport audit notes:
-- Graphics-lab adapter stubs:
-- Reference study notes:
-- `mkdocs build --strict` output:
+- Protocol/trace review notes: pending S0-07.
+- Transport audit notes: partial; hostfs bridge/PID layout documented.
+- Graphics-lab adapter stubs: partial.
+- Reference study notes: partial.
+- `mkdocs build --strict` output: passes.
 
 ## Definition of Done
 
-- [ ] Git repository exists and `.gitignore` is in place.
-- [ ] Headless build and first test pass.
-- [ ] CI runs build, test and strict docs build.
-- [ ] `/home/psp/toolchains/pspdev` and `/home/psp/toolchains/vitasdk` are readable by `psp`.
-- [ ] `scripts/check-toolchains.sh` reports both compilers.
-- [ ] PSP and Vita CMake toolchain files configure a trivial target.
-- [ ] `target/psp/` and `target/vita/` stubs exist.
-- [ ] The protocol draft carries a device type and target-scoped metric rule.
+- [x] Git repository exists and `.gitignore` is in place.
+- [x] Headless build and first test pass.
+- [ ] CI runs build, test and strict docs build. (workflow added; first hosted run pending)
+- [x] `/home/psp/toolchains/pspdev` and `/home/psp/toolchains/vitasdk` are readable by `psp`.
+- [x] `scripts/check-toolchains.sh` reports both compilers.
+- [x] PSP and Vita CMake toolchain files configure and build the core.
+- [x] `target/psp/` and `target/vita/` stubs exist.
+- [x] The protocol draft carries a device type and target-scoped metric rule.
 - [ ] [`../checkouts.md`](../checkouts.md) is complete.
-- [ ] Both PSPs connect through PSPLink (ports 10000/11000) and are recorded in `hardware.md`; Vita identity is recorded for Phase 9.
+- [x] Both PSPs connect through PSPLink (ports 10000/11000) and are recorded in `hardware.md`; Vita identity is recorded for Phase 9.
 - [ ] Protocol/trace v0 review is complete.
-- [ ] Sprint 1 backlog is Ready with the `usbmark` contract.
+- [x] Sprint 1 backlog is Ready with the `usbmark` contract.
 - [ ] Initial reference study notes are recorded in `analysis/`.
 - [ ] PSPLink transport audit and graphics-lab adapter stubs are recorded.
-- [ ] Documentation nav, memory map and links are updated.
+- [x] Documentation nav, memory map and links are updated.
 
 ## Retrospective
 

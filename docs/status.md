@@ -8,13 +8,13 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 
 | Field | Value |
 |---|---|
-| Project state | **Design-only**; no product source code, build system or tests |
+| Project state | **Sprint 0 implementation**; headless CLI, one test and CI exist; measurement features not started |
 | Version control | Git initialized; documentation committed |
 | Toolchains | PSP and Vita verified (`psp-gcc 15.2.0`, `arm-vita-eabi-gcc 15.2.0`) |
 | Hardware | PSP Street 64 MB / ARK-5 on port 10000; PSP-1000 32 MB / ARK-4 on port 11000; Vita on UDCD for Phase 9 |
 | CFW plan | No changes: Street stays ARK-5, PSP-1000 stays ARK-4 for compatibility; no reflash planned |
-| Current phase | **Phase 0 — Research and foundations** (ready to start) |
-| Active sprint | **None**; [Sprint 0 — Kickoff](sprints/sprint-00-kickoff.md) is Ready |
+| Current phase | **Phase 0 — Research and foundations** (in progress) |
+| Active sprint | [Sprint 0 — Kickoff](sprints/sprint-00-kickoff.md) — **in progress** |
 | Next gate | Phase 0 gate after Sprint 2 |
 | Documentation site | Running at `0.0.0.0:9001`; `mkdocs build --strict` passes |
 | Latest measured baseline | None yet; first is the Sprint 1 USB baseline |
@@ -24,7 +24,7 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 
 | Phase | Name | Status |
 |---|---|---|
-| 0 | Research and foundations | **Ready** |
+| 0 | Research and foundations | **In progress** |
 | 1 | Transport and telemetry | Planned |
 | 2 | SDK instrumentation and CPU | Planned |
 | 3 | GE and frame timeline | Planned |

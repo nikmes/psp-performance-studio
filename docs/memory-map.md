@@ -4,7 +4,7 @@
 
 This is the map of the project's written memory. It answers three questions: what exists, what each document owns, and where new knowledge belongs. It is an index and a maintenance contract, not an architecture document.
 
-The project is design-only. No code, build system or tests exist.
+The project is in Sprint 0 implementation. The headless CLI, one test and CI exist; measurement features are not implemented.
 
 ## Status vocabulary
 

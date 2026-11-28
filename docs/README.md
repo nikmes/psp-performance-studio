@@ -1,6 +1,6 @@
 # PSP Performance Studio — Documentation
 
-> **Status:** Design-only. No source code, build system or tests exist yet. The Git repository is initialized. Every architectural statement here is a proposal unless it is recorded as an accepted decision.
+> **Status:** Sprint 0 in progress. The headless CMake skeleton, CLI, one test and CI exist; measurement features are not implemented. Every architectural statement here is a proposal unless it is recorded as an accepted decision.
 
 PSP Performance Studio is a planned native development environment for PlayStation Portable (PSP) homebrew. It brings hardware telemetry, CPU/GPU profiling, USB diagnostics, flight recording and reproducible performance benchmarking into one host application connected to physical PSP hardware through PSPLink Next / USBHostFS Next.
 
@@ -73,7 +73,7 @@ psp-performance-studio/
 └── ai-memory.db*                            # Local MCP server state; not project source
 ```
 
-There is no `CMakeLists.txt`, `package.json`, `pyproject.toml`, `Cargo.toml`, `Makefile` or `meson.build`. Git and `.gitignore` are in place.
+CMake and Ninja build the host skeleton and cross-compile the core for PSP and Vita. The product is still early: only the version CLI and one test exist.
 
 ## Local preview
 

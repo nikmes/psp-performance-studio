@@ -2,7 +2,7 @@
 
 > **Status:** Proposed · **Last updated:** 2026-11-25
 
-All phases are **Not started**. The repository is design-only.
+**Phase 0 is in progress**; Phases 1–9 are not started. The repository has the Sprint 0 headless skeleton; measurement features are not implemented.
 
 The model that relates the program roadmap, these Studio phases and the sprints is in [`delivery-model.md`](delivery-model.md). Sprint-level planning is in [`sprints/README.md`](sprints/README.md). Phase 0 is broken into [Sprint 0 — Kickoff](sprints/sprint-00-kickoff.md), [Sprint 1 — USB baseline](sprints/sprint-01-usb-baseline.md) and [Sprint 2 — Protocol and trace v0](sprints/sprint-02-protocol-trace-v0.md).
 
