@@ -172,6 +172,24 @@ source scripts/env-vita.sh      # VitaSDK, in a different shell
 
 Never source both environment scripts in one shell. If the other SDK is active, run `unset PSPDEV` or `unset VITASDK` first, or start a clean shell. CMake toolchain files are under `cmake/toolchains/`.
 
+### Installed agent skills
+
+User-scope skills live under `/home/psp/.kimi-code/skills`:
+
+| Skill | Use |
+|---|---|
+| `psp-developer` | PSP homebrew, PSPDEV/PSPSDK, hardware behavior and profiling |
+| `vita-port` | Porting games and engines to PS Vita |
+| `vita-app-port` | Porting Android apps and non-game tools to PS Vita |
+
+Rules:
+
+- Use `psp-developer` for PSP target work.
+- Use `vita-port` or `vita-app-port` only when Vita work is explicitly in scope (a porting task or Phase 9). PSP remains the v1 reference target.
+- Project ADRs, specs and this file override generic skill advice.
+- Skills are installed outside the repository; do not commit them.
+- Both SDKs live under `/home/psp/toolchains`; source one environment per shell.
+
 The documentation site is the only runnable artifact. It uses MkDocs with the Material theme:
 
 ```bash
