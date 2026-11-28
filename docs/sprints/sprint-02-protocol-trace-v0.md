@@ -148,7 +148,7 @@ Kernel counters, GE, Media Engine, application instrumentation, the real USB dev
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
 | S2-01 | Implement frame encode/decode | psp | M | — | Done | Envelope per the contract below, in `core/protocol/`: 40+ test cases covering every conformance vector listed; core cross-compiles for PSP and Vita |
-| S2-02 | Implement trace writer/reader v0 | psp | M | S2-01 | Ready | Chunks, both CRCs, index and the fixed 32-byte footer; `META` prefix honoured; a file truncated mid-chunk opens as partial with a gap |
+| S2-02 | Implement trace writer/reader v0 | psp | M | S2-01 | Done | Implemented in `core/trace/`; chunks, both CRCs, index and the fixed 32-byte footer; `META` prefix honoured; partial files scan and report; damaged chunks rejected with a reason; index rebuild compared against the stored index |
 | S2-03 | Add the simulator source | psp | S | S2-01 | Ready | Seeded deterministic streams with provenance marks, explicit drops and gaps; the same seed replays identically |
 | S2-04 | Implement CLI capture and replay | psp | M | S2-02, S2-03 | Ready | All four operations work headlessly; replay reproduces the capture summary bit for bit |
 | S2-05 | Minimal target telemetry spike | psp | M | S2-01, S2-02, S2-04 | Ready | Contract below: two streams, real PSP1 frames encoded on the device, 60 s at 60 Hz without unexplained drops, an induced-drop run proving `DROP_REPORT`, and the ring size actually achievable per console recorded. **Runs only with the user's approval** |

@@ -4,6 +4,7 @@ add_executable(
   usbmark_options_test.cpp
   usbmark_result_test.cpp
   protocol_frame_test.cpp
+  trace_roundtrip_test.cpp
 )
 
 target_link_libraries(pspstudio_tests PRIVATE pspstudio::core usbmark_options)

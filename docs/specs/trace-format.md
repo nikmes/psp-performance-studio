@@ -51,7 +51,7 @@ All integers are little-endian. Offsets are absolute byte offsets unless stated.
 
 ### 3.2 Metadata block
 
-The metadata block is prefixed by a 12-byte header so that a reader can find chunk 0 without scanning:
+The metadata block is prefixed by a 12-byte header so that a reader can find chunk 0 without scanning. In v0 the block is **opaque bytes** with a checksum: the writer stores what the caller supplies and the reader returns it unchanged. Typed metadata records are added when something needs to query them.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -100,7 +100,7 @@ Common record header:
 | Field | Type | Notes |
 |---|---|---|
 | `record_type` | u16 | Sample, stream info, event, drop, gap, marker. |
-| `record_len` | u16 | |
+| `record_len` | u16 | Bytes of payload that follow the 30-byte record header. |
 | `stream_id` | u16 | 0 for non-stream records. |
 | `device_ts_us` | u64 | |
 | `host_ts_us` | u64 | Arrival time at the host; 0 if unavailable. |
@@ -149,6 +149,7 @@ A reader that finds `FTR!` in the last 32 bytes and validates the CRC has a fina
 - A dictionary may be generated per project or per workload; its identifier is stored in metadata.
 - Control and metadata chunks may be stored uncompressed for fast startup.
 - Compression is optional. A reader must handle uncompressed chunks in any file.
+- v0 writes `codec = none` only. A reader that meets `zstd` without a decoder must report "unsupported codec" rather than skipping the chunk silently.
 
 ## 5. Crash safety and partial files
 

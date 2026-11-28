@@ -4,6 +4,7 @@ add_library(
     src/version.cpp
     src/protocol/crc32c.cpp
     src/protocol/frame.cpp
+    src/trace/trace.cpp
 )
 
 add_library(pspstudio::core ALIAS pspstudio_core)
