@@ -131,6 +131,10 @@ ParseResult parse(const std::vector<std::string_view>& args) {
       options.allow_reset = true;
       continue;
     }
+    if (flag == "--verify") {
+      options.verify = true;
+      continue;
+    }
     if (i + 1 >= args.size()) {
       result.status = ParseStatus::error;
       result.error = std::string(flag) + " needs a value";
@@ -221,6 +225,28 @@ ParseResult parse(const std::vector<std::string_view>& args) {
         return result;
       }
       options.host_root = std::string(value);
+    } else if (flag == "--probe") {
+      if (value.empty()) {
+        result.status = ParseStatus::error;
+        result.error = "--probe needs a path to usbmark.prx";
+        return result;
+      }
+      options.probe = std::string(value);
+    } else if (flag == "--pspsh") {
+      if (value.empty()) {
+        result.status = ParseStatus::error;
+        result.error = "--pspsh needs a path";
+        return result;
+      }
+      options.pspsh = std::string(value);
+    } else if (flag == "--timeout") {
+      const auto seconds = parse_unsigned(value);
+      if (!seconds || *seconds < 1 || *seconds > 600) {
+        result.status = ParseStatus::error;
+        result.error = "--timeout must be 1..600 seconds, got " + std::string(value);
+        return result;
+      }
+      options.run_timeout_s = static_cast<int>(*seconds);
     } else if (flag == "--output") {
       if (value.empty()) {
         result.status = ParseStatus::error;
@@ -248,6 +274,11 @@ ParseResult parse(const std::vector<std::string_view>& args) {
   if (options.total_bytes != 0 && options.total_bytes < options.block_bytes) {
     result.status = ParseStatus::error;
     result.error = "--total must be at least one --block";
+    return result;
+  }
+  if (!options.probe.empty() && options.host_root.empty()) {
+    result.status = ParseStatus::error;
+    result.error = "a run needs --host-root; without --probe the plan is only echoed";
     return result;
   }
   if (!port_set) {

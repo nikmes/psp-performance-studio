@@ -22,6 +22,10 @@ struct Options {
   unsigned repeats = 3;
   std::string host_root;
   std::string output;
+  std::string probe;
+  std::string pspsh = "pspsh";
+  int run_timeout_s = 30;
+  bool verify = false;
   bool allow_reset = false;
 };
 

@@ -1,4 +1,9 @@
-add_executable(pspstudio_tests version_test.cpp usbmark_options_test.cpp)
+add_executable(
+  pspstudio_tests
+  version_test.cpp
+  usbmark_options_test.cpp
+  usbmark_result_test.cpp
+)
 
 target_link_libraries(pspstudio_tests PRIVATE pspstudio::core usbmark_options)
 

@@ -12,7 +12,7 @@ Measure what the PSP USB link actually delivers through the same PSPLink/USBHost
 | Item | State |
 |---|---|
 | `usbmark` argument contract | Implemented and tested: 16 doctest cases, 63 assertions; `--device`, `--port`, `--direction`, `--block`, `--duration`, `--warmup`, `--total`, `--repeats`, `--host-root`, `--output`, `--allow-reset` |
-| Transfer engine and JSON writer | **Partial** — S1-01. `scripts/usb-point.sh` orchestrates a point; the C++ CLI still only echoes plans |
+| Transfer engine and JSON writer | **Implemented, live run pending** — S1-01. The CLI orchestrates a point and writes JSON; `scripts/usb-point.sh` was used for the recorded measurements |
 | Device probe | **Implemented and measured on both consoles** — S1-02. Source in `target/psp/usbmark/`, 179 KB PRX |
 | Protocol/trace v0 | Frozen where it must be: [`../specs/protocol-trace-v0-review.md`](../specs/protocol-trace-v0-review.md) |
 | Transport | Audited: [`../transport-audit.md`](../transport-audit.md). Both bridges running, both consoles answering |
@@ -159,7 +159,7 @@ Rules: `elapsed_us` and the latency fields come from the device clock. `bytes_mo
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S1-01 | Implement the host orchestrator and result writer | psp | M | — | Partial | Copies and launches the probe over the existing bridge; reads `result.json`; aggregates repeats; writes the schema above; refuses a run without `--host-root`; on failure reports which step failed and does not write a partial result |
+| S1-01 | Implement the host orchestrator and result writer | psp | M | — | In progress | Copies and launches the probe over the existing bridge; reads `result.json`; aggregates repeats; writes the schema above; refuses a run without `--host-root`; on failure reports which step failed and does not write a partial result |
 | S1-02 | Build the device probe | psp | M | S1-01 | Done | `usbmark.prx` builds with `psp-gcc`; moves a verifiable pattern over `host0:`; timestamps each block on the device clock; writes `result.json`; prints one `RESULT` line; free memory at start recorded; allocation failure reported, not swallowed |
 | S1-03 | Discover the block ceiling | psp | S | S1-02 | Done | Swept 1K→1M on both consoles. Reads and writes work to 512 KiB; 1 MiB fails at allocation (`SCE_KERNEL_ERROR_MEMBLOCK_ALLOC_FAILED`) because the buffer comes from the PSPLink partition. An earlier claim that 128 KiB was fatal was retracted after re-testing on a clean console |
 | S1-04 | Measure the throughput matrix | psp | L | S1-03 | Done | Both consoles; read and write at 1K/4K/16K/64K plus any size the ceiling allows; 4 MiB total; 3 repeats interleaved A-B-A; every point has within-run p50/p95/p99 and a repeat spread |
