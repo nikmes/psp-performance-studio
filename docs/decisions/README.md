@@ -14,6 +14,16 @@ An Architecture Decision Record (ADR) captures one decision, the context that fo
 | [0004](0004-measurement-provenance.md) | Provenance is part of every metric sample | Accepted |
 | [0005](0005-usb-link-qos.md) | The shared USB link is scheduled with priority classes | Proposed |
 | [0006](0006-dual-target-and-toolchains.md) | Design for PSP and Vita; PSP first; one account and shared toolchain root | Accepted |
+| [0007](0007-v1-scope-and-support-baseline.md) | V1 scope and support baseline | Accepted |
+| [0008](0008-target-agent-privilege.md) | Target agent privilege | Accepted |
+| [0009](0009-core-deployment-model.md) | Core deployment model | Accepted |
+| [0010](0010-cpu-profiling-method.md) | CPU profiling method and profiler block | Accepted |
+| [0011](0011-trace-format.md) | Trace format | Accepted |
+| [0012](0012-transport-reliability.md) | Transport reliability | Accepted |
+| [0013](0013-telemetry-and-retention-budgets.md) | Telemetry, buffer and retention budgets | Accepted |
+| [0014](0014-shared-target-instrumentation.md) | Shared target instrumentation | Accepted |
+| [0015](0015-vfpu-canonical-benchmark.md) | Canonical VFPU benchmark | Accepted |
+| [0016](0016-distribution-and-licensing-gate.md) | Distribution and licensing gate | Accepted |
 
 ## Status values
 

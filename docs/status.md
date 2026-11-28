@@ -50,11 +50,12 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 |---|---|---|
 | Test framework | Sprint 0 | Open |
 | C++ standard and build presets | Sprint 0 | Open |
-| Target-agent privilege | Sprint 1 | Open |
-| Trace compression default | Sprint 2 | Open |
-| Profiler-block usefulness | Phase 2 | Open |
-| VFPU canonical microbenchmark | Phase 2 | Open |
-| Vita transport and privilege model | Phase 9 | Open; feasibility spike in Sprint 1/Phase 9 |
+| Target-agent privilege | Sprint 1 | **Closed** — [ADR-0008](decisions/0008-target-agent-privilege.md) |
+| Trace compression default | Sprint 2 | **Closed** — [ADR-0011](decisions/0011-trace-format.md) |
+| Profiler-block usefulness | Phase 2 | **Closed** — probe policy in [ADR-0010](decisions/0010-cpu-profiling-method.md); use only if validated |
+| VFPU canonical microbenchmark | Phase 2 | **Closed** — [ADR-0015](decisions/0015-vfpu-canonical-benchmark.md) |
+| Vita transport and privilege model | Phase 9 | **Closed** — Phase 9 spike per [ADR-0006](decisions/0006-dual-target-and-toolchains.md) |
+| Licensing and distribution | Before first release | **Closed** — gate policy in [ADR-0016](decisions/0016-distribution-and-licensing-gate.md) |
 
 ## Next actions
 

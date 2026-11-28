@@ -84,6 +84,16 @@ nav:
           - ADR-0004 — Measurement provenance: decisions/0004-measurement-provenance.md
           - ADR-0005 — USB link QoS: decisions/0005-usb-link-qos.md
           - ADR-0006 — Dual target and toolchains: decisions/0006-dual-target-and-toolchains.md
+          - ADR-0007 — V1 scope and support baseline: decisions/0007-v1-scope-and-support-baseline.md
+          - ADR-0008 — Target agent privilege: decisions/0008-target-agent-privilege.md
+          - ADR-0009 — Core deployment model: decisions/0009-core-deployment-model.md
+          - ADR-0010 — CPU profiling method: decisions/0010-cpu-profiling-method.md
+          - ADR-0011 — Trace format: decisions/0011-trace-format.md
+          - ADR-0012 — Transport reliability: decisions/0012-transport-reliability.md
+          - ADR-0013 — Telemetry and retention budgets: decisions/0013-telemetry-and-retention-budgets.md
+          - ADR-0014 — Shared target instrumentation: decisions/0014-shared-target-instrumentation.md
+          - ADR-0015 — VFPU canonical benchmark: decisions/0015-vfpu-canonical-benchmark.md
+          - ADR-0016 — Distribution and licensing gate: decisions/0016-distribution-and-licensing-gate.md
       - Specifications:
           - Overview: specs/README.md
           - Protocol: specs/protocol.md

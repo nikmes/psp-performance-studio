@@ -67,9 +67,9 @@ These are targets, not claims. A mode that exceeds its budget is still usable if
 | `cpu.frequency` | Current clock | Platform API or known configuration | Measured | Record alongside every benchmark. |
 | `cpu.code_size` | Instruction bytes and cache lines per function | ELF/symbol analysis | Derived | Static footprint; explains I-cache pressure, not a runtime counter. |
 
-Sampling versus instrumentation is an open question; Phase 2 decides and records an ADR.
+PC sampling is the default CPU profiling mode; instrumentation is opt-in and labelled high-cost. See [ADR-0010](../decisions/0010-cpu-profiling-method.md).
 
-A case study reports a profiler register block at `0xBC400000`. If accessible, it could provide low-overhead counters without sampling. It is not yet a metric: the register semantics, privilege and firmware support must be verified. PPSSPP does not back the block, so emulator testing cannot validate it.
+A case study reports a profiler register block at `0xBC400000`. If accessible, it could provide low-overhead counters without sampling. The policy is to probe it in Phase 0/2 and use it if validated; no metric depends on it, and PPSSPP is not evidence. See [ADR-0010](../decisions/0010-cpu-profiling-method.md).
 
 ### 4.2 Graphics Engine
 

@@ -69,6 +69,16 @@ When documents disagree, the higher entry wins:
 | [`decisions/0004-measurement-provenance.md`](decisions/0004-measurement-provenance.md) | Provenance is part of every metric sample | Accepted |
 | [`decisions/0005-usb-link-qos.md`](decisions/0005-usb-link-qos.md) | The shared USB link is scheduled with priority classes | Proposed |
 | [`decisions/0006-dual-target-and-toolchains.md`](decisions/0006-dual-target-and-toolchains.md) | Design for PSP and Vita; PSP first; one account and shared toolchain root | Accepted |
+| [`decisions/0007-v1-scope-and-support-baseline.md`](decisions/0007-v1-scope-and-support-baseline.md) | V1 scope, host OS, hardware baseline, Remote Screen and plugin exclusions | Accepted |
+| [`decisions/0008-target-agent-privilege.md`](decisions/0008-target-agent-privilege.md) | User-mode first; optional kernel PRX for kernel-only data | Accepted |
+| [`decisions/0009-core-deployment-model.md`](decisions/0009-core-deployment-model.md) | In-process core in v1; service boundary later | Accepted |
+| [`decisions/0010-cpu-profiling-method.md`](decisions/0010-cpu-profiling-method.md) | PC sampling default; instrumentation opt-in; profiler-block probe | Accepted |
+| [`decisions/0011-trace-format.md`](decisions/0011-trace-format.md) | Custom binary PSPTRACE container with export adapters | Accepted |
+| [`decisions/0012-transport-reliability.md`](decisions/0012-transport-reliability.md) | No generic retransmission; reliable control, drop-and-report telemetry | Accepted |
+| [`decisions/0013-telemetry-and-retention-budgets.md`](decisions/0013-telemetry-and-retention-budgets.md) | Default rates, ring buffer and retention policy | Accepted |
+| [`decisions/0014-shared-target-instrumentation.md`](decisions/0014-shared-target-instrumentation.md) | One shared target instrumentation core for Studio and PSPProfiler | Accepted |
+| [`decisions/0015-vfpu-canonical-benchmark.md`](decisions/0015-vfpu-canonical-benchmark.md) | 4×4 matrix multiply as the canonical VFPU benchmark | Accepted |
+| [`decisions/0016-distribution-and-licensing-gate.md`](decisions/0016-distribution-and-licensing-gate.md) | No binary distribution until a license is chosen | Accepted |
 | [`specs/README.md`](specs/README.md) | Specification index, status and writing rules | Living |
 | [`specs/protocol.md`](specs/protocol.md) | Host↔device framing, session lifecycle, telemetry schema, flow control | Draft |
 | [`specs/measurement-methods.md`](specs/measurement-methods.md) | How each metric is obtained, its overhead, fidelity and fallback | Draft |

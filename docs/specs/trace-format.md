@@ -177,11 +177,14 @@ Determinism is a test requirement: the same trace plus the same analysis version
 
 | Policy | Behaviour |
 |---|---|
+| Default retention | 7 days or 20 GiB, whichever comes first; configurable. |
 | Rolling window | Keep the last N minutes/hours; drop oldest finalized traces first. |
 | Threshold preservation | A benchmark crossing a configured frame-time threshold preserves its trace. |
 | Crash preservation | A partial trace is promoted and tagged, never deleted automatically. |
 | Disk pressure | Warn at a configurable threshold; stop recording cleanly at the hard limit. |
-| User deletion | Explicit only. Never silently delete crash evidence. |
+| User deletion | Explicit only. Never silently delete crash evidence or pinned traces. |
+
+Defaults are provisional until measured on the host; see [ADR-0013](../decisions/0013-telemetry-and-retention-budgets.md).
 
 ## 9. Versioning
 
@@ -190,6 +193,8 @@ Determinism is a test requirement: the same trace plus the same analysis version
 - Unknown chunk types are skipped using their stored length.
 - Unknown record types inside a known chunk are skipped using `record_len`.
 - A file records the tool version that wrote it, but readers must not depend on it for layout.
+
+The native container is the custom PSPTRACE format; Perfetto, Chrome trace JSON and CSV are export adapters, not the storage format. See [ADR-0011](../decisions/0011-trace-format.md).
 
 ## 10. Open questions
 

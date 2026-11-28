@@ -1,34 +1,36 @@
 # Open Questions
 
-> **Status:** Living · **Last updated:** 2026-11-24
+> **Status:** Living · **Last updated:** 2026-11-28
 
-Each question names the phase that needs an answer. A question is closed by an ADR or by an accepted spec, not by preference in a chat.
+All questions are **closed** by the adopted decision recorded below. A closed question can be reopened only by a new question linked to a superseding ADR.
 
-| ID | Question | Options | Recommendation | Needed by |
+## Closed questions
+
+| ID | Question | Decision adopted | Status | Closed by |
 |---|---|---|---|---|
-| Q-01 | Are arbitrary retail binaries in scope, or only homebrew built with PSPSDK and an instrumented runtime? | (a) SDK-built homebrew only; (b) any binary via kernel interception | (a) for v1: reliable, honest and achievable; revisit later. | Phase 0 |
-| Q-02 | Is a kernel PRX required for the target agent? | (a) user-mode only; (b) user + optional kernel module | (b): user-mode first, kernel only for exception/scheduling/pool data. | Phase 0 |
-| Q-03 | What is the supported PSP model, motherboard revision and CFW/HEN matrix? | Various | Measure in Phase 0; support what can be tested, fail clearly elsewhere. | Phase 0 |
-| Q-04 | Is the core an in-process library, a service process, or both? | (a) in-process; (b) service; (c) library plus optional service | (c): library first, service boundary for crash isolation and multi-front-end later. | Phase 1 |
-| Q-05 | Sampling or instrumentation for CPU hotpaths? | (a) PC sampling; (b) instrumentation; (c) both | (a) default, (c) opt-in instrumentation; decide with measured overhead in Phase 2. | Phase 2 |
-| Q-06 | Custom trace format or an existing trace ecosystem? | (a) custom binary; (b) Perfetto; (c) Chrome trace JSON; (d) hybrid | (a) for the native core with export adapters; validate in Phase 0. | Phase 0 |
-| Q-07 | What is the minimum viable host OS baseline? | Windows 10/11; Linux distributions; macOS versions | Windows 10+ first; decide Linux/macOS in Phase 7. | Phase 6 |
-| Q-08 | Is Remote Screen in v1? | (a) yes; (b) later; (c) out of scope | (b): it competes with telemetry for USB and needs its own bandwidth budget. | Phase 7 |
-| Q-09 | Should the protocol support transport-level retransmission? | (a) yes; (b) drop-and-report only | (b) for telemetry, (a) only if PSPLink exposes a reliable channel for control. | Phase 0 |
-| Q-10 | What is the default telemetry rate and ring-buffer size? | Various | Measure in Phase 0; defaults must fit a 32 MB PSP. | Phase 0 |
-| Q-11 | Should Studio and PSPProfiler share one target agent? | (a) yes; (b) separate agents; (c) shared core, separate loaders | (a) or (c); two agents will diverge. | Phase 1 |
-| Q-12 | Is the 64 MB configuration of PSP-2000/3000 supported? | (a) yes; (b) only default memory | (a) where firmware permits; record the actual pool per session. | Phase 0 |
-| Q-13 | What is the licensing and distribution model? | Open source, source-available, commercial | Decide before distributing binaries; record dependency licenses. | Phase 6 |
-| Q-14 | Does a plugin API belong in v1? | (a) yes; (b) after 1.0 | (b): a stable ABI is a prerequisite, not a first release feature. | Phase 7 |
-| Q-15 | What are the default retention and disk-pressure policies? | Time window, size cap, manual | Time window plus hard size cap; never delete crash evidence silently. | Phase 1 |
-| Q-16 | What does the reported profiler block at `0xBC400000` expose, and at what privilege? | Read-only counters, configurable counters, unavailable | Probe on hardware in Phase 0; if usable, prefer it to sampling for CPU/stall counters. | Phase 0 |
-| Q-17 | Which VFPU workload should be the canonical microbenchmark? | 4×4 matmul, vector ops, mixed workload | Start with 4×4 matmul (scalar vs VFPU, transpose cost separate), then add a representative vector workload. | Phase 2 |
-| Q-18 | What is the Vita transport and privilege model? | VitaShell/udcd, taiHEN plugin, custom agent | Run a feasibility spike before Phase 9; no v1 commitment. | Phase 9 |
-| Q-19 | Are metric IDs global or namespaced per target? | Global IDs, per-device namespace | Namespace per `device_type`; the same numeric ID does not imply the same metric. | Phase 0 |
+| Q-01 | Are arbitrary retail binaries in scope? | No. V1 supports homebrew built with PSPSDK and the instrumented runtime; retail binaries are out of scope. | **Closed** | [ADR-0007](decisions/0007-v1-scope-and-support-baseline.md) |
+| Q-02 | Is a kernel PRX required for the target agent? | No. User-mode first; optional kernel PRX only for exception interception, scheduling/thread data and certain memory pools. | **Closed** | [ADR-0008](decisions/0008-target-agent-privilege.md) |
+| Q-03 | What is the supported PSP model, motherboard and CFW/HEN matrix? | One validated model/CFW baseline in v1; exact model recorded in Sprint 0; expand only with hardware evidence. | **Closed** | [ADR-0007](decisions/0007-v1-scope-and-support-baseline.md) |
+| Q-04 | Is the core an in-process library, a service, or both? | In-process library in v1; no IPC service; service boundary reserved for later crash isolation/multi-front-end. | **Closed** | [ADR-0009](decisions/0009-core-deployment-model.md) |
+| Q-05 | Sampling or instrumentation for CPU hotpaths? | PC sampling by default; instrumentation opt-in; measure overhead in Phase 2. | **Closed** | [ADR-0010](decisions/0010-cpu-profiling-method.md) |
+| Q-06 | Custom trace format or an existing trace ecosystem? | Custom binary PSPTRACE container; Perfetto/Chrome JSON/CSV are export adapters. | **Closed** | [ADR-0011](decisions/0011-trace-format.md) |
+| Q-07 | What is the minimum host OS baseline? | Windows 10+ x64 in v1; Linux and macOS front ends are Phase 7. | **Closed** | [ADR-0007](decisions/0007-v1-scope-and-support-baseline.md) |
+| Q-08 | Is Remote Screen in v1? | No. It is Phase 7 under the USB QoS policy. | **Closed** | [ADR-0007](decisions/0007-v1-scope-and-support-baseline.md) |
+| Q-09 | Should the protocol support transport-level retransmission? | No generic retransmission. Control uses the PSPLink reliable channel; telemetry and bulk are drop-and-report. | **Closed** | [ADR-0012](decisions/0012-transport-reliability.md) |
+| Q-10 | What are the default telemetry rate and ring-buffer size? | Scalar telemetry 60 Hz; events up to 1 kHz; UI 30 Hz; device ring 512 KiB default (128 KiB–1 MiB on 32 MB; up to 2 MiB on 64 MB). Validate in Sprint 1. | **Closed** | [ADR-0013](decisions/0013-telemetry-and-retention-budgets.md) |
+| Q-11 | Should Studio and PSPProfiler share one target agent? | Yes. One shared instrumentation core; loaders/transport adapters may differ; no duplicate agent. | **Closed** | [ADR-0014](decisions/0014-shared-target-instrumentation.md) |
+| Q-12 | Is the 64 MB PSP-2000/3000 configuration supported? | Yes, where firmware exposes it. Record the actual usable pool per session; 32 MB remains the baseline. | **Closed** | [ADR-0007](decisions/0007-v1-scope-and-support-baseline.md) |
+| Q-13 | What is the licensing and distribution model? | No binary distribution until a license is chosen; maintain a dependency license inventory; license gate before Phase 6 or first release. | **Closed** | [ADR-0016](decisions/0016-distribution-and-licensing-gate.md) |
+| Q-14 | Does a plugin API belong in v1? | No. A stable ABI is a prerequisite; target Phase 7. | **Closed** | [ADR-0007](decisions/0007-v1-scope-and-support-baseline.md) |
+| Q-15 | What are the default retention and disk-pressure policies? | 7 days or 20 GiB, whichever first; crash and threshold traces pinned until explicit deletion; no silent deletion of evidence. | **Closed** | [ADR-0013](decisions/0013-telemetry-and-retention-budgets.md) |
+| Q-16 | What does `0xBC400000` expose, and at what privilege? | Probe in Phase 0/2. If usable, use it for CPU/stall counters; otherwise sampling. No metric depends on it. | **Closed** | [ADR-0010](decisions/0010-cpu-profiling-method.md) |
+| Q-17 | Which VFPU workload is the canonical microbenchmark? | 4×4 matrix multiply, scalar vs VFPU, transpose cost separate; add a vector workload later. | **Closed** | [ADR-0015](decisions/0015-vfpu-canonical-benchmark.md) |
+| Q-18 | What is the Vita transport and privilege model? | A Phase 9 feasibility spike; no v1 commitment. Vita is a second target backend, not a v1 target. | **Closed** | [ADR-0006](decisions/0006-dual-target-and-toolchains.md) |
+| Q-19 | Are metric IDs global or namespaced per target? | Namespaced per `device_type`; the same numeric ID does not imply the same metric. | **Closed** | [ADR-0006](decisions/0006-dual-target-and-toolchains.md), [`specs/protocol.md`](specs/protocol.md) |
 
-## How to close a question
+## Reopening a question
 
-1. Write an ADR with the options, evidence and consequences.
-2. Update the affected spec or phase.
-3. Mark the question **Closed** here with a link to the ADR.
-4. Update [`memory-map.md`](memory-map.md) if a document was added or moved.
+1. Add a new row with a new ID and the reason the decision no longer holds.
+2. Link the superseding ADR or the proposed spec change.
+3. Do not edit a closed decision to change its meaning; write a new ADR.
+4. Update [`memory-map.md`](memory-map.md) if a document is added or moved.

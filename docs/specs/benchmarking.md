@@ -116,6 +116,8 @@ Microbenchmarks isolate a technique; they are not product benchmarks.
 
 ### VFPU 4×4 matrix multiply
 
+This is the **canonical VFPU microbenchmark**; a representative vector workload is added later. See [ADR-0015](../decisions/0015-vfpu-canonical-benchmark.md).
+
 - Run scalar and VFPU modes on the same data.
 - Report cycles per operation, effective FLOP/s and scalar→VFPU speedup.
 - State whether transpose cost is included; a library may pay transpose-in/transpose-out while inline asm does not.

@@ -22,7 +22,7 @@ The proposed shape:
 - a preallocated telemetry ring buffer;
 - a crash path small enough to run in a degraded system.
 
-User-mode first. A kernel PRX is added only for capabilities that cannot be obtained otherwise: exception interception, scheduling/thread information and certain memory-pool views. The split is an open question because kernel modules raise the firmware and trust requirements. A case study reports user-mode audio capture working on modern CFW, so do not assume a kernel module is required without testing the user-mode path.
+User-mode first. A kernel PRX is added only for capabilities that cannot be obtained otherwise: exception interception, scheduling/thread information and certain memory-pool views. Baseline telemetry, counters and recording work without kernel privileges. Kernel-assisted features are opt-in. See [ADR-0008](../decisions/0008-target-agent-privilege.md). A case study reports user-mode audio capture working on modern CFW, so do not assume a kernel module is required without testing the user-mode path.
 
 ## 3. Firmware and compatibility
 
@@ -54,7 +54,7 @@ Unsupported combinations must fail with a clear message, not a partial session t
 |---|---|
 | Agent code and read-only data | < 256 KiB |
 | Control and protocol buffers | < 64 KiB |
-| Telemetry ring buffer | 256 KiB–1 MiB, configurable; default to be tuned |
+| Telemetry ring buffer | 512 KiB default; 128 KiB minimum, 1 MiB maximum on 32 MB devices; up to 2 MiB on 64 MB devices if validated |
 | Crash snapshot area | Included in the ring; no separate large allocation |
 | Stack per thread | Small and fixed |
 
@@ -85,6 +85,8 @@ Collection methods are defined in [`measurement-methods.md`](measurement-methods
 - attach provenance, quality and sequence numbers;
 - count drops and emit explicit drop reports;
 - keep a small set of always-on health metrics even when detailed capture is off.
+
+The instrumentation core is shared with PSPProfiler; loaders and transports may differ, but there is no second agent. See [ADR-0014](../decisions/0014-shared-target-instrumentation.md).
 
 Runtime requirements:
 
