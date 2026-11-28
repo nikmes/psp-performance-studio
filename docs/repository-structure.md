@@ -199,7 +199,8 @@ The exact paths are environment-specific. Record them, with commit hashes, in [`
 | `tools/simulator/` | Phase 0 | Synthetic capture/replay |
 | `cmake/toolchains/`, `scripts/env-*.sh`, `scripts/check-toolchains.sh` | Phase 0 | PSP and Vita toolchain selection |
 | `target/psp/`, `tools/usbmark/` | Phase 0–1 | PSP target agent and USB baseline |
-| `target/psp/usbmark/` | Phase 1 | Device-side USB probe |
+| `target/psp/usbmark/` | Phase 0 | Device-side USB probe |
+| `target/psp/memprobe/` | Phase 0 | Allocation ladder: what a PSPLink-loaded module can allocate |
 | `core/telemetry/`, `core/transport/`, `core/device/`, `core/recorder/`, `core/replay/`, `tools/trace-analyzer/` | Phase 1 | Transport, capture, recorder, replay |
 | `target/psp/plink-extensions/` | Phase 1 | Transport extensions if needed |
 | `core/profiler/`, `core/symbols/` | Phase 2 | SDK instrumentation, CPU, symbols |

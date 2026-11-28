@@ -60,18 +60,33 @@ A 512 KiB read at 31.4 MiB/s is the fastest point observed; block size past 128 
 
 ### Control plane under load
 
-A 15 s duration-bound 64 KiB read was left running while `pspsh -p 10000 -e "echo ping"` was issued from the host. The number is the host process round trip, which is ~5 ms even when the console is idle, so the delta is the signal, not the absolute value.
+A 15 s duration-bound 64 KiB read was left running while `pspsh -p 10000 -e "echo ping"` was issued from the host. The number is the host process round trip, which is ~5 ms even when the console is idle, so the delta is the signal.
 
 | Condition | Samples | Result |
 |---|---|---|
-| Idle | 5 | 5, 5, 5, 5, 5 ms |
-| Bulk read saturating the link | 6 | 14, 13, 7, 9, 6, 7 ms |
+| Idle | 6 | 5, 5, 5, 5, 5, 5 ms — median 5 |
+| Bulk read saturating the link | 12 | 6, 6, 7, 9, 9, 6, 7, 6, 6, 6, 6, 6 ms — median 6, max 9 |
 
-The load itself held 25.92 MiB/s for 14 measured seconds (6330 blocks, 380 MB moved), p50 2381 µs, p99 2859 µs, zero errors. Two concurrent `pspsh` sessions against one bridge **do** work: a control command issued while another shell was streaming did not disturb the stream, and the stream did not block the control command for longer than ~14 ms.
+The load itself held 25.86 MiB/s for 14 measured seconds (6368 blocks), p50 2392 µs, p99 2864 µs, zero errors. Two concurrent `pspsh` sessions against one bridge **do** work: a control command issued while another shell was streaming neither disturbed the stream nor blocked for more than 9 ms.
 
 This is control-plane responsiveness, not link round-trip time: it includes process startup, USB enumeration of a second shell and the bridge's own scheduling.
 
-The control run used a later probe build (`d2d6906a`), which adds an EOF wrap for duration-bound reads and a warm-up fallback. Neither changes the timed matrix points, which all used a byte total and a warm-up shorter than the run. That binary was an uncommitted intermediate and is not preserved; only its hash is recorded. Re-running the control measurement with a committed build is a follow-up, not a gap in the matrix.
+The run used probe `0d695001`, which is committed and rebuilds bit-identically. An earlier attempt used `90e8ada6`; it counted the expected end-of-file reads of a duration-bound run as short reads (97 for ~99 passes). That counting was fixed, and `short_ios` is 0 here. Byte-bounded runs were unaffected because they never reach end of file.
+
+## Allocation ceiling
+
+Measured with `target/psp/memprobe`, on both consoles, because a ring buffer has to fit:
+
+| Question | Street | PSP-1000 |
+|---|---|---|
+| `sceKernelTotalFreeMemSize()` in the module | 786 432 (768 KiB) | 786 432 (768 KiB) |
+| `sceKernelMaxFreeMemSize()` in the module | 524 288 (512 KiB) | 524 288 (512 KiB) |
+| 512 KiB allocation | succeeds | succeeds |
+| 640 KiB allocation | fails, `0x800200D9` | fails, `0x800200D9` |
+
+The ceiling is the largest **contiguous** block, not total free: 768 KiB total, 512 KiB usable. `psplink`'s `meminfo` reports different numbers (330 240 free / 297 728 largest on the PSP-1000) because it describes a different partition context than the one a PSPLink-loaded module allocates from. `meminfo` alone is therefore not a reliable guide to an agent's allocation budget.
+
+Consequence: a PSPLink-loaded agent can hold at most one 512 KiB block, and its code shares that context. A 512 KiB telemetry ring, as ADR-0013 proposes, leaves nothing for the agent itself; the practical default for this load path is 256 KiB or less until the agent is launched by the application instead.
 
 ### Session drift
 
@@ -106,7 +121,7 @@ Raw logs are not committed: `*.log` is gitignored. The numbers above come from t
 
 ### Reproducibility of the probe
 
-The measured binary rebuilds bit for bit from the repository: commit `9e185d4` produces sha256 `2382c15a…`, and commit `752a9ee` produces `90e8ada6…`. The binary used for the matrix is both preserved and reproducible.
+The measured binary rebuilds bit for bit from the repository: commit `9e185d4` produces `2382c15a…` (the matrix), `752a9ee` produces `90e8ada6…`, and the current tree produces `0d695001…` (the control run). All three are preserved under `/home/psp/evidence/usbmark/2026-11-28/`.
 
 ## Provenance
 

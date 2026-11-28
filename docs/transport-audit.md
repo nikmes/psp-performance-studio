@@ -82,14 +82,18 @@ Write throughput is roughly a third of read at 64 KiB on the Street. Writes also
 
 ### Memory: the probe does not run in the partition the docs claimed
 
-`meminfo` shows two relevant partitions:
+Measured with `target/psp/memprobe`, on both consoles:
 
-| Partition | Size | Free, Street | Free, PSP-1000 | Use |
-|---|---|---|---|---|
-| 1 | 3 MiB | ~750 KiB | ~330 KiB | PSPLink modules live here |
-| 2 | 55 MiB / 24 MiB | ~55 MiB | ~24 MiB | Application memory |
+| Question | Street | PSP-1000 |
+|---|---|---|
+| Free memory seen by the module | 786 432 | 786 432 |
+| Largest contiguous block | 524 288 (512 KiB) | 524 288 (512 KiB) |
+| 512 KiB allocation | succeeds | succeeds |
+| 640 KiB allocation | fails, `0x800200D9` | fails, `0x800200D9` |
 
-`hardware.md` quoted "~51 MiB free" for the Street, which is partition 2 when idle. A PSPLink-loaded module actually runs in **partition 1**, and its allocations come from there: requesting `PSP_MEMORY_PARTITION_USER` did not move the buffer to partition 2 in practice, as the free-memory drop and the 512 KiB ceiling show. Any block-size plan must be built around a few hundred kilobytes, not tens of megabytes.
+The ceiling is the largest contiguous block, not total free. `psplink meminfo` reports different figures for the PSP-1000 (330 240 free, 297 728 largest), because it describes a different partition context than the one a PSPLink-loaded module allocates from; `meminfo` alone is not a guide to an agent's budget. An earlier version of this document explained the limit as "partition 1" and then as "partition 2"; both were guesses, and this ladder is the measurement that replaced them.
+
+Consequence: a PSPLink-loaded agent has one 512 KiB block to share between its code and its buffers. The ring budget in ADR-0013 (512 KiB default) cannot fit on this load path with any code at all.
 
 A game left running on the PSP-1000 held partition 2 down to 258 KiB and made module load fail with `0x80020190`. Reset PSPLink before measuring, and check `meminfo` before believing any allocation failure.
 

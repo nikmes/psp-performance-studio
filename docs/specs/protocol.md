@@ -243,7 +243,7 @@ Defaults:
 - Scalar telemetry: 60 Hz per stream. At 64 bytes per sample this is ~4 KiB/s per stream — four orders of magnitude below capacity.
 - Events: up to 1 kHz, configurable.
 - UI snapshots: 30 Hz.
-- Device ring buffer: 512 KiB default; 128–256 KiB low-memory profile.
+- Device ring buffer: 512 KiB default; 128–256 KiB low-memory profile. **Measured constraint (Sprint 1):** a PSPLink-loaded agent gets one 512 KiB block to share between code and buffers, so a 512 KiB ring is not achievable on that load path. S2-05 confirms the usable size in situ; S2-07 revises the default.
 - **Design budget:** 8 MiB/s read and 4 MiB/s write total, i.e. roughly a third of the slowest measured console. Any feature that needs more is a capacity decision, not a tuning detail.
 - Throughput is latency-bound: 1 KiB costs ~180–260 µs per call. Batching into 64 KiB frames is the primary lever; compression is secondary.
 - See [ADR-0013](../decisions/0013-telemetry-and-retention-budgets.md) and the baselines under [`../measurements/`](../measurements/README.md).

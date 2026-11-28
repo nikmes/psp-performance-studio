@@ -244,7 +244,7 @@ int main(void) {
       snprintf(fail_reason, sizeof(fail_reason), "io_error");
       break;
     }
-    if (moved != want) {
+    if (moved > 0 && moved != want) {
       short_ios++;
     }
     if (!is_write && req.verify && moved > 0) {

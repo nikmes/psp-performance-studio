@@ -93,9 +93,11 @@ Batching: one frame per second carrying 60 samples at 60 Hz. Batching is mandato
 
 That does not fit on the PSP-1000 at all, and barely on the Street. The spike must therefore:
 
-- measure the largest ring it can actually allocate on each console, and record it;
-- run the PSP-1000 profile with a ring no larger than its largest free block, likely 64 KiB;
-- report the finding so S2-07 can revise ADR-0013 with the number rather than the intention.
+- confirm in situ the ring size the real agent can hold, on top of the already measured 512 KiB per-allocation ceiling;
+- run the PSP-1000 profile within that ceiling;
+- report the finding so S2-07 revises ADR-0013 with the number rather than the intention.
+
+The ladder was already run: both consoles give 768 KiB free and a 512 KiB largest block, with 640 KiB failing (`0x800200D9`), recorded in the [Street measurement](../measurements/2026-11-28-usb-baseline-psp-street.md) and the [transport audit](../transport-audit.md). What remains for this task is the agent's own footprint against that ceiling.
 
 ### Runs
 

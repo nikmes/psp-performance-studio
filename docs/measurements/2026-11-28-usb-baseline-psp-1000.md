@@ -17,7 +17,7 @@
 | Bridge | USB PID `054c:01c9`, base port 11000, root `/home/psp/galaga-host/b` |
 | Probe | `usbmark.prx`, sha256 `2382c15a4796c2c42524c225bc1bc5ca53f71103c5564167337eb1e3c5227ff2` |
 | Repository commit | `ef8acbe` plus the probe in the working tree; the probe hash is the reproducible identity |
-| Partition 1 free (at run) | ~330 KiB |
+| Module memory context | 768 KiB free, 512 KiB largest block (measured with `memprobe`; `psplink meminfo` shows 330 240/297 728 for a different context) |
 | Privileges | User-mode module loaded by PSPLink; no kernel PRX |
 | Method | `scripts/usb-point.sh`: 4 MiB per point, 5 repeats, 1 s warm-up excluded, verification disabled |
 | Provenance | **Measured** |
@@ -66,7 +66,7 @@ The gap grows as the block shrinks, which is consistent with per-call cost being
 ## Interpretation
 
 - The PSP-1000 is a viable compatibility target, not a crippled one: 23 MiB/s read at 64 KiB is far more than telemetry needs.
-- Its small partition 1 (~330 KiB free) makes module size a real constraint: the probe is 179 KB and loaded, but there is little room for a larger agent without care.
+- Its module memory context allows 512 KiB in one allocation, the same as the Street, and a 640 KiB request fails. The probe is 179 KB, so it loads, but a 512 KiB telemetry ring would leave nothing for the agent. See the Street file's "Allocation ceiling" section for the ladder.
 - Points with 20 % spread (write 4 KiB) are marked noisy in the aggregate; they did not change any conclusion and are not used to set a limit.
 
 ### What this does not support

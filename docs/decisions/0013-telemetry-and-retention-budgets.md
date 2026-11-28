@@ -14,6 +14,8 @@ Provisional defaults, validated in Sprint 1:
 - **Event streams:** up to 1 kHz, configurable; not all enabled by default.
 - **UI snapshots:** 30 Hz; the UI does not consume every sample.
 - **Device ring buffer:** 512 KiB default; 128 KiB minimum and 1 MiB maximum on 32 MB devices. Up to 2 MiB on 64 MB devices if measured to fit.
+
+> **Amendment, 2026-11-28.** Measured with `memprobe` on both consoles: a PSPLink-loaded module sees 768 KiB free and a 512 KiB largest block, and a 640 KiB allocation fails with `0x800200D9`. The 512 KiB default therefore cannot coexist with agent code on the PSPLink load path. Sprint 2 confirms the usable ring with the real agent; this ADR is revised at the Phase 0 gate rather than silently reinterpreted.
 - **Host retention:** 7 days or 20 GiB, whichever comes first, configurable.
 - **Pinned traces:** crash recordings and benchmark-threshold traces are retained until explicit user deletion.
 - No silent deletion of crash evidence.
