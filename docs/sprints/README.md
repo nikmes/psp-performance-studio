@@ -93,7 +93,8 @@ A sprint item is Done when:
 | [1](sprint-01-usb-baseline.md) | 0 | Measure USB throughput and latency before designing around it | **Done** |
 | [2](sprint-02-protocol-trace-v0.md) | 0 | Freeze protocol/trace v0 and prove the headless pipeline | **Done** |
 | [3](sprint-03-live-channel.md) | 1 | Live channel and session handshake | **Done** |
-| [4](sprint-04-rolling-recorder.md) | 1 | Rolling recorder, retention, session markers, crash safety | **Ready** |
+| [4](sprint-04-rolling-recorder.md) | 1 | Rolling recorder, retention, session markers, crash safety | **In progress** |
+| [5](sprint-05-replay-and-gate.md) | 1 | Replay, a real workload, Phase 1 gate | **Ready** |
 
 ## 8. Related documents
 

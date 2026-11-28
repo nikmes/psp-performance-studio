@@ -13,8 +13,8 @@ Sprint files are created just in time after the Phase 0 gate. Indicative focus:
 | Sprint | Focus | Status |
 |---|---|---|
 | 3 | [Live channel and session handshake](sprint-03-live-channel.md) | **Done** |
-| 4 | [Rolling recorder and crash safety](sprint-04-rolling-recorder.md) | **Ready** |
-| 5 | Replay, one real workload captured end to end, and Phase 1 gate | Planned |
+| 4 | [Rolling recorder and crash safety](sprint-04-rolling-recorder.md) | **In progress** |
+| 5 | [Replay, a real workload, Phase 1 gate](sprint-05-replay-and-gate.md) | **Ready** |
 
 ## Phase gate
 

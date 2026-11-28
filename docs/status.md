@@ -14,7 +14,7 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 | Hardware | **Lane B** (default): PSP Street 64 MB / ARK-5, port 10000, `/home/psp/psp-lanes/street`. **Lane A** (under lock): PSP-1000 32 MB, port 11000, shared with raylib-psp. Vita is Phase 9 |
 | CFW plan | No changes: Street stays ARK-5, PSP-1000 stays ARK-4 for compatibility; no reflash planned |
 | Current phase | **Phase 1 — Transport and telemetry** (starting) |
-| Active sprint | [Sprint 4 — Rolling recorder and crash safety](sprints/sprint-04-rolling-recorder.md) — **ready to start** |
+| Active sprint | [Sprint 4 — Rolling recorder and crash safety](sprints/sprint-04-rolling-recorder.md) — **in progress** |
 | Next gate | Phase 1 gate after Sprint 5 |
 | Documentation site | Running at `0.0.0.0:9001`; `mkdocs build --strict` passes |
 | Sprint 0 | **Closed** — all tasks done; CI exception recorded |

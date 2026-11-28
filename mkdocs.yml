@@ -58,6 +58,7 @@ nav:
           - 3 Live channel: sprints/sprint-03-live-channel.md
           - 3 Handover: sprints/sprint-03-handover.md
           - 4 Rolling recorder: sprints/sprint-04-rolling-recorder.md
+          - 5 Replay and gate: sprints/sprint-05-replay-and-gate.md
       - Profiler:
           - Overview: sprints/phase-2.md
       - Graphics:

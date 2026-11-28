@@ -39,7 +39,7 @@ Phase 1's remaining deliverables are the rolling host buffer, the device safety 
 | S4-04 | Crash-safe device path | psp | M | S4-02 | Done | Verified on both lanes: a torn file is renamed `.bad`, marked kind 3, and the capture continued (128 records, 124 samples, `quarantined: 1`). The reset did not tear a frame naturally, so the fault was induced by truncation and is labelled synthetic in the measurement |
 | S4-05 | Ten-minute soak on lane B | psp | M | S4-03, S4-04 | Ready | 10 min at 60 Hz with the agent's reported tick count compared against records present plus reported drops; zero unexplained samples; disk growth linear; replay reproduces the summary hash |
 | S4-06 | Measure recorder overhead | psp | S | S4-05 | Ready | Host RSS, bytes per minute, chunk count and device write share recorded in `docs/measurements/`, with the retention window that was actually in force |
-| S4-07 | Groom Sprint 5 | psp | S | S4-06 | Ready | Sprint 5 plan Ready, including what "real workload" will mean and how the gate is judged |
+| S4-07 | Groom Sprint 5 | psp | S | S4-06 | Done | Sprint 5 written as [`sprint-05-replay-and-gate.md`](sprint-05-replay-and-gate.md), including the three Phase 1 criteria that need an interpretation recorded before the gate |
 
 ### Marker payload
 
@@ -98,7 +98,7 @@ sprint can add kinds without a version bump.
 - [ ] Ten-minute soak on lane B: zero unexplained samples, replay hash identical.
 - [ ] Recorder overhead measured and written up.
 - [ ] `./scripts/ci-local.sh` and `mkdocs build --strict` pass.
-- [ ] Sprint 5 Ready.
+- [x] Sprint 5 Ready.
 
 ## Links
 
