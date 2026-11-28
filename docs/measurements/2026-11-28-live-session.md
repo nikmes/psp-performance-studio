@@ -66,6 +66,9 @@ Same harness, port 11000, 8 s:
 | Device write time | 47 724 µs = **0.60 % of wall** | 0.35 % |
 | Stop latency | **90 ms** | 105 ms |
 
+A later clean rerun gave 0.41 % and 40 ms on this console; both are within
+run-to-run noise and are recorded in the rerun section above.
+
 The second console behaves the same; its write share is roughly double, which
 is consistent with half the CPU clock.
 
@@ -84,6 +87,32 @@ things follow:
   purpose; a probe without them leaves no trace at all.
 - **Shell-side success does not prove module-side I/O works.** Establish the
   link with a module that writes, not with `ls`.
+
+## Rerun after a contaminated session
+
+These measurements were first taken while another tool was also holding the
+same USB bridges. Symptoms were a PSP-1000 module that loaded and then did no
+I/O, and a channel run that aborted after one strategy. Both were rerun with
+no competing `pspsh`.
+
+| Metric | Street | PSP-1000 |
+|---|---|---|
+| Duration | 10.08 s | 10.05 s |
+| Ticks (60 Hz) | 606 | 604 |
+| Frames | 28 | 28 |
+| Records imported | 619 (617 samples) | 617 (615 samples) |
+| Drops | 0 | 0 |
+| Device write time | 44 556 µs = **0.45 %** | 41 351 µs = **0.41 %** |
+| Stop latency | **95 ms** | **40 ms** |
+| Import / verify | clean | clean |
+
+The USB baseline was spot-checked in the same clean window: Street 64 KiB read
+26.90 MiB/s against 26.97 recorded, PSP-1000 22.46 against 22.99 — both within
+the recorded spread, so the earlier baseline stands.
+
+**Lesson:** sharing a bridge with another tool does not merely add noise; on
+the PSP-1000 it wedged module-side file I/O while the shell stayed healthy.
+Check for competing `pspsh` before believing a device measurement.
 
 ## Interpretation
 

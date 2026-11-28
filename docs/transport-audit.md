@@ -108,6 +108,11 @@ Consequence: verifying the link with `ls` proves nothing about whether a
 module can do I/O. Use a module that writes a marker at start, and treat
 "loaded but silent" as a wedged hostfs rather than a slow agent.
 
+A known trigger is a second tool holding the same bridge: a session shared
+with another `pspsh` produced exactly this state. Check for competing
+processes before believing a device measurement, and reset the PSPLink session
+rather than retrying blindly.
+
 ### A failed module load can leave a module resident
 
 On the PSP-1000, three attempts that failed with `0x80020190` (`SCE_KERNEL_ERROR_NO_MEMORY`) still left three `USBMark` module UIDs in the module list, and they consumed enough of the 330 KiB partition that every later load failed the same way. One `pspsh -e reset` cleared them.

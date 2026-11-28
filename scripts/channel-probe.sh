@@ -80,15 +80,24 @@ CONF
   rm -f "$fifo"
 
   local opens failures open_us write_us
-  opens=$(grep -o 'opens=[0-9]*' "$log" | tail -1 | cut -d= -f2)
-  failures=$(grep -o 'failures=[0-9]*' "$log" | tail -1 | cut -d= -f2)
-  open_us=$(grep -o 'open_us=[0-9]*' "$log" | tail -1 | cut -d= -f2)
-  write_us=$(grep -o 'write_us=[0-9]*' "$log" | tail -1 | cut -d= -f2)
+  opens=$(grep -o 'opens=[0-9]*' "$log" | tail -1 | cut -d= -f2 || true)
+  failures=$(grep -o 'failures=[0-9]*' "$log" | tail -1 | cut -d= -f2 || true)
+  open_us=$(grep -o 'open_us=[0-9]*' "$log" | tail -1 | cut -d= -f2 || true)
+  write_us=$(grep -o 'write_us=[0-9]*' "$log" | tail -1 | cut -d= -f2 || true)
+  if [ -z "${opens:-}" ]; then
+    echo "  $strategy: no RESULT (launch swallowed?)" >&2
+    rm -f "$log"
+    return 1
+  fi
   echo "$strategy,${first_ms},${opens:-0},${failures:-0},${open_us:-0},${write_us:-0}" >> "$out"
   echo "  $strategy: first readable ${first_ms} ms, opens ${opens:-?}, open ${open_us:-?} us, write ${write_us:-?} us" >&2
   rm -f "$log"
 }
 
 for strategy in a b c; do
-  run_strategy "$strategy"
+  for attempt in 1 2 3; do
+    if run_strategy "$strategy"; then break; fi
+    echo "  retrying $strategy ($attempt/3)" >&2
+    sleep 1
+  done
 done

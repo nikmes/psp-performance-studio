@@ -59,12 +59,26 @@ has to reconstruct a boundary or guard against a slot being rewritten while
 it reads. The host consumes and deletes each file, which bounds the directory
 for a long session.
 
+### PSP-1000, same harness
+
+| Strategy | First readable | Opens 32 frames | Write 2 MiB |
+|---|---|---|---|
+| a | 7 ms | 30.6 ms | 167.9 ms |
+| b | 7 ms | 32.1 ms | 168.5 ms |
+| c | 7 ms | 36.8 ms | 167.8 ms |
+
+Same ordering and same conclusion as the Street: b costs ~5 % more in opens
+than a and buys atomicity; c is the most expensive. First-readable is again
+at the polling floor.
+
 ### What this does not support
 
 - Any claim below 2 ms of latency: the polling interval is the floor.
 - Behaviour over a session longer than 32 frames; directory growth with
   consumption was reasoned, not measured.
-- The PSP-1000, which was not measured in this session.
+- Sub-2 ms latency; the host polls every 2 ms.
+- Whether the open cost changes after thousands of files; the directory was
+  consumed, not measured over a long session.
 
 ## Raw artifacts
 
