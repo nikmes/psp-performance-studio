@@ -156,6 +156,7 @@ for byte; when they disagree, the host decoder is right and the agent is wrong.
 | Single-threaded sampler | slow write thins data silently, `dropped=0` | Sampler and writer must be separate threads |
 | One run as evidence | 64 KiB read measured 26.1 and 30.7 MiB/s | Median of ≥3, spread ≤5 % to publish |
 | Agent restarts its frame counter at 1 | a restarted session's files reuse consumed names and are silently skipped | Session-scoped directory per nonce (Sprint 4) |
+| A dead bridge looks like a slow agent | a ten-minute soak waited the whole duration for an agent that never launched | Preflight the console and fail in seconds; `--lane <x> up` if it is down |
 
 ## 9. Next: Sprint 4
 

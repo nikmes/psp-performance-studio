@@ -32,8 +32,21 @@ export PATH="$BIN:$PATH"
 
 "$TOOL" --lane "$lane" status | grep -q "free" || { echo "lane $lane is busy" >&2; exit 4; }
 "$TOOL" --lane "$lane" lock --purpose "soak $minutes min" >/tmp/soak-lock.log 2>&1 </dev/null
-unlock() { "$TOOL" --lane "$lane" unlock >/dev/null 2>&1 || true; }
-trap unlock EXIT INT TERM
+
+WATCH=""; AGENT=""
+cleanup() {
+  [ -n "$WATCH" ] && kill "$WATCH" 2>/dev/null || true
+  [ -n "$AGENT" ] && kill "$AGENT" 2>/dev/null || true
+  "$TOOL" --lane "$lane" unlock >/dev/null 2>&1 || true
+}
+trap cleanup EXIT INT TERM
+
+# A dead bridge must fail in seconds, not after the whole soak waits for an
+# agent that was never launched.
+if ! timeout 10 pspsh -p "$PORT" -e "echo ok" 2>/dev/null | grep -q ok; then
+  echo "lane $lane does not answer on port $PORT (run: $TOOL --lane $lane up)" >&2
+  exit 4
+fi
 
 D="$ROOT/telemetry"
 mkdir -p "$D/out"
