@@ -24,26 +24,44 @@ Phase 1's remaining deliverables are the rolling host buffer, the device safety 
 |---|---|---|---|
 | Flow control on a file channel | Implement `CREDIT`; or drop-and-report only | **Drop-and-report only.** A file channel applies no backpressure, so credits would be decoration. Keep ADR-0005 as the design for a real USB API and record the deferral in an ADR | S4-01 |
 | What crash flush can mean in user mode | Kernel PRX; or agent-side flush on stop | **Agent-side flush, limitation stated.** An application fault takes the agent with it, and user mode cannot catch it | S4-04 |
-| Session identity in the trace | Timestamp only; or explicit marker records | **Marker record on `HELLO_ACK` and on a gap in frame sequence**, so two sessions never look like one | S4-02 |
+| Session identity in the trace | Timestamp only; or explicit marker records | **Marker record on `HELLO_ACK` and on a gap in frame sequence**, so two sessions never look like one. The marker payload is defined in this sprint; `marker` exists as a record type with no schema yet | S4-02 |
+| Session-scoped output naming | Reuse `f-NNNNNN` per run; or a directory per session | **A directory per session**: `out/s<nonce>/f-NNNNNN.bin`. The agent restarts its counter at 1, and the importer remembers consumed names, so reused names would be **silently skipped** — a whole session lost with no error | S4-02 |
+| Pinning a trace | Catalog flag (SQLite, not implemented); or a sidecar | **Sidecar file `<trace>.pin`**, created by `capture --pin` and never deleted by retention. The catalog does not exist yet and should not be invented for this | S4-03 |
 | Rolling window default | ADR-0013's 7 days / 20 GiB; or minutes | Keep ADR-0013 for finalized traces, add a **configurable in-session window** so a soak cannot fill the disk | S4-03 |
 
 ## Committed scope
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S4-01 | Decide flow control for the file channel | psp | S | — | Ready | ADR accepted stating that credits are deferred because the channel has no backpressure; protocol §10 carries a note; no `CREDIT` frame is sent that cannot be honoured |
-| S4-02 | Session markers and reconnect | psp | M | S4-01 | Ready | A marker record when `HELLO_ACK` arrives and when frame numbering jumps; killing and restarting the agent mid-capture produces two clearly separated sessions; no fabricated continuity |
-| S4-03 | Rolling retention in the recorder | psp | M | — | Ready | `capture --retain <size|time>` deletes oldest **finalized** traces first; pinned traces and partials are never deleted automatically; test fills the window offline |
-| S4-04 | Crash-safe device path | psp | M | S4-02 | Ready | Agent flushes its ring on stop; a mid-run session kill leaves a partial trace ending at a session marker; the application-fault limitation is written down, not implied |
-| S4-05 | Ten-minute soak on lane B | psp | M | S4-03, S4-04 | Ready | 10 min at 60 Hz: zero unexplained samples, disk growth linear, replay reproduces the summary hash; drops, if any, are reported |
-| S4-06 | Measure recorder overhead | psp | S | S4-05 | Ready | Host RSS, bytes per minute, chunk count and write share recorded in `docs/measurements/` against ADR-0013 |
+| S4-01 | Decide flow control for the file channel | psp | S | — | Ready | ADR-0017 accepted: credits are deferred because the channel has no backpressure; protocol §10 amended to say so and to mark `CREDIT` unused in v1.1; `CAPS` claims no credit capability, so no peer can be misled |
+| S4-02 | Session-scoped output, markers and reconnect | psp | M | S4-01 | Ready | Agent reads `hello_nonce` from the control file, writes to `out/s<nonce>/`, and echoes the nonce in `HELLO_ACK`; a marker record (payload defined here) is written on each `HELLO_ACK` and on a sequence jump; killing and restarting the agent mid-capture yields **two directories, two markers, zero reused filenames** |
+| S4-03 | Rolling retention in the recorder | psp | M | — | Ready | `capture --retain <size|time>` deletes oldest **finalized** traces first; `<trace>.pin` and `*.partial` are never deleted; `--pin` writes the sidecar; an offline test fills the window and checks what survived |
+| S4-04 | Crash-safe device path | psp | M | S4-02 | Ready | Loss from a mid-run session kill is **bounded and visible**: at most the ring plus the current file, reported as a gap with a marker. A torn or garbage frame file is renamed `<name>.bad`, marked, and the capture **continues** — it must not abort a long session |
+| S4-05 | Ten-minute soak on lane B | psp | M | S4-03, S4-04 | Ready | 10 min at 60 Hz with the agent's reported tick count compared against records present plus reported drops; zero unexplained samples; disk growth linear; replay reproduces the summary hash |
+| S4-06 | Measure recorder overhead | psp | S | S4-05 | Ready | Host RSS, bytes per minute, chunk count and device write share recorded in `docs/measurements/`, with the retention window that was actually in force |
 | S4-07 | Groom Sprint 5 | psp | S | S4-06 | Ready | Sprint 5 plan Ready, including what "real workload" will mean and how the gate is judged |
+
+### Marker payload
+
+`record_type = marker` exists in the trace format with no schema. Define it here,
+as little as possible:
+
+| Field | Type | Notes |
+|---|---|---|
+| `kind` | u8 | 1 session start, 2 sequence gap, 3 quarantined file, 4 capture stop |
+| `nonce` | u32 | Echo of the host nonce for a session start; 0 otherwise |
+| `detail` | u32 | Gap length in frames, or bytes lost, or 0 |
+
+A reader must treat an unknown `kind` as opaque and keep going, so a later
+sprint can add kinds without a version bump.
 
 ## Implementation order
 
 1. **S4-01 first.** It decides whether three later tasks carry credit machinery at all.
 2. **S4-03 in parallel**: retention is pure host code and protects the soak.
-3. **S4-02** next: markers are host-side but depend on the session policy.
+3. **S4-02** next: markers are host-side but depend on the session policy, and
+   the session directory is an agent change plus an importer change (watch
+   recursively).
 4. **S4-04** then touches the agent; batch the device work into one locked session.
 5. **S4-05** runs the soak with retention on.
 6. **S4-06** measures during and after the soak; **S4-07** closes.
@@ -65,15 +83,18 @@ Phase 1's remaining deliverables are the rolling host buffer, the device safety 
 | An application fault kills the agent with the app | "Crash flush" promises more than user mode can deliver | State the limitation; leave the kernel path to a later ADR | Open |
 | Retention deletes something the user wanted | Lost evidence | Only finalized traces, oldest first; partials and pinned traces excluded | Open |
 | Soak fills the disk on a 20 GiB policy | Machine unusable | Run with a small configured window | Open |
+| A restarted agent reuses frame filenames | A whole session silently skipped | Session-scoped directory, decided above | **Addressed in S4-02** |
+| One garbage or torn frame file aborts a long capture | Hours lost to one bad file | Quarantine to `<name>.bad`, mark it, continue | **Addressed in S4-04** |
 | Device session collides with raylib-psp | Corrupted timings | Lane lock, check first, unlock on every path | Known |
 | PSP-1000 has 298 KiB largest block | Agent plus buffers must fit | Keep the ring static; measure on lane A only under lock | Known |
 
 ## Definition of Done
 
 - [ ] Flow-control ADR accepted; protocol note updated.
-- [ ] Session markers implemented; restart produces two separated sessions.
-- [ ] Retention deletes only finalized, unpinned traces, oldest first.
-- [ ] Agent flushes on stop; a killed session leaves a partial with a marker.
+- [ ] Session markers implemented with a defined payload; restart produces two separated sessions with no reused filenames.
+- [ ] Retention deletes only finalized, unpinned traces, oldest first; `<trace>.pin` protects a trace.
+- [ ] A killed session leaves a partial with a marker, and loss is bounded by the ring plus one file.
+- [ ] A torn frame file is quarantined and the capture continues.
 - [ ] Ten-minute soak on lane B: zero unexplained samples, replay hash identical.
 - [ ] Recorder overhead measured and written up.
 - [ ] `./scripts/ci-local.sh` and `mkdocs build --strict` pass.
