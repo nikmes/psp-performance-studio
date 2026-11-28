@@ -11,7 +11,7 @@ Measure what the PSP USB link actually delivers through the same PSPLink/USBHost
 
 | Item | State |
 |---|---|
-| `usbmark` argument contract | Implemented and tested: 16 doctest cases, 63 assertions; `--device`, `--port`, `--direction`, `--block`, `--duration`, `--warmup`, `--total`, `--repeats`, `--host-root`, `--output`, `--allow-reset` |
+| `usbmark` host tool | Implemented and verified live: argument contract, orchestrator, aggregation and JSON writer; 27 doctest cases, 401 assertions across the suite |
 | Transfer engine and JSON writer | **Implemented and verified live** — S1-01 |
 | Device probe | **Implemented and measured on both consoles** — S1-02. Source in `target/psp/usbmark/`, 179 KB PRX |
 | Protocol/trace v0 | Frozen where it must be: [`../specs/protocol-trace-v0-review.md`](../specs/protocol-trace-v0-review.md) |
@@ -80,9 +80,9 @@ port 11000 (PSP-1000) -> /home/psp/galaga-host/b
 2. usbmark  --device psp-street --host-root /home/psp/galaga-host/a ...
 3. host     copies usbmark.prx to <host-root>/usbmark/
 4. host     launches it:  printf './usbmark.prx\n' | pspsh -p 10000
-5. probe    moves the block pattern, timestamps each block, writes result.json
+5. probe    moves the block pattern, timestamps each block, writes result.txt
 6. probe    prints a single RESULT line and exits
-7. host     reads <host-root>/usbmark/result.json, aggregates repeats, writes --output
+7. host     reads <host-root>/usbmark/result.txt, aggregates repeats, writes --output
 8. host     closes the shell with "close", never "exit" (resetonexit=1)
 ```
 
@@ -136,13 +136,12 @@ One file per measured point:
   "schema_version": 1,
   "tool": "usbmark 0.1.0",
   "started_utc": "2026-11-29T10:00:00Z",
-  "device": { "label": "psp-street", "port": 10000, "firmware": "6.6.0 (0x06060010)",
-              "psplink": "v3.2.1", "cpu_mhz": 333, "bus_mhz": 166 },
-  "environment": { "host_os": "Linux 6.x", "usbhostfs_pc_pid": 61303,
-                   "bridge_root": "/home/psp/galaga-host/a",
-                   "pspdev_revision": "bae0ac40", "probe_sha256": "…" },
+  "device": { "label": "psp-street", "port": 10000 },
+  "environment": { "host_os": "Linux 6.8.0", "bridge_root": "/home/psp/galaga-host/a",
+                   "probe_sha256": "90e8ada6…" },
   "params": { "direction": "read", "block_bytes": 65536, "duration_ms": 30000,
-              "warmup_ms": 1000, "total_bytes": 4194304, "repeats": 3 },
+              "warmup_ms": 1000, "total_bytes": 4194304, "repeats": 3,
+              "verify": false },
   "runs": [
     { "index": 1, "bytes_moved": 4194304, "elapsed_us": 183000,
       "mib_per_s": 21.86, "blocks": 64,
@@ -153,25 +152,27 @@ One file per measured point:
 }
 ```
 
-Rules: `elapsed_us` and the latency fields come from the device clock. `bytes_moved` counts bytes whose pattern verified. `sequence_gaps` counts gaps the probe itself detected, not gaps inferred by the host.
+Rules: `elapsed_us` and the latency fields come from the device clock. `bytes_moved` counts bytes moved; with `verify` on, a mismatch is reported separately rather than silently dropped. `sequence_gaps` counts gaps the probe itself detected, not gaps inferred by the host.
+
+Firmware, PSPLink version and clocks are recorded in the measurement file, not in each run's JSON. Embedding them per run needs the device handshake that arrives with the protocol client, so it is deferred rather than faked here. The bridge is identified by port and root, never by process ID: PIDs change on every reconnect.
 
 ## Committed scope
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S1-01 | Implement the host orchestrator and result writer | psp | M | — | Done | Copies and launches the probe over the existing bridge; reads `result.json`; aggregates repeats; writes the schema above; refuses a run without `--host-root`; on failure reports which step failed and does not write a partial result |
-| S1-02 | Build the device probe | psp | M | S1-01 | Done | `usbmark.prx` builds with `psp-gcc`; moves a verifiable pattern over `host0:`; timestamps each block on the device clock; writes `result.json`; prints one `RESULT` line; free memory at start recorded; allocation failure reported, not swallowed |
+| S1-01 | Implement the host orchestrator and result writer | psp | M | — | Done | Copies and launches the probe over the existing bridge; reads `result.txt`; aggregates repeats; writes the schema above; refuses a run without `--host-root`; on failure reports which step failed and does not write a partial result |
+| S1-02 | Build the device probe | psp | M | S1-01 | Done | `usbmark.prx` builds with `psp-gcc`; moves a verifiable pattern over `host0:`; timestamps each block on the device clock; writes `result.txt`; prints one `RESULT` line; free memory at start recorded; allocation failure reported, not swallowed |
 | S1-03 | Discover the block ceiling | psp | S | S1-02 | Done | Swept 1K→1M on both consoles. Reads and writes work to 512 KiB; 1 MiB fails at allocation (`SCE_KERNEL_ERROR_MEMBLOCK_ALLOC_FAILED`) because the buffer comes from the PSPLink partition. An earlier claim that 128 KiB was fatal was retracted after re-testing on a clean console |
 | S1-04 | Measure the throughput matrix | psp | L | S1-03 | Done | Both consoles; read and write at 1K/4K/16K/64K plus any size the ceiling allows; 4 MiB total; 3 repeats interleaved A-B-A; every point has within-run p50/p95/p99 and a repeat spread |
 | S1-05 | Measure control responsiveness under load | psp | M | S1-02 | Done | Control probe issued while a 64K read saturates; p50/p95 recorded; labelled control-plane responsiveness, never link RTT; method and any concurrency limits stated |
-| S1-06 | Validate the user-mode probe path | psp | M | S1-02 | Done | Probe runs with only `PSPLINK`/`USBHostFS` loaded; privileges actually used are listed; if a kernel PRX proves necessary, an ADR is written before any kernel code is added |
+| S1-06 | Validate the user-mode probe path | psp | M | S1-02 | Done | Probe runs with only `PSPLINK`/`USBHostFS` loaded; privileges recorded in the measurement files as user-mode (`THREAD_ATTR_USER`, no kernel imports, no kernel PRX) |
 | S1-07 | Record the baseline | psp | M | S1-04, S1-05 | Done | `docs/measurements/YYYY-MM-DD-usb-baseline-<device>.md` per console with the required header, matrix, spread, raw artifact path and sha256; every figure labelled Measured |
 | S1-08 | Revise protocol limits with measured values | psp | S | S1-07 | Done | Protocol §10 defaults and the class-limit table updated from evidence; `transport-audit.md` §4 "reported, not measured" rows replaced with findings; the 256 KiB chunk target confirmed or changed |
 | S1-09 | Groom Sprint 2 | psp | S | S1-08 | Done | Sprint 2 backlog is Ready per the Definition of Ready; its freeze checklist points at the review document |
 
 ## Implementation order
 
-1. **S1-02 stub, then S1-01.** The probe defines `result.json`; the host consumes it. Build the probe first so the schema is written by its producer, then the orchestrator.
+1. **S1-02 stub, then S1-01.** The probe defines `result.txt`; the host consumes it. Build the probe first so the schema is written by its producer, then the orchestrator.
 2. **S1-03 ceiling** before any matrix. A block size that the link rejects must be discovered once, deliberately, not as a mystery failure in the middle of the matrix.
 3. **S1-06 in parallel** with S1-03: same probe binary, run once with plugins unloaded, to prove user-mode is enough.
 4. **S1-04 read, then write.** Read first because it is the direction telemetry uses.
@@ -214,19 +215,18 @@ The first PSP-1000 attempt failed all three runs (`0x80020190`, no memory) becau
 
 ## Evidence and artifacts
 
-Every row filled before S1-07 closes:
-
 | Artifact | Path |
 |---|---|
-| Street baseline | `docs/measurements/2026-MM-DD-usb-baseline-psp-street.md` |
-| PSP-1000 baseline | `docs/measurements/2026-MM-DD-usb-baseline-psp-1000.md` |
-| Result JSON per point | `results/` locally, hashes quoted in the measurement file; not committed |
-| Raw logs and manifest | `/home/psp/evidence/usbmark/<date>/` |
-| Ceiling table | In the measurement file, §Method |
-| Control-plane results | In the measurement file, §Results |
-| Probe binary identity | `probe_sha256` in every result JSON |
-| Protocol updates | [`../specs/protocol.md`](../specs/protocol.md) §10 and the class-limit table |
-| Transport findings | [`../transport-audit.md`](../transport-audit.md) §4 |
+| Street baseline | [`../measurements/2026-11-28-usb-baseline-psp-street.md`](../measurements/2026-11-28-usb-baseline-psp-street.md) |
+| PSP-1000 baseline | [`../measurements/2026-11-28-usb-baseline-psp-1000.md`](../measurements/2026-11-28-usb-baseline-psp-1000.md) |
+| 138 per-point results, matrix CSV, logs | `/home/psp/evidence/usbmark/2026-11-28/` (outside the repo; `*.log` is gitignored) |
+| Measured probe binary | `usbmark-2382c15a.prx` in the same directory; rebuilds bit-identically from commit `9e185d4` |
+| Probe identity in a run | `probe_sha256` in the host's JSON output, not in the device result |
+| Ceiling table | Measurement file, "Block sizes beyond 64 KiB" |
+| Control-plane results | Street measurement file, "Control plane under load" |
+| Orchestrator validation | This file, "Orchestrator validation" |
+| Protocol updates | [`../specs/protocol.md`](../specs/protocol.md) §3, §5 and §10 |
+| Transport findings | [`../transport-audit.md`](../transport-audit.md) §3 |
 
 ## Stretch
 

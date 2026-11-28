@@ -25,7 +25,7 @@ usbmark (host)                          pspsh -p <port>                usbmark.p
      +-- copy to <host-root>/usbmark/ ------> |                              |
      +-- printf './usbmark.prx\n' | pspsh --> | ---------------------------> |
                                                                              |
-          <host-root>/usbmark/result.json <---------------------------------- +
+          <host-root>/usbmark/result.txt <---------------------------------- +
           RESULT line on stdout <-------------------------------------------- +
 ```
 

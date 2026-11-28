@@ -18,6 +18,7 @@
 | Probe | `usbmark.prx`, sha256 `2382c15a4796c2c42524c225bc1bc5ca53f71103c5564167337eb1e3c5227ff2` |
 | Repository commit | `ef8acbe` plus the probe in the working tree; the probe hash is the reproducible identity |
 | Partition 1 free (at run) | ~330 KiB |
+| Privileges | User-mode module loaded by PSPLink; no kernel PRX |
 | Method | `scripts/usb-point.sh`: 4 MiB per point, 5 repeats, 1 s warm-up excluded, verification disabled |
 | Provenance | **Measured** |
 
@@ -75,10 +76,15 @@ The gap grows as the block shrinks, which is consistent with per-call cost being
 
 ## Raw artifacts
 
-- Result files: `/tmp/usbdata/p1000-*`, one per point.
-- Aggregate CSV: `/tmp/usbdata/matrix.csv`.
-- Runner: `scripts/usb-point.sh`; probe source `target/psp/usbmark/`.
-- Probe binary: `host0:/usbmark/usbmark.prx`, sha256 above.
+Outside the repository, at `/home/psp/evidence/usbmark/2026-11-28/`:
+
+| Artifact | Path |
+|---|---|
+| One result per point | `results/p1000-*` |
+| Aggregate matrix | `results/matrix.csv` |
+| The exact probe binary | `usbmark-2382c15a.prx` |
+
+The `Ctrl+C`-era attempts that failed with `0x80020190` left no result files; their evidence is the module list and the shell log, quoted in [`../transport-audit.md`](../transport-audit.md) §3.
 
 ## Provenance
 

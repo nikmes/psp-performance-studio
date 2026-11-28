@@ -18,6 +18,7 @@
 | Probe | `usbmark.prx`, sha256 `2382c15a4796c2c42524c225bc1bc5ca53f71103c5564167337eb1e3c5227ff2` |
 | Repository commit | `ef8acbe` plus the probe in the working tree; the probe hash above is the reproducible identity |
 | Partition 1 free (at run) | ~750 KiB |
+| Privileges | User-mode module loaded by PSPLink; `THREAD_ATTR_USER`, no kernel PRX, no kernel imports. Only `PSPLINK` and `USBHostFS` were loaded |
 | Method | `scripts/usb-point.sh`: 4 MiB per point, 5 repeats, 1 s warm-up excluded, pattern verification disabled |
 | Provenance | **Measured** |
 
@@ -70,7 +71,7 @@ The load itself held 25.92 MiB/s for 14 measured seconds (6330 blocks, 380 MB mo
 
 This is control-plane responsiveness, not link round-trip time: it includes process startup, USB enumeration of a second shell and the bridge's own scheduling.
 
-The control run used a later probe build (`d2d6906a`), which adds an EOF wrap for duration-bound reads and a warm-up fallback. Neither changes the timed matrix points, which all used a byte total and a warm-up shorter than the run.
+The control run used a later probe build (`d2d6906a`), which adds an EOF wrap for duration-bound reads and a warm-up fallback. Neither changes the timed matrix points, which all used a byte total and a warm-up shorter than the run. That binary was an uncommitted intermediate and is not preserved; only its hash is recorded. Re-running the control measurement with a committed build is a follow-up, not a gap in the matrix.
 
 ### Session drift
 
@@ -91,12 +92,21 @@ The same 64 KiB read point measured **30.2 MiB/s** in one session (5 runs, 29.6�
 
 ## Raw artifacts
 
-- Result files: `/tmp/usbdata/street-*` on the measuring host, one `key=value` file per point.
-- Aggregate CSV: `/tmp/usbdata/matrix.csv`.
-- Runner: `scripts/usb-point.sh`; probe source `target/psp/usbmark/`.
-- Probe binary: `host0:/usbmark/usbmark.prx`, sha256 above.
+Everything lives outside the repository, at `/home/psp/evidence/usbmark/2026-11-28/`:
+
+| Artifact | Path |
+|---|---|
+| One `key=value` result per point (138 files) | `results/` |
+| Aggregate matrix, 80 points | `results/matrix.csv` |
+| Shell and control-run logs | `usb-point-pspsh.log`, `ctrl-pspsh.log` |
+| The exact probe binary measured | `usbmark-2382c15a.prx` |
+| Hashes and counts | `manifest.txt` |
 
 Raw logs are not committed: `*.log` is gitignored. The numbers above come from the result files, not from memory.
+
+### Reproducibility of the probe
+
+The measured binary rebuilds bit for bit from the repository: commit `9e185d4` produces sha256 `2382c15a…`, and commit `752a9ee` produces `90e8ada6…`. The binary used for the matrix is both preserved and reproducible.
 
 ## Provenance
 
