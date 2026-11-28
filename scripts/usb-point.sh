@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # usb-point.sh - run one usbmark point on one console and save the raw result.
 #
-#   scripts/usb-point.sh --port 10000 --root /home/psp/galaga-host/a \
+#   scripts/usb-point.sh --port 10000 --root /home/psp/psp-lanes/street \
 #       --direction read --block 65536 --total 4194304 --verify 0 --out /tmp/p.txt
 #
 # The bridge must already be running for that port, and the probe must be built

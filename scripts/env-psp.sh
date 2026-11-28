@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # Source this file from bash/zsh: source scripts/env-psp.sh
+# Lane B (this project) uses its own toolchain; use scripts/env-lane-b.sh or:
+#   PSPDEV=/home/psp/toolchains/pspdev-street source scripts/env-psp.sh
 # Do not execute it in a subshell; it must modify the current environment.
 
 if [ -n "${VITASDK:-}" ]; then

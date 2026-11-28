@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # channel-probe.sh - run the three host0: channel strategies and report them.
 #
-#   scripts/channel-probe.sh --port 10000 --root /home/psp/galaga-host/a --out /tmp/channel.csv
+#   scripts/channel-probe.sh --port 10000 --root /home/psp/psp-lanes/street --out /tmp/channel.csv
 #
 # Measures, per strategy: latency from the agent's own start marker to the
 # first frame the host can read, and the agent's time in open/close versus

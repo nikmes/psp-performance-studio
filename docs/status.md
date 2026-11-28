@@ -11,7 +11,7 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 | Project state | **Phase 0 gate passed.** Codec, trace, simulator, CLI, USB baseline and the hardware telemetry spike are done. Phase 1 starts with the live channel |
 | Version control | Git initialized; documentation committed |
 | Toolchains | PSP and Vita verified (`psp-gcc 15.2.0`, `arm-vita-eabi-gcc 15.2.0`) |
-| Hardware | PSP Street 64 MB / ARK-5 on port 10000; PSP-1000 32 MB / ARK-4 on port 11000; Vita on UDCD for Phase 9 |
+| Hardware | **Lane B only**: PSP Street 64 MB / ARK-5, port 10000, root `/home/psp/psp-lanes/street`. Lane A (PSP-1000, port 11000) belongs to raylib-psp. Vita is Phase 9 |
 | CFW plan | No changes: Street stays ARK-5, PSP-1000 stays ARK-4 for compatibility; no reflash planned |
 | Current phase | **Phase 1 — Transport and telemetry** (starting) |
 | Active sprint | [Sprint 3 — Live channel and handshake](sprints/sprint-03-live-channel.md) — **ready to start** |
@@ -42,7 +42,7 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 | Item | Impact | Next action | Owner |
 |---|---|---|---|
 | Exact PSP model revision strings and ARK version | Support-matrix precision | Label/system-settings check during Sprint 1 device setup | TBD |
-| PSP-1000 has ~764 KiB free after PSPLink | Limits ring buffer and agent footprint | Use the 128–256 KiB low-memory profile; measure after unloading non-essential plugins | TBD |
+| Lane A is off-limits, so the PSP-1000 files in `docs/measurements/` are historical | No current second-console data | Treat them as records; re-measure only if the lane is ever assigned to this project | Accepted |
 | GitHub Actions billing/spending limit | Hosted CI stays disabled | Re-enable with `gh workflow enable CI` on instruction; `scripts/ci-local.sh` is the interim gate | TBD |
 | Five transport properties unmeasured (packet size, blocking, buffer ownership, throughput, latency) | Sets the frame ceiling and whether credit flow control is justified | Measured by [Sprint 1](sprints/sprint-01-usb-baseline.md) | TBD |
 | Bridge `host0:` roots belong to another project (`/home/psp/galaga-host/{a,b}`) | A tool writing at a root could destroy that project's files | `usbmark` writes only `<host-root>/usbmark/`; `--host-root` is explicit | Handled |

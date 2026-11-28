@@ -296,6 +296,48 @@ USB communication depends on PSPLink Next / USBHostFS Next being available on th
 12. Keep `docs/repository-structure.md` in sync with any directory or layout change, and update `docs/architecture.md` and this file in the same change.
 13. Keep device-specific code in `target/psp/` or `target/vita/`; the core stays device-agnostic. Source at most one SDK environment per shell, and keep SDKs under `/home/psp/toolchains`.
 14. **Ask the user before touching any console.** Do not start, stop or restart `usbhostfs_pc`, do not run `pspsh` in any form, do not launch a module and do not write to `ms0:` until the user has approved that specific use of PSPLink. Writing code and documentation needs no approval; reaching the hardware does. State which console, which port and what the command will do before asking.
+15. **On the device, this project is lane B — and every session locks it first.** See "Device lane" below.
+
+## Device lane (required)
+
+This project works on **lane B** only. Lane A belongs to the raylib-psp project (`/home/psp/raylib-psp`), which uses it
+for GPU/render measurements; sharing a console silently corrupts both sides' timings.
+
+| | lane B — this project |
+|---|---|
+| console | PSP Street (E1000, 64 MB) |
+| port | **10000** |
+| host root (`host0:`) | `/home/psp/psp-lanes/street` |
+| toolchain | `PSPDEV=/home/psp/toolchains/pspdev-street` |
+| owner name | set `PSP_LANE_OWNER` per session, e.g. `studio-1` |
+
+Lane A for reference, never to be used from here: port 11000, `/home/psp/psp-lanes/p1000`, `PSPDEV=/home/psp/pspdev`.
+
+The tool is shared, not vendored: `/home/psp/raylib-psp/tools/psp-lane.sh`.
+
+```bash
+export PSP_LANE_OWNER=studio-1
+/home/psp/raylib-psp/tools/psp-lane.sh --lane b status   # free | LOCKED by <owner>, since, purpose
+/home/psp/raylib-psp/tools/psp-lane.sh --lane b lock --purpose "<task>"
+# ... build, run, capture, measure ...
+/home/psp/raylib-psp/tools/psp-lane.sh --lane b unlock
+```
+
+Rules:
+
+- **Check, lock, work, unlock.** If `status` reports another owner, stop and report it; do not kill the holder, do not
+  switch ports. Release the lane on every exit path, including blocked or failed work.
+- **Never start `usbhostfs_pc` from a working directory.** Its cwd becomes `host0:` with no error; the lane tool passes
+  the root as an argument (`--lane b up` / `down`), which still requires approval under rule 14.
+- **Point the project's own scripts at the lane.** `scripts/live-capture.sh` and any other device script must be run as
+  `PSPDEV=/home/psp/toolchains/pspdev-street ... --port 10000 --root /home/psp/psp-lanes/street`. Defaults that say
+  `--port 11000` or `/home/psp/pspdev` are lane A and are wrong here.
+- **A stale lock is not a lock.** If the recorded holder pid is dead the lane is free; `unlock` also accepts
+  `PSP_LANE_FORCE_UNLOCK=1` for an owner that is alive but stuck. Record why in the session log when you use it.
+- **Two clients on one console invalidate every timing.** Measured on lane A: work at a fixed scene read 15.29 ms in one
+  batch and 15.81 in another, and the same binary's frame ceilings read 250/570 against 270/610, purely from a sibling
+  session sharing the console. A shared run is not a measurement, it is a coincidence.
+
 
 ## Visual identity (planned UI)
 

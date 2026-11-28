@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # live-capture.sh - drive a live telemetry session over the adopted channel.
 #
-#   scripts/live-capture.sh --port 10000 --root /home/psp/galaga-host/a \
+#   scripts/live-capture.sh --port 10000 --root /home/psp/psp-lanes/street \
 #       --duration 20 --rate 60 --batch 60 --out /tmp/live-frames.bin
 #
 # The agent writes one file per frame under <root>/telemetry/out and polls

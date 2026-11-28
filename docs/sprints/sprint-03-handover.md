@@ -34,6 +34,8 @@ progress, four of seven Sprint 3 tasks done.
    GitHub billing. `scripts/ci-local.sh` is the gate; run it before every push.
 5. **Do not reflash, reconfigure or overclock either console.** The consoles
    carry the user's work.
+6. **This project works on lane B only.** Lane A belongs to raylib-psp. See §4
+   and check → lock → work → unlock on every session.
 
 ## 3. Where the work stands
 
@@ -57,19 +59,26 @@ Tests: 63 cases, 1 006 assertions. Remote: private, `nikmes/psp-performance-stud
 | PSPDEV | `/home/psp/pspdev` (also `/home/psp/toolchains/pspdev`), `psp-gcc 15.2.0` |
 | VitaSDK | `/home/psp/toolchains/vitasdk`, `arm-vita-eabi-gcc 15.2.0` |
 | Shell setup | `source scripts/env-psp.sh` **or** `scripts/env-vita.sh` — never both |
-| Consoles | Street `054c:01ca` port **10000**, root `/home/psp/galaga-host/a`, ARK-5, 333/166 MHz; PSP-1000 `054c:01c9` port **11000**, root `/home/psp/galaga-host/b`, ARK-4, 222/111 MHz |
-| Bridges | one `usbhostfs_pc` per product ID; the roots above belong to **another project**, so write only inside their `usbmark/`, `telemetry/`, `channel/` subdirectories |
+| Lane B (ours) | PSP Street `054c:01ca`, port **10000**, root `/home/psp/psp-lanes/street`, toolchain `/home/psp/toolchains/pspdev-street`, ARK-5, 333/166 MHz |
+| Lane A (raylib-psp) | PSP-1000 `054c:01c9`, port 11000, root `/home/psp/psp-lanes/p1000`, `/home/psp/pspdev`. **Never used from here** |
+| Lane tool | `/home/psp/raylib-psp/tools/psp-lane.sh` — `status`, `lock --purpose`, `unlock`, `up`, `down`, `run`, `env` |
+| Bridges | one `usbhostfs_pc` per product ID, started by the lane tool, which passes the root as an argument. Never start one from a working directory |
 | Evidence | `/home/psp/evidence/{usbmark,telemetry-spike,live-channel}/2026-11-28/` |
 | Docs site | `scripts/serve-docs.sh`, answers on `0.0.0.0:9001` |
 
 Both consoles have `resetonexit=0`, so a module exit does not restart the
-shell. The Street's original `psplink.ini` is preserved at
-`/home/psp/galaga-host/a/usbmark/psplink-street.orig.ini`.
+shell. The Street's original `psplink.ini` is preserved in the lane root at
+`/home/psp/psp-lanes/street/usbmark/psplink-street.orig.ini`.
+
+`scripts/env-lane-b.sh` sets `PSPDEV`, `PSP_STUDIO_PORT` and
+`PSP_STUDIO_ROOT` for this lane, so scripts can be called as
+`--port "$PSP_STUDIO_PORT" --root "$PSP_STUDIO_ROOT"`.
 
 ## 5. Commands you will need
 
 ```bash
 cd /home/psp/psp-performance-studio
+source scripts/env-lane-b.sh               # lane B toolchain, port, root
 ./scripts/ci-local.sh                      # the gate: build, tests, strict docs, toolchain check
 cmake --preset host-debug && cmake --build --preset host-debug
 ./build/host-debug/tests/pspstudio_tests   # 63 cases
@@ -95,13 +104,19 @@ Host harnesses (all take `--port` and `--root`):
 ## 6. Before every device session
 
 ```bash
+export PSP_LANE_OWNER=studio-1
+/home/psp/raylib-psp/tools/psp-lane.sh --lane b status   # free | LOCKED by <owner>
+/home/psp/raylib-psp/tools/psp-lane.sh --lane b lock --purpose "<task>"
 ps -eo pid,args | grep -E "pspsh|usbhostfs_pc" | grep -v grep
 ```
+
+If the lane reports another owner, stop and report it — do not kill the holder,
+do not switch ports. Unlock on every exit path, including failure.
 
 **A second tool holding the same bridge wedges module-side file I/O** while
 `ls host0:` from the shell keeps working. If a module loads (a UID appears) and
 then does nothing, that is the signature. Recover with
-`pspsh -p <port> -e reset`, then retry — do not retry blindly.
+`pspsh -p "$PSP_STUDIO_PORT" -e reset`, then retry — do not retry blindly.
 
 Once stuck modules accumulate, the PSP-1000 cannot load anything else:
 `0x80020190` on every launch. Reset clears them.
@@ -188,7 +203,8 @@ Keep `capture --frames` as the offline path; the new mode is `--live`.
 - Stop latency under a slow medium is the backlog drain (10.4 s measured), not
   the control poll.
 - The PSP-1000 needs a reset after failed module loads before it will load
-  anything again.
+  anything again — and it is lane A, so those historical measurements are not
+  ours to repeat.
 
 ## 12. Links
 

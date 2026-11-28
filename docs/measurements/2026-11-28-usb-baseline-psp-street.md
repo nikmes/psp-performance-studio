@@ -3,6 +3,11 @@
 > **Status:** Measured · **Sprint:** 1 · **Phase:** 0
 > **Related:** [`transport-audit.md`](../transport-audit.md), [`../sprints/sprint-01-usb-baseline.md`](../sprints/sprint-01-usb-baseline.md)
 
+> **Pre-lane note:** this run predates the device-lane policy. The `host0:` roots in the
+> environment table are historical; the current path for this project is lane B
+> (`/home/psp/psp-lanes/street`, port 10000, toolchain `pspdev-street`). PSP-1000 runs
+> were lane A, which this project no longer uses.
+
 ## Environment
 
 | Field | Value |

@@ -6,30 +6,46 @@
 
 What the host↔device link actually is on this workstation, observed directly rather than assumed. Every figure below is either an observation with a command or is explicitly marked as unverified.
 
-## 1. Topology
+## 1. Topology and lanes
 
 ```text
-pspsh ──┐                         ┌── PSP Street 054c:01ca  base port 10000
+pspsh ──┐                         ┌── PSP Street 054c:01ca  port 10000  lane B (ours)
         ├── usbhostfs_pc ─────────┤
-        │                         └── (host0: = the bridge's working directory)
+        │                         └── host0: = /home/psp/psp-lanes/street
         │
         ├── usbhostfs_pc ─────────┐
-        │                         └── PSP-1000   054c:01c9  base port 11000
+        │                         └── PSP-1000   054c:01c9  port 11000  lane A (raylib-psp)
         └── (Vita UDCD is a separate path, Phase 9)
 ```
 
-Bridge PIDs change whenever a bridge is restarted (they were 61303/61307, later 237831/61307 after a reconnect). Identify a bridge by its USB PID and base port, never by process ID.
+Lane B is the only console this project may drive. Lane A belongs to
+`/home/psp/raylib-psp`; working there corrupts both projects' timings. The lane
+tool is `/home/psp/raylib-psp/tools/psp-lane.sh`, and every session is
+check → lock → work → unlock, with the user's approval first.
 
-Both bridges are `usbhostfs_pc` from PSPDEV (`psplinkusb` `bae0ac40`), each pinned to one USB product ID and one base-port range. `pspsh -p <base-port>` selects the console; it does **not** select a USB PID, and passing a PID there fails.
+| Lane | Port | `host0:` root | Toolchain | Used here |
+|---|---|---|---|---|
+| B | 10000 | `/home/psp/psp-lanes/street` | `/home/psp/toolchains/pspdev-street` | **yes** |
+| A | 11000 | `/home/psp/psp-lanes/p1000` | `/home/psp/pspdev` | never |
 
-Each bridge's working directory is that console's `host0:` root. The roots currently in use belong to **another project**:
+Bridge PIDs change whenever a bridge restarts. Identify a bridge by its USB PID
+and base port, never by process ID.
 
-| Bridge | base port | `host0:` root | Contents found |
-|---|---|---|---|
-| Street | 10000 | `/home/psp/galaga-host/a` | `galaga/`, `shot-a.raw`, `test1m.bin`, `test1m-back.bin` |
-| PSP-1000 | 11000 | `/home/psp/galaga-host/b` | `galaga/`, `deployed-b.prx`, `raylib-psp/`, `textures/`, `shot-b.raw` |
+Both bridges are `usbhostfs_pc` from PSPDEV (`psplinkusb` `bae0ac40`), each
+pinned to one USB product ID and one base-port range. `pspsh -p <base-port>`
+selects the console; it does **not** select a USB PID, and passing a PID there
+fails.
 
-Consequence: any new tool on this host writes only inside its own subdirectory of a root, e.g. `<host-root>/usbmark/`, and never at the root itself. The 1 MiB files present are prior art from earlier testing, not this project's measurements.
+**Never start `usbhostfs_pc` from a working directory.** Its cwd silently
+becomes `host0:`; the lane tool passes the root as an argument
+(`--lane b up` / `down`). The lane roots are ours, so this project writes
+`usbmark/`, `telemetry/` and `channel/` beneath them; that is expected, unlike
+the pre-lane roots which belonged to another project.
+
+**Historical note.** Before the lane policy this project used
+`/home/psp/galaga-host/{a,b}` as roots and measured the PSP-1000 over port
+11000. The measurement files record what was run at the time and are not
+rewritten; those paths are history.
 
 ## 2. Observed state (2026-11-28)
 
