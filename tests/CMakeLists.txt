@@ -9,6 +9,7 @@ add_executable(
   trace_roundtrip_test.cpp
   simulator_test.cpp
   live_import_test.cpp
+  retention_test.cpp
 )
 
 target_link_libraries(pspstudio_tests PRIVATE pspstudio::core usbmark_options)

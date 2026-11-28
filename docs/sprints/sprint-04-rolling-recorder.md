@@ -35,7 +35,7 @@ Phase 1's remaining deliverables are the rolling host buffer, the device safety 
 |---|---|---|---|---|---|---|
 | S4-01 | Decide flow control for the file channel | psp | S | — | Done | [ADR-0017](../decisions/0017-flow-control-on-file-channel.md) accepted; protocol §6 and §10 amended: drop-and-report is the only flow control, `CREDIT` is unused in v1.1 and must be ignored by a receiver, and no capability bit claims credits |
 | S4-02 | Session-scoped output, markers and reconnect | psp | M | S4-01 | Ready | Agent reads `hello_nonce` from the control file, writes to `out/s<nonce>/`, and echoes the nonce in `HELLO_ACK`; a marker record (payload defined here) is written on each `HELLO_ACK` and on a sequence jump; killing and restarting the agent mid-capture yields **two directories, two markers, zero reused filenames** |
-| S4-03 | Rolling retention in the recorder | psp | M | — | Ready | `capture --retain <size|time>` deletes oldest **finalized** traces first; `<trace>.pin` and `*.partial` are never deleted; `--pin` writes the sidecar; an offline test fills the window and checks what survived |
+| S4-03 | Rolling retention in the recorder | psp | M | — | Done | `capture --retain-size/--retain-age` and `trace-analyzer prune` delete oldest finalized traces first; `<trace>.pin` and `*.partial` are never deleted; `--pin` works on every capture mode. Demonstrated: three traces pruned to 4 KiB deleted the two unpinned and kept the pinned one. Six tests |
 | S4-04 | Crash-safe device path | psp | M | S4-02 | Ready | Loss from a mid-run session kill is **bounded and visible**: at most the ring plus the current file, reported as a gap with a marker. A torn or garbage frame file is renamed `<name>.bad`, marked, and the capture **continues** — it must not abort a long session |
 | S4-05 | Ten-minute soak on lane B | psp | M | S4-03, S4-04 | Ready | 10 min at 60 Hz with the agent's reported tick count compared against records present plus reported drops; zero unexplained samples; disk growth linear; replay reproduces the summary hash |
 | S4-06 | Measure recorder overhead | psp | S | S4-05 | Ready | Host RSS, bytes per minute, chunk count and device write share recorded in `docs/measurements/`, with the retention window that was actually in force |
@@ -92,7 +92,7 @@ sprint can add kinds without a version bump.
 
 - [x] Flow-control ADR accepted ([0017](../decisions/0017-flow-control-on-file-channel.md)); protocol §6 and §10 updated.
 - [ ] Session markers implemented with a defined payload; restart produces two separated sessions with no reused filenames.
-- [ ] Retention deletes only finalized, unpinned traces, oldest first; `<trace>.pin` protects a trace.
+- [x] Retention deletes only finalized, unpinned traces, oldest first; `<trace>.pin` protects a trace.
 - [ ] A killed session leaves a partial with a marker, and loss is bounded by the ring plus one file.
 - [ ] A torn frame file is quarantined and the capture continues.
 - [ ] Ten-minute soak on lane B: zero unexplained samples, replay hash identical.

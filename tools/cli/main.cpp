@@ -1,6 +1,7 @@
 #include <charconv>
 #include <chrono>
 #include <cstdlib>
+#include <filesystem>
 #include <iostream>
 #include <string>
 #include <string_view>
@@ -14,6 +15,7 @@
 #include "pspstudio/protocol/payload.hpp"
 #include "pspstudio/sim/simulator.hpp"
 #include "pspstudio/trace/live_import.hpp"
+#include "pspstudio/trace/retention.hpp"
 #include "pspstudio/trace/trace.hpp"
 #include "pspstudio/version.hpp"
 
@@ -76,8 +78,9 @@ bool take_value(const std::vector<std::string>& args, std::size_t index, std::st
   return true;
 }
 
-int import_frames(const std::string& frames_path, const std::string& output);
-int run_live(const std::string& directory, const std::string& output, std::uint64_t duration_us);
+int import_frames(const std::string& frames_path, const std::string& output, bool pin);
+int run_live(const std::string& directory, const std::string& output, std::uint64_t duration_us,
+             const pspstudio::trace::RetentionPolicy& retention, bool pin);
 
 int run_capture(const std::vector<std::string>& args) {
   Options options;
@@ -85,6 +88,8 @@ int run_capture(const std::vector<std::string>& args) {
   std::string frames;
   std::string watch;
   bool simulator = false;
+  bool pin = false;
+  pspstudio::trace::RetentionPolicy retention;
 
   for (std::size_t i = 0; i < args.size(); ++i) {
     const std::string& arg = args[i];
@@ -100,6 +105,24 @@ int run_capture(const std::vector<std::string>& args) {
     } else if (arg == "--watch" && take_value(args, i, value)) {
       watch = value;
       ++i;
+    } else if (arg == "--retain-size" && take_value(args, i, value)) {
+      const auto bytes = pspstudio::trace::parse_size(value);
+      if (!bytes) {
+        std::cerr << "capture: bad --retain-size " << value << "\n";
+        return kExitUsage;
+      }
+      retention.max_bytes = *bytes;
+      ++i;
+    } else if (arg == "--retain-age" && take_value(args, i, value)) {
+      const auto age = pspstudio::trace::parse_duration(value);
+      if (!age) {
+        std::cerr << "capture: bad --retain-age " << value << "\n";
+        return kExitUsage;
+      }
+      retention.max_age = *age;
+      ++i;
+    } else if (arg == "--pin") {
+      pin = true;
     } else if (arg == "--duration" && take_value(args, i, value)) {
       if (!parse_duration(value, options.duration_us)) {
         std::cerr << "capture: bad duration " << value << "\n";
@@ -126,10 +149,10 @@ int run_capture(const std::vector<std::string>& args) {
     return kExitUsage;
   }
   if (!watch.empty()) {
-    return run_live(watch, output, options.duration_us);
+    return run_live(watch, output, options.duration_us, retention, pin);
   }
   if (!frames.empty()) {
-    return import_frames(frames, output);
+    return import_frames(frames, output, pin);
   }
   if (!simulator) {
     std::cerr << "capture: pass --simulator, --frames <file> or --watch <dir>\n";
@@ -166,6 +189,10 @@ int run_capture(const std::vector<std::string>& args) {
     std::cerr << "capture: " << error << "\n";
     return kExitFailure;
   }
+  if (pin && !pspstudio::trace::set_pinned(output, true, error)) {
+    std::cerr << "capture: " << error << "\n";
+    return kExitFailure;
+  }
 
   std::cout << "captured " << records.size() << " records to " << output << "\n";
   return 0;
@@ -185,7 +212,7 @@ std::vector<std::byte> read_file_bytes(const std::string& path) {
   return out;
 }
 
-int import_frames(const std::string& frames_path, const std::string& output) {
+int import_frames(const std::string& frames_path, const std::string& output, bool pin) {
   const auto bytes = read_file_bytes(frames_path);
   if (bytes.empty()) {
     std::cerr << "capture: cannot read " << frames_path << "\n";
@@ -220,6 +247,10 @@ int import_frames(const std::string& frames_path, const std::string& output) {
     std::cerr << "capture: " << error << "\n";
     return kExitFailure;
   }
+  if (pin && !pspstudio::trace::set_pinned(output, true, error)) {
+    std::cerr << "capture: " << error << "\n";
+    return kExitFailure;
+  }
   std::cout << "imported " << records.size() << " records from " << frames_path << ": " << output
             << "\n";
   return 0;
@@ -227,7 +258,8 @@ int import_frames(const std::string& frames_path, const std::string& output) {
 
 /// Watches a directory of frames and appends them to a trace as they arrive.
 int run_live(const std::string& directory, const std::string& output,
-             std::uint64_t duration_us) {
+             std::uint64_t duration_us, const pspstudio::trace::RetentionPolicy& retention,
+             bool pin) {
   const std::string metadata = "source=live\nwatch_dir=" + directory + "\n";
   std::vector<std::byte> meta_bytes;
   for (const char ch : metadata) {
@@ -240,6 +272,9 @@ int run_live(const std::string& directory, const std::string& output,
     std::cerr << "capture: " << error << "\n";
     return kExitFailure;
   }
+
+  const std::string trace_dir =
+      std::filesystem::path(output).parent_path().empty() ? "." : std::filesystem::path(output).parent_path().string();
 
   const auto start = std::chrono::steady_clock::now();
   auto last_flush = start;
@@ -264,6 +299,13 @@ int run_live(const std::string& directory, const std::string& output,
         return kExitFailure;
       }
       last_flush = now;
+      const auto pruned = pspstudio::trace::apply_retention(trace_dir, retention);
+      if (!pruned.ok) {
+        std::cerr << "capture: retention: " << pruned.error << "\n";
+      } else if (pruned.deleted != 0) {
+        std::cerr << "  retention: deleted " << pruned.deleted << " trace(s), freed "
+                  << pruned.freed_bytes << " bytes\n";
+      }
     }
     std::this_thread::sleep_for(std::chrono::milliseconds(20));
   }
@@ -271,6 +313,16 @@ int run_live(const std::string& directory, const std::string& output,
   if (!importer.finish(error)) {
     std::cerr << "capture: " << error << "\n";
     return kExitFailure;
+  }
+  if (pin) {
+    if (!pspstudio::trace::set_pinned(output, true, error)) {
+      std::cerr << "capture: " << error << "\n";
+      return kExitFailure;
+    }
+  }
+  const auto final_prune = pspstudio::trace::apply_retention(trace_dir, retention);
+  if (!final_prune.ok) {
+    std::cerr << "capture: retention: " << final_prune.error << "\n";
   }
   std::cout << "live capture wrote " << importer.total_records() << " records from "
             << importer.total_frames() << " frames to " << output << "\n";
