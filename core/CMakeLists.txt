@@ -5,6 +5,7 @@ add_library(
     src/protocol/crc32c.cpp
     src/protocol/frame.cpp
     src/protocol/payload.cpp
+    src/protocol/handshake.cpp
     src/trace/trace.cpp
     src/sim/simulator.cpp
 )

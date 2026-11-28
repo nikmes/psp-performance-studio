@@ -10,7 +10,7 @@
 namespace pspstudio::protocol {
 
 inline constexpr std::uint8_t kMajorVersion = 1;
-inline constexpr std::uint8_t kMinorVersion = 0;
+inline constexpr std::uint8_t kMinorVersion = 1;
 inline constexpr std::uint16_t kHeaderLength = 36;
 
 /// ASCII "PSP1".

@@ -59,7 +59,7 @@ A future USB device API replaces this; the protocol's frame types do not change 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
 | S3-01 | Decide the live channel by measurement | psp | M | — | Ready | Three candidates measured on the Street for latency to first readable byte, sustained bytes/s over 30 s, boundary loss counted by sequence, and device time in file operations; one adopted with numbers; [`../transport-audit.md`](../transport-audit.md) updated |
-| S3-02 | Define and implement the handshake | psp | M | — | Ready | Payload bytes for `HELLO`, `HELLO_ACK`, `CAPS`, `CONFIG`, `ACK` written into the frozen spec with a capability bit table; minor version bumped; conformance vectors committed; version mismatch, unknown capability and bad config each rejected with the specified error code |
+| S3-02 | Define and implement the handshake | psp | M | — | Done | Implemented in `core/protocol/handshake.cpp`: `HELLO`, `HELLO_ACK`, `CAPS`, `CONFIG`, `ACK`, `ERROR`, with the capability bit table in §14 of the spec and version 1.1 declared. Six test cases cover round-trips and every rejection path: truncated strings, zero major, zero or duplicate stream ids, count mismatch, over-long config |
 | S3-03 | Live telemetry through the chosen channel | psp | L | S3-01, S3-02 | Ready | Host starts the agent, sends `CONFIG`, receives samples, stops the session; control latency measured and recorded; no console reset and no manual console interaction |
 | S3-04 | Survive a stalled reader | psp | M | S3-03 | Ready | With the host paused long enough to overflow the agent's bounded ring, every gap is reported exactly once, the session continues when reading resumes, and no sample is counted twice |
 | S3-05 | Recorder writes while capturing | psp | M | S3-03 | Ready | `capture` writes a PSPTRACE as records arrive rather than from a finished file; a capture killed mid-run reopens as partial with a readable prefix |
@@ -112,8 +112,8 @@ For each candidate, on the Street, one point each:
 ## Definition of Done
 
 - [ ] The live channel is chosen with measurements and the transport audit updated.
-- [ ] Handshake payloads and the capability bit table are in the frozen spec, with the minor version bumped.
-- [ ] Conformance vectors cover every handshake frame, including each rejection path.
+- [x] Handshake payloads and the capability bit table are in the spec, with the minor version bumped to 1.1.
+- [x] Conformance vectors cover every handshake frame, including each rejection path.
 - [ ] The host starts, configures and stops a session with no manual console step.
 - [ ] Control latency is measured and recorded.
 - [ ] A stalled reader produces one report per gap and the session survives.

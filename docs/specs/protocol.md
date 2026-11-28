@@ -322,7 +322,91 @@ Still open, owned by hardware evidence:
 - Whether credit-based flow control is needed for a 60 Hz telemetry load or is over-engineering — [Sprint 1](../sprints/sprint-01-usb-baseline.md).
 - Conformance test vectors and a reference decoder — committed in [Sprint 2](../sprints/sprint-02-protocol-trace-v0.md).
 
-## 14. Freeze record
+## 14. Handshake payloads
+
+Defined in Sprint 3, where both sides exist. Implementation version: **1.1**
+(additive; a 1.0 peer that does not send these frames is still readable).
+
+### Capability bits
+
+Advertised in `CAPS`. Unknown bits are ignored by the receiver, so a newer
+device can advertise more than the host understands.
+
+| Bit | Capability |
+|---|---|
+| 0 | Streaming telemetry |
+| 1 | Events |
+| 2 | Bulk objects |
+| 3 | Compression (zstd) |
+| 4 | Crash flush |
+| 5 | Memory Stick fallback |
+| 6 | Per-stream configurable rates |
+| 7 | Kernel-assisted collection |
+| 8–63 | Reserved, must be zero |
+
+### `HELLO` — 6 bytes
+
+| Field | Type | Notes |
+|---|---|---|
+| `version_major` | u8 | Must not be zero. |
+| `version_minor` | u8 | |
+| `host_nonce` | u32 | Session correlation; echoed by `HELLO_ACK`. |
+
+### `HELLO_ACK` — 12 bytes plus two strings
+
+| Field | Type | Notes |
+|---|---|---|
+| `version_major` | u8 | Device's version. |
+| `version_minor` | u8 | |
+| `host_nonce` | u32 | Echo. A host must discard a reply with a different nonce. |
+| `device_type` | u16 | 1 PSP, 2 Vita, 0 unknown. |
+| `backend_version` | u32 | Agent build number. |
+| `model_len` | u16 | UTF-8 bytes. |
+| `model` | bytes | Human-readable; not used for identity. |
+| `firmware_len` | u16 | UTF-8 bytes. |
+| `firmware` | bytes | CFW/HEN identity. |
+
+### `CAPS` — 24 bytes
+
+| Field | Type | Notes |
+|---|---|---|
+| `features` | u64 | Capability bitmap above. |
+| `metric_registry_version` | u32 | |
+| `max_control_payload` | u32 | |
+| `max_telemetry_payload` | u32 | A receiver clamps this to 64 KiB. |
+| `ring_bytes` | u32 | Declared device buffer. |
+
+### `CONFIG` — 4 bytes plus 12 per stream
+
+| Field | Type | Notes |
+|---|---|---|
+| `stream_count` | u16 | At most 64. |
+| `flags` | u16 | Reserved, zero. |
+| `streams[count]` | records | See below. |
+
+Per stream: `stream_id` u16 (non-zero, unique), `metric_id` u32, `rate_hz` u32,
+`enabled` u8, reserved u8.
+
+A zero or duplicate `stream_id`, more than 64 streams, or a count that does
+not match the payload length is `ERROR(BAD_CONFIG)`.
+
+### `ACK` — 2 bytes
+
+| Field | Type | Notes |
+|---|---|---|
+| `status` | u16 | 0 success; otherwise an error code from §11. |
+
+`ACK` is addressed by the frame header's (`stream_id`, `seq`).
+
+### `ERROR` — 4 bytes plus detail
+
+| Field | Type | Notes |
+|---|---|---|
+| `code` | u16 | From §11. |
+| `detail_len` | u16 | UTF-8 bytes. |
+| `detail` | bytes | Human-readable; never parsed for control flow. |
+
+## 15. Freeze record
 
 **Frozen as v0 on 2026-11-28, at the Phase 0 gate.**
 
@@ -335,11 +419,15 @@ Frozen here:
 - session lifecycle and version rules;
 - drop-report semantics: one report per gap, authoritative over `seq`.
 
+Added in Sprint 3, after the freeze, as an additive minor version:
+
+- handshake payload bytes for `HELLO`, `HELLO_ACK`, `CAPS`, `CONFIG`, `ACK` and `ERROR` (§14);
+- the capability bit table.
+
 Deferred, and why:
 
 | Item | Deferred to | Reason |
 |---|---|---|
-| `HELLO`, `CAPS`, `CONFIG` payload bytes | Sprint 3 | Both sides must exist before the bytes are settled |
 | Credit-based flow control | Sprint 3 or later | Measured link is latency-bound at 60 Hz; credits may be unnecessary |
 | zstd compression | Phase 1+ | Host-side only; no codec implemented yet |
 | Bulk frame usage | Phase 1 | Envelope exists; nothing produces bulk objects yet |
