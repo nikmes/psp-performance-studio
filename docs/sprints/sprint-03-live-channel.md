@@ -1,6 +1,6 @@
 # Sprint 3 — Live channel and handshake
 
-> **Status:** Ready · **Phase:** 1 · **Dates:** TBD (one week)
+> **Status:** Done · **Phase:** 1 · **Dates:** 2026-11-28
 > **Previous:** [Sprint 2 — Protocol and trace v0](sprint-02-protocol-trace-v0.md) · **Next:** Sprint 4 — Recorder
 > **Picking this up cold?** Read [`sprint-03-handover.md`](sprint-03-handover.md) first.
 
@@ -65,7 +65,7 @@ A future USB device API replaces this; the protocol's frame types do not change 
 | S3-04 | Bound the device's pending work | psp | M | S3-03 | Done | Verified on the Street: normal run 604 ticks / 615 samples / 0 drops; with an injected 1.2 s write delay, **605 ticks** (sampling continues) with 113 samples dropped and 2 `DROP_REPORT` records. 503 present + 113 reported reconciles with the 614 expected. Evidence: [`../measurements/2026-11-28-live-session.md`](../measurements/2026-11-28-live-session.md) |
 | S3-05 | Recorder writes while capturing | psp | M | S3-03 | Done | `capture --watch <dir>` appends records as frame files appear, deleting each after commit and flushing every 500 ms. A watch in progress is readable as a partial trace (6 records mid-run), and a `kill -9` leaves a 543-byte partial that reopens with all 12 committed records |
 | S3-06 | Record the live baseline | psp | S | S3-04, S3-05 | Done | [`../measurements/YYYY-MM-DD-live-channel.md`](../measurements/README.md) Recorded on both lanes under lock: Street 606 ticks / 619 records / 0 drops, and 605 ticks / 113 reported drops under a slow medium; PSP-1000 608 ticks / 621 records / 0 drops, and 606 ticks / 115 reported drops. Evidence: [`../measurements/2026-11-28-live-session.md`](../measurements/2026-11-28-live-session.md) |
-| S3-07 | Groom Sprint 4 | psp | S | S3-06 | Ready | Sprint 4 backlog Ready per the Definition of Ready |
+| S3-07 | Groom Sprint 4 | psp | S | S3-06 | Done | Sprint 4 written as [`sprint-04-rolling-recorder.md`](sprint-04-rolling-recorder.md), with its four decisions, seven tasks, measurement plan and risks |
 
 ## Implementation order
 
@@ -121,7 +121,7 @@ For each candidate, on the Street, one point each:
 - [ ] `capture` writes a trace while capturing; a killed capture opens as partial.
 - [x] Live baseline recorded on both lanes under lock.
 - [ ] `./scripts/ci-local.sh` and `mkdocs build --strict` pass.
-- [ ] Sprint 4 backlog Ready.
+- [x] Sprint 4 backlog Ready.
 
 ## Links
 

@@ -48,7 +48,7 @@ progress, four of seven Sprint 3 tasks done.
 | S3-04 Bound pending work, report gaps | **Done** | Same file, "Threaded agent" |
 | S3-05 Recorder writes while capturing | **Done** | `capture --watch`; partial survives `kill -9` |
 | S3-06 Live baseline, both lanes | **Done** | Same measurement file |
-| S3-07 Groom Sprint 4 | **Next** | — |
+| S3-07 Groom Sprint 4 | **Done** | [`sprint-04`](sprint-04-rolling-recorder.md) |
 
 Tests: 63 cases, 1 006 assertions. Remote: private, `nikmes/psp-performance-studio`.
 
@@ -156,7 +156,7 @@ for byte; when they disagree, the host decoder is right and the agent is wrong.
 | Single-threaded sampler | slow write thins data silently, `dropped=0` | Sampler and writer must be separate threads |
 | One run as evidence | 64 KiB read measured 26.1 and 30.7 MiB/s | Median of ≥3, spread ≤5 % to publish |
 
-## 9. Next task in detail: S3-07 (groom Sprint 4)
+## 9. Next: Sprint 4
 
 S3-05 is done: `core/trace/live_import.{hpp,cpp}` watches a directory, appends
 each complete frame as records, deletes it after commit, and flushes every
@@ -164,8 +164,9 @@ each complete frame as records, deletes it after commit, and flushes every
 <trace> [--duration 30s]` drives it. Verified: 6 records readable mid-run, and
 12 records recoverable after `kill -9`. Tests: `tests/live_import_test.cpp`.
 
-Sprint 4 is the recorder proper. Grooming it means writing
-`docs/sprints/sprint-04-*.md` to the standard of Sprint 3, with:
+Sprint 4 is written: [`sprint-04-rolling-recorder.md`](sprint-04-rolling-recorder.md).
+It carries the four decisions that shape it — flow control, crash-flush scope,
+session identity, retention window — and seven tasks. Its first task is an ADR:
 
 - **Credits and priority classes** — the protocol reserves them; decide whether
   the measured 60 Hz load needs them at all, and if so, what the grant unit is.
