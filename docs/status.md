@@ -10,7 +10,7 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 |---|---|
 | Project state | **Design-only**; no product source code, build system or tests |
 | Version control | Git initialized; documentation committed |
-| Toolchains | PSP verified (`psp-gcc 15.2.0`); Vita pending relocation to `/home/psp/toolchains/vitasdk` |
+| Toolchains | PSP and Vita verified (`psp-gcc 15.2.0`, `arm-vita-eabi-gcc 15.2.0`) |
 | Current phase | **Phase 0 — Research and foundations** (planned, not started) |
 | Active sprint | **None**; next is [Sprint 0 — Kickoff](sprints/sprint-00-kickoff.md) |
 | Next gate | Phase 0 gate after Sprint 2 |
@@ -40,7 +40,6 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 | Hardware and CFW/HEN baseline | Blocks Phase 0 hardware work | Confirm model, motherboard revision, firmware and PSPLink connection | TBD |
 | PSPLink Next / USBHostFS fork path | Blocks Sprint 1 and transport work | Confirm local/private location in Sprint 0 | TBD |
 | PSPProfiler and PSP-GPLab locations | Blocks target-agent and benchmark work | Confirm paths and owners in Sprint 0 | TBD |
-| VitaSDK under `/home/psvita` is not readable by `psp` | Blocks Vita toolchain verification | Move or reinstall into `/home/psp/toolchains/vitasdk` | TBD |
 | Test framework choice | Blocks the first test skeleton | Choose Catch2, doctest or GoogleTest in Sprint 0 | TBD |
 | Target-agent privilege | Blocks the instrumented path | Record an ADR after the Sprint 1 probe | TBD |
 | Profiler block at `0xBC400000` | Unknown capability | Probe access and semantics in Phase 0/2 | TBD |
@@ -60,7 +59,7 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 ## Next actions
 
 1. Execute [Sprint 0 — Kickoff](sprints/sprint-00-kickoff.md): repository, toolchains, checkouts, hardware, protocol/trace review and reference study.
-2. Run `./scripts/check-toolchains.sh`; relocate VitaSDK to `/home/psp/toolchains/vitasdk`.
+2. Run `./scripts/check-toolchains.sh` to confirm both SDKs after any environment change.
 3. Run [Sprint 1 — USB baseline](sprints/sprint-01-usb-baseline.md).
 4. Run [Sprint 2 — Protocol and trace v0](sprints/sprint-02-protocol-trace-v0.md).
 5. Hold the Phase 0 gate review and update this page.

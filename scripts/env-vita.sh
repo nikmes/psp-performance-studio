@@ -3,7 +3,7 @@
 # Do not execute it in a subshell; it must modify the current environment.
 
 if [ -n "${PSPDEV:-}" ]; then
-  echo "error: PSPDEV is active; do not source both SDK environments in one shell." >&2
+  echo "error: PSPDEV is active. Run 'unset PSPDEV' or start a clean shell before sourcing env-vita.sh." >&2
   return 1 2>/dev/null || exit 1
 fi
 

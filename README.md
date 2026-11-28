@@ -82,7 +82,7 @@ source scripts/env-vita.sh
 ./scripts/check-toolchains.sh
 ```
 
-Never source both environment scripts in one shell. CMake toolchain files are under `cmake/toolchains/`.
+Never source both environment scripts in one shell. If the other SDK is active, run `unset PSPDEV` or `unset VITASDK` first, or start a clean shell. CMake toolchain files are under `cmake/toolchains/`.
 
 ## Repository layout
 

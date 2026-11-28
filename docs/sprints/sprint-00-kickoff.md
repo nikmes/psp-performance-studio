@@ -86,7 +86,7 @@ One account owns the workspace; SDKs live outside the repository.
     └── vitasdk/
 ```
 
-Commands:
+On this host the shared root already exists and both compilers are verified. The commands below are for a fresh machine.
 
 ```bash
 mkdir -p "$HOME/toolchains"

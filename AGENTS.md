@@ -170,7 +170,7 @@ source scripts/env-vita.sh      # VitaSDK, in a different shell
 ./scripts/check-toolchains.sh   # verify both without changing the environment
 ```
 
-Never source both environment scripts in one shell. CMake toolchain files are under `cmake/toolchains/`.
+Never source both environment scripts in one shell. If the other SDK is active, run `unset PSPDEV` or `unset VITASDK` first, or start a clean shell. CMake toolchain files are under `cmake/toolchains/`.
 
 The documentation site is the only runnable artifact. It uses MkDocs with the Material theme:
 

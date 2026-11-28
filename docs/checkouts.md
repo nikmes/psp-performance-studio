@@ -13,7 +13,7 @@ Nothing here is a dependency of the documentation site. Checkouts stay outside t
 | **PSPSDK** | SDK and hardware access | [`pspdev/pspsdk`](https://github.com/pspdev/pspsdk) | Public; verified 2026-11-24 |
 | **PSPLink Next / USBHostFS Next** | USB transport and remote loader | Closest public upstream: [`pspdev/psplinkusb`](https://github.com/pspdev/psplinkusb) | Public upstream verified; no public "PSPLink Next" repository found — confirm the local fork before Sprint 1 |
 | **raylib-psp** | Graphics and game development | Local checkout `/home/psp/raylib-psp` (sibling `../raylib-psp`); upstream lineage [`raylib4Consoles/raylib4Psp`](https://github.com/raylib4Consoles/raylib4Psp) | Local checkout exists; upstream public |
-| **VitaSDK** | PS Vita toolchain | Target `/home/psp/toolchains/vitasdk`; currently under `/home/psvita`; upstream [`vitasdk/vdpm`](https://github.com/vitasdk/vdpm) | Installed under another user; `psp` cannot read `/home/psvita` — relocate in Sprint 0 |
+| **VitaSDK** | PS Vita toolchain | `/home/psp/toolchains/vitasdk`; upstream [`vitasdk/vdpm`](https://github.com/vitasdk/vdpm) | Installed and readable by `psp`; verified 2026-11-28. The original `/home/psvita` copy remains for that account |
 | **PSPProfiler** | On-device performance instrumentation | No public repository found | Confirm the local/private location and owner |
 | **PSP-GPLab** | Graphics and hardware benchmarks | No public repository found | Confirm the local/private location and owner |
 | **PPSSPP** | Emulator and practical reference | [`hrydgard/ppsspp`](https://github.com/hrydgard/ppsspp) | Public; reference only |
