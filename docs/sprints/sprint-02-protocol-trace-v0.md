@@ -149,10 +149,10 @@ Kernel counters, GE, Media Engine, application instrumentation, the real USB dev
 |---|---|---|---|---|---|---|
 | S2-01 | Implement frame encode/decode | psp | M | — | Done | Envelope per the contract below, in `core/protocol/`: 40+ test cases covering every conformance vector listed; core cross-compiles for PSP and Vita |
 | S2-02 | Implement trace writer/reader v0 | psp | M | S2-01 | Done | Implemented in `core/trace/`; chunks, both CRCs, index and the fixed 32-byte footer; `META` prefix honoured; partial files scan and report; damaged chunks rejected with a reason; index rebuild compared against the stored index |
-| S2-03 | Add the simulator source | psp | S | S2-01 | Ready | Seeded deterministic streams with provenance marks, explicit drops and gaps; the same seed replays identically |
-| S2-04 | Implement CLI capture and replay | psp | M | S2-02, S2-03 | Ready | All four operations work headlessly; replay reproduces the capture summary bit for bit |
+| S2-03 | Add the simulator source | psp | S | S2-01 | Done | `core/sim/` generates seeded streams labelled synthetic, with induced drops that advance the sequence; the same seed produces byte-identical records, tested by folding the output |
+| S2-04 | Implement CLI capture and replay | psp | M | S2-02, S2-03 | Done | `capture --simulator` and `replay --summary` work headlessly; `trace-analyzer verify` rebuilds the index and compares; replay reproduces the content hash exactly. Hardware capture arrives with S2-05 |
 | S2-05 | Minimal target telemetry spike | psp | M | S2-01, S2-02, S2-04 | Ready | Contract below: two streams, real PSP1 frames encoded on the device, 60 s at 60 Hz without unexplained drops, an induced-drop run proving `DROP_REPORT`, and the ring size actually achievable per console recorded. **Runs only with the user's approval** |
-| S2-06 | Measure overhead | psp | M | S2-04 | Ready | Simulator and hardware modes reported against ADR-0013 budgets, with the measurement file linked |
+| S2-06 | Measure overhead | psp | M | S2-04 | Partial | Host pipeline measured: 60 001 records in 0.26 s (~231k records/s) — see [`../measurements/2026-11-28-recorder-host-throughput.md`](../measurements/2026-11-28-recorder-host-throughput.md). Device-side overhead still needs S2-05 |
 | S2-07 | Freeze protocol/trace v0 | psp | S | S2-05, S2-06 | Ready | Specs carry conformance vectors, the deferred list and the measured limits; the review doc is the record |
 | S2-08 | Run the Phase 0 gate review | psp | S | S2-07 | Ready | Phase 0 exit criteria demonstrated with evidence; Phase 1 backlog Ready |
 
@@ -243,7 +243,7 @@ Every row filled before S2-08:
 - [ ] Trace writer/reader implemented; a truncated file opens as partial with a gap.
 - [ ] Replay reproduces a capture summary exactly, twice, on the same input.
 - [ ] CLI capture and replay work headlessly with the simulator.
-- [ ] Overhead measured for the simulator pipeline and compared with ADR-0013.
+- [ ] Overhead measured for the simulator pipeline (done: host throughput) and for the device (pending S2-05).
 - [ ] Spike emits real PSP1 frames from the device for both streams, with CRC-32C and per-stream `seq` computed on the console.
 - [ ] Steady-state run: 60 s at 60 Hz on the Street, frame count as expected, zero unexplained drops.
 - [ ] Induced-drop run: `DROP_REPORT` present, gap counted once, replay summary agrees.

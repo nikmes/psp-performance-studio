@@ -111,6 +111,22 @@ class Writer {
   std::uint64_t write_offset_ = 0;
 };
 
+struct Summary {
+  std::size_t chunks = 0;
+  std::size_t records = 0;
+  std::size_t samples = 0;
+  std::size_t events = 0;
+  std::size_t drops = 0;
+  std::size_t gaps = 0;
+  std::size_t streams = 0;
+  std::uint64_t first_ts_us = 0;
+  std::uint64_t last_ts_us = 0;
+  std::uint64_t duration_us = 0;
+  std::uint64_t content_hash = 0;
+  bool partial = false;
+  bool metadata_present = false;
+};
+
 /// Reads a trace, using the footer index when present and scanning when not.
 class Reader {
  public:
@@ -134,5 +150,13 @@ class Reader {
   std::uint64_t data_start_ = 0;
   std::uint64_t file_size_ = 0;
 };
+
+/// Reads every chunk and reduces it to counts, a time range and a content
+/// hash. The hash covers record fields and payloads in file order, so two
+/// runs can be compared exactly rather than by eye.
+bool summarize(Reader& reader, Summary& out, std::string& error);
+
+/// Stable text form, used by replay and by tests.
+std::string format_summary(const std::string& path, const Summary& summary);
 
 }  // namespace pspstudio::trace

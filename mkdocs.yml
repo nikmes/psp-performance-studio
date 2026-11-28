@@ -76,6 +76,7 @@ nav:
           - Overview: measurements/README.md
           - 2026-11-28 USB baseline, Street: measurements/2026-11-28-usb-baseline-psp-street.md
           - 2026-11-28 USB baseline, PSP-1000: measurements/2026-11-28-usb-baseline-psp-1000.md
+          - 2026-11-28 Recorder host throughput: measurements/2026-11-28-recorder-host-throughput.md
   - Architecture:
       - System architecture: architecture.md
       - Repository structure: repository-structure.md

@@ -8,14 +8,15 @@ The architecture is inspired by TMOG and separates the measurement engine from t
 
 ### Current state: Sprint 2 in progress
 
-Sprints 0 and 1 are closed. The repository contains a **headless CMake build, a doctest suite (41 cases), local CI, a measured USB baseline, a working device probe and a protocol frame codec**. The trace container, simulator and telemetry agent are not implemented. The tree contains:
+Sprints 0 and 1 are closed. The repository contains a **headless CMake build, a doctest suite (51 cases), local CI, a measured USB baseline, a working device probe, the protocol frame codec, the trace container and a deterministic simulator**. The telemetry agent and the UI are not implemented. The tree contains:
 
 | Path | Purpose |
 |---|---|
 | `README.md` | Project entry point |
 | `.gitignore`, `.clang-format` | Repository hygiene and C++ formatting |
 | `CMakeLists.txt`, `CMakePresets.json`, `core/`, `tools/cli/`, `tests/` | Headless build, CLI and doctest suite |
-| `core/protocol/` | Frame envelope: 36-byte header, CRC-32C, class limits, resync; conformance vectors in `tests/` |
+| `core/protocol/`, `core/trace/`, `core/sim/` | Frame envelope, trace container, deterministic simulator; conformance vectors and round-trip tests in `tests/` |
+| `tools/cli/`, `tools/trace-analyzer/` | `capture --simulator`, `replay --summary`, `verify` |
 | `tools/usbmark/`, `target/psp/usbmark/` | USB baseline harness: host orchestrator and device probe, both verified on hardware |
 | `target/psp/memprobe/` | Allocation ladder: what a PSPLink-loaded module can allocate |
 | `scripts/ci-local.sh` | **Interim CI**: host debug+release builds, tests, strict docs, toolchain check |
@@ -28,7 +29,7 @@ Sprints 0 and 1 are closed. The repository contains a **headless CMake build, a 
 | `docs/` | Maintained project documentation: memory map, overview, vision, ecosystem, hardware matrix, transport audit, raylib-psp promise, delivery model, status, phases, sprint plans, architecture, repository structure, ADRs, specs and their v0 review, risks, open questions, checkouts, measurements and research |
 | `ai-memory.db`, `ai-memory.db-shm`, `ai-memory.db-wal`, `ai-memory.db.deferred-audit.journal` | Local state of the `ai-memory` MCP server; not project source |
 
-The product is early: the frame codec, the USB harness and the test suite are real and measured; the trace container, simulator, agent and UI are not. Measurement, transport, recorder, UI and target-agent features are still proposals. Read `docs/memory-map.md`, the relevant document, and check the tree before acting.
+The product is early: codec, trace, simulator, USB harness and tests are real and measured; the telemetry agent and the UI are not. Measurement, transport, recorder, UI and target-agent features are still proposals. Read `docs/memory-map.md`, the relevant document, and check the tree before acting.
 
 The maintained source-of-truth order is: accepted ADRs under `docs/decisions/`, then accepted specs under `docs/specs/`, then the project documents under `docs/`, then the original memo. The index is `docs/memory-map.md`.
 

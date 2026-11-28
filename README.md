@@ -1,6 +1,6 @@
 # PSP Performance Studio
 
-> **Status:** Sprint 1 in progress. Sprint 0 closed. The headless CMake build, `psp-studio-cli --version`, a doctest suite, a local CI script and the `usbmark` argument contract exist. No measurement has been taken yet.
+> **Status:** Sprint 2 in progress. Sprints 0 and 1 are closed. The frame codec, trace container, deterministic simulator, `capture`/`replay` CLI and the measured USB baseline exist. The device telemetry agent and UI are not implemented.
 
 PSP Performance Studio is a planned native development environment for PlayStation Portable (PSP) homebrew. It combines hardware telemetry, CPU/GPU profiling, USB diagnostics, flight recording and reproducible performance benchmarking in one application, connected to physical PSP hardware through PSPLink Next / USBHostFS Next.
 
@@ -117,6 +117,9 @@ cmake --build --preset host-debug
 ctest --preset host-debug --output-on-failure
 build/host-debug/tools/cli/psp-studio-cli --version
 build/host-debug/tools/usbmark/usbmark --device psp-street --block 64K
+build/host-debug/tools/cli/psp-studio-cli capture --simulator --output sim.psptrace --duration 10s
+build/host-debug/tools/cli/psp-studio-cli replay sim.psptrace --summary
+build/host-debug/tools/trace-analyzer/trace-analyzer verify sim.psptrace
 ```
 
 One command runs everything CI checks:

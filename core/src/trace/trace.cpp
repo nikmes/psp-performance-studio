@@ -530,6 +530,96 @@ bool Reader::read_chunk(std::size_t index, std::vector<Record>& out, std::string
   return parse_records(payload, out, error);
 }
 
+namespace {
+
+void hash_bytes(std::uint64_t& hash, const void* data, std::size_t size) {
+  const auto* bytes = static_cast<const unsigned char*>(data);
+  for (std::size_t i = 0; i < size; ++i) {
+    hash ^= bytes[i];
+    hash *= 1099511628211ull;
+  }
+}
+
+template <typename T>
+void hash_value(std::uint64_t& hash, T value) {
+  hash_bytes(hash, &value, sizeof(value));
+}
+
+}  // namespace
+
+bool summarize(Reader& reader, Summary& out, std::string& error) {
+  out.chunks = reader.chunks().size();
+  out.partial = reader.info().partial;
+  out.metadata_present = !reader.info().metadata.empty();
+  out.duration_us = reader.info().duration_us;
+
+  std::uint64_t hash = 1469598103934665603ull;
+  std::vector<std::uint16_t> streams;
+  for (std::size_t i = 0; i < reader.chunks().size(); ++i) {
+    std::vector<Record> records;
+    if (!reader.read_chunk(i, records, error)) {
+      return false;
+    }
+    for (const auto& record : records) {
+      ++out.records;
+      switch (record.type) {
+        case RecordType::sample:
+          ++out.samples;
+          break;
+        case RecordType::event:
+          ++out.events;
+          break;
+        case RecordType::drop:
+          ++out.drops;
+          break;
+        case RecordType::gap:
+          ++out.gaps;
+          break;
+        default:
+          break;
+      }
+      if (std::find(streams.begin(), streams.end(), record.stream_id) == streams.end()) {
+        streams.push_back(record.stream_id);
+      }
+      if (out.records == 1 || record.device_ts_us < out.first_ts_us) {
+        out.first_ts_us = record.device_ts_us;
+      }
+      if (record.device_ts_us > out.last_ts_us) {
+        out.last_ts_us = record.device_ts_us;
+      }
+      hash_value(hash, static_cast<std::uint16_t>(record.type));
+      hash_value(hash, record.stream_id);
+      hash_value(hash, record.seq);
+      hash_value(hash, record.device_ts_us);
+      hash_bytes(hash, record.payload.data(), record.payload.size());
+    }
+  }
+  out.streams = streams.size();
+  out.content_hash = hash;
+  return true;
+}
+
+std::string format_summary(const std::string& path, const Summary& summary) {
+  char buffer[512];
+  std::string out = "trace: " + path + "\n";
+  out += std::string("  partial: ") + (summary.partial ? "yes" : "no") + "\n";
+  std::snprintf(buffer, sizeof(buffer),
+                "  chunks: %zu\n  records: %zu\n  samples: %zu\n  events: %zu\n"
+                "  drops: %zu\n  gaps: %zu\n  streams: %zu\n",
+                summary.chunks, summary.records, summary.samples, summary.events, summary.drops,
+                summary.gaps, summary.streams);
+  out += buffer;
+  std::snprintf(buffer, sizeof(buffer),
+                "  first_ts_us: %llu\n  last_ts_us: %llu\n  duration_us: %llu\n"
+                "  content_hash: %016llx\n",
+                static_cast<unsigned long long>(summary.first_ts_us),
+                static_cast<unsigned long long>(summary.last_ts_us),
+                static_cast<unsigned long long>(summary.duration_us),
+                static_cast<unsigned long long>(summary.content_hash));
+  out += buffer;
+  return out;
+}
+
 bool Reader::rebuild_index(const std::string& path, std::vector<ChunkInfo>& out,
                            std::string& error) {
   std::string ignored;
