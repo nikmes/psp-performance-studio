@@ -289,6 +289,7 @@ USB communication depends on PSPLink Next / USBHostFS Next being available on th
 11. Keep `docs/status.md` current at every sprint review and phase gate, and keep the program, phase and sprint plans consistent with `docs/delivery-model.md`.
 12. Keep `docs/repository-structure.md` in sync with any directory or layout change, and update `docs/architecture.md` and this file in the same change.
 13. Keep device-specific code in `target/psp/` or `target/vita/`; the core stays device-agnostic. Source at most one SDK environment per shell, and keep SDKs under `/home/psp/toolchains`.
+14. **Ask the user before touching any console.** Do not start, stop or restart `usbhostfs_pc`, do not run `pspsh` in any form, do not launch a module and do not write to `ms0:` until the user has approved that specific use of PSPLink. Writing code and documentation needs no approval; reaching the hardware does. State which console, which port and what the command will do before asking.
 
 ## Visual identity (planned UI)
 

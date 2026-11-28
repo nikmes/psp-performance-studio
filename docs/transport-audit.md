@@ -124,6 +124,7 @@ The three closed rows were closed by measurement, not by argument. The protocol 
 
 ## 6. Operating discipline
 
+- **Ask before touching a console.** No `pspsh`, no bridge start or restart, no module launch, no `ms0:` write without the user approving that use of PSPLink. Say which console, which port and what will run first.
 - One bridge per USB PID, disjoint base-port ranges, one `host0:` root per bridge.
 - Never start a second bridge for a PID that already has one.
 - Never kill `usbhostfs_pc` during a transfer; close the shell first.
