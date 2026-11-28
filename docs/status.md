@@ -41,6 +41,7 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 |---|---|---|---|
 | Exact PSP/Vita model revisions and CFW versions | Support-matrix precision | Confirm labels/system settings in Sprint 0 | TBD |
 | PSP-1000 has ~764 KiB free after PSPLink | Limits ring buffer and agent footprint | Use the 128–256 KiB low-memory profile; measure after unloading non-essential plugins | TBD |
+| GitHub Actions billing/spending limit | Hosted CI jobs cannot start | Resolve GitHub billing; local build/test/docs are the current evidence | TBD |
 | PSPLink Next / USBHostFS fork path | Blocks Sprint 1 and transport work | Confirm local/private location in Sprint 0 | TBD |
 | PSPProfiler and PSP-GPLab locations | Blocks target-agent and benchmark work | Confirm paths and owners in Sprint 0 | TBD |
 | Test framework choice | Blocks the first test skeleton | Choose Catch2, doctest or GoogleTest in Sprint 0 | TBD |

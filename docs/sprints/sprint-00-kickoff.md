@@ -182,7 +182,7 @@ Do not commit third-party checkouts or SDK binaries.
 
 ## Evidence and artifacts
 
-- CI run URL or local CI log: `.github/workflows/ci.yml` added; first GitHub Actions run pending.
+- CI run URL or local CI log: `.github/workflows/ci.yml` registered; hosted run `46123311482` failed before starting because of the GitHub account billing/spending limit. Local host debug/release builds, tests and strict docs pass.
 - Checkout commit hashes: existing documentation commits include `2266b9b`, `bee1d63`, `a98f247`, `e2810bd`, `ea54980`, `4deebd1`, `3aa162a`; pin third-party hashes in S0-05.
 - Toolchain versions and paths: `psp-gcc 15.2.0`, `arm-vita-eabi-gcc 15.2.0`, CMake 3.28.3, Ninja 1.11.1.
 - `scripts/check-toolchains.sh` output: all host, PSP and Vita checks PASS.
@@ -197,7 +197,7 @@ Do not commit third-party checkouts or SDK binaries.
 
 - [x] Git repository exists and `.gitignore` is in place.
 - [x] Headless build and first test pass.
-- [ ] CI runs build, test and strict docs build. (workflow added; first hosted run pending)
+- [ ] CI runs build, test and strict docs build. (workflow added; hosted run blocked by GitHub billing)
 - [x] `/home/psp/toolchains/pspdev` and `/home/psp/toolchains/vitasdk` are readable by `psp`.
 - [x] `scripts/check-toolchains.sh` reports both compilers.
 - [x] PSP and Vita CMake toolchain files configure and build the core.
