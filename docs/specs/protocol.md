@@ -216,7 +216,7 @@ Rules:
 | `sample_bytes` | u16 | Bytes per fixed-size sample, or 0 for variable. |
 | `samples` | records | Each record starts with timestamp, sequence, quality, provenance. |
 
-Sample record header:
+Sample record header, 14 bytes fixed:
 
 | Field | Type | Notes |
 |---|---|---|
@@ -224,8 +224,15 @@ Sample record header:
 | `seq` | u32 | Per stream. |
 | `quality` | u8 | Confidence or validity flags. |
 | `provenance` | u8 | Overrides the stream default. |
-| `payload_len` | u16 | 0 for a pure timestamped marker. |
-| `payload` | bytes | Typed by the stream registration. |
+
+The payload encoding is chosen per batch and declared once, not per sample:
+
+| `sample_bytes` | Layout |
+|---|---|
+| non-zero | Every sample carries exactly `sample_bytes` bytes after the 14-byte header. |
+| 0 | Variable: each sample carries a `u16 payload_len` followed by that many bytes. |
+
+A batch of all-empty payloads uses the variable form, because `sample_bytes = 0` already means "variable". A batch whose encoded size exceeds 64 KiB is refused rather than split, so the sender keeps control of batching.
 
 ### Drops
 

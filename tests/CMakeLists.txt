@@ -4,6 +4,7 @@ add_executable(
   usbmark_options_test.cpp
   usbmark_result_test.cpp
   protocol_frame_test.cpp
+  protocol_payload_test.cpp
   trace_roundtrip_test.cpp
   simulator_test.cpp
 )

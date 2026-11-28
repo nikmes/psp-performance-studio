@@ -58,7 +58,7 @@ The exact flag spelling may change during implementation, but the four operation
 
 ## S2-01 codec contract
 
-Scope is the envelope, not the payload semantics. Payload codecs for the data path (`STREAM_INFO`, `TELEMETRY`, `DROP_REPORT`) land with the code that produces them; the session handshake (`HELLO`, `CAPS`, `CONFIG`) lands in S2-05 where both sides exist.
+The envelope was the task's scope. The data-path payload codecs (`STREAM_INFO`, `TELEMETRY`, `DROP_REPORT`) were implemented early, in `core/protocol/payload.cpp`, because defining the exact bytes now turns the agent's job in S2-05 into transcription rather than negotiation. The session handshake (`HELLO`, `CAPS`, `CONFIG`) still lands in S2-05, where both sides exist.
 
 Delivered in `core/protocol/`:
 
@@ -179,7 +179,7 @@ The review document already answers the first seven. The checklist tracks only w
 - [x] Trace chunks, index and footer are specified.
 - [x] Partial files are recoverable and marked partial.
 - [x] Compression decision is recorded.
-- [x] Conformance test vectors exist for every implemented frame type — `tests/protocol_frame_test.cpp`.
+- [x] Conformance test vectors exist for every implemented frame type — `tests/protocol_frame_test.cpp` and `tests/protocol_payload_test.cpp`.
 - [x] Unknown major versions fail clearly — `bad_version` in S2-01's tests.
 - [ ] The simulator exercises drops, gaps and malformed input — delivered by S2-03.
 
