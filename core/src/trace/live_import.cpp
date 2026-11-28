@@ -44,24 +44,29 @@ LiveImporter::Poll LiveImporter::poll() {
     return result;
   }
 
-  std::vector<std::string> names;
-  for (const auto& entry : std::filesystem::directory_iterator(directory_, ec)) {
+  /* Sessions write into their own subdirectory, so the names cannot collide
+   * across a restart; the key is the path relative to the watched root. */
+  std::vector<std::pair<std::string, std::filesystem::path>> files;
+  for (const auto& entry : std::filesystem::recursive_directory_iterator(directory_, ec)) {
     if (ec) {
       break;
     }
-    const std::string name = entry.path().filename().string();
-    if (is_frame_name(name)) {
-      names.push_back(name);
+    if (!entry.is_regular_file(ec)) {
+      continue;
+    }
+    if (is_frame_name(entry.path().filename().string())) {
+      files.emplace_back(std::filesystem::relative(entry.path(), directory_, ec).string(),
+                         entry.path());
     }
   }
-  std::sort(names.begin(), names.end());
+  std::sort(files.begin(), files.end(),
+            [](const auto& a, const auto& b) { return a.first < b.first; });
 
   std::vector<Record> records;
-  for (const auto& name : names) {
+  for (const auto& [name, path] : files) {
     if (consumed_.count(name) != 0) {
       continue;
     }
-    const std::filesystem::path path = std::filesystem::path(directory_) / name;
     std::uintmax_t size = std::filesystem::file_size(path, ec);
     if (ec) {
       continue;
@@ -82,7 +87,7 @@ LiveImporter::Poll LiveImporter::poll() {
                                                 bytes.size());
     records.clear();
     std::string error;
-    if (!records_from_frames(data, records, error)) {
+    if (!records_from_frames(data, records, error, &state_)) {
       /* Truncation means the frame is not ready yet; anything else is real. */
       if (error.rfind("truncated", 0) == 0) {
         continue;

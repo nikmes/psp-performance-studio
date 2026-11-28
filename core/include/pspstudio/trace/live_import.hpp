@@ -41,6 +41,7 @@ class LiveImporter {
   std::string directory_;
   Writer writer_;
   bool delete_consumed_;
+  FrameConversionState state_;
   std::set<std::string> consumed_;
   std::size_t frames_ = 0;
   std::size_t records_ = 0;

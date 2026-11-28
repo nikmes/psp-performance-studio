@@ -63,6 +63,7 @@ typedef struct {
   int batch_samples;
   int stop;
   int write_delay_us;
+  unsigned int hello_nonce;
 } Config;
 
 typedef struct {
@@ -83,6 +84,7 @@ typedef struct {
 } Shared;
 
 static Shared g_shared;
+static char g_out_dir[64];
 static unsigned char g_frame[MAX_FRAME_PAYLOAD + 64];
 static unsigned int crc_table[256];
 static int g_crc_ready;
@@ -134,8 +136,8 @@ static int write_frame(Shared *shared, unsigned char type, unsigned short stream
                        int payload_len) {
   sceKernelWaitSema(shared->write_lock, 1, NULL);
   const long long t0 = sceKernelGetSystemTimeWide();
-  char path[64];
-  snprintf(path, sizeof(path), OUT_DIR "/f-%06u.bin", ++shared->frame_files);
+  char path[96];
+  snprintf(path, sizeof(path), "%s/f-%06u.bin", g_out_dir, ++shared->frame_files);
   SceUID fd = sceIoOpen(path, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0666);
   if (fd < 0) {
     sceKernelSignalSema(shared->write_lock, 1);
@@ -176,7 +178,7 @@ static int write_hello_ack(Shared *shared, unsigned long long ts_us) {
   unsigned char payload[64];
   payload[0] = 1;
   payload[1] = 1;
-  put_u32(payload + 2, 0);
+  put_u32(payload + 2, shared->config.hello_nonce);
   put_u16(payload + 6, 1);
   put_u32(payload + 8, 3);
   const char *model = "PSP";
@@ -400,6 +402,8 @@ static int read_control(Config *config, char *raw, size_t raw_size) {
         config->duration_ms = atoi(value);
       } else if (strcmp(line, "write_delay_us") == 0) {
         config->write_delay_us = atoi(value);
+      } else if (strcmp(line, "hello_nonce") == 0) {
+        config->hello_nonce = (unsigned int)strtoul(value, NULL, 0);
       } else if (strcmp(line, "command") == 0 && strcmp(value, "stop") == 0) {
         config->stop = 1;
       }
@@ -449,6 +453,10 @@ int main(void) {
   }
 
   sceIoMkdir(OUT_DIR, 0777);
+  /* One directory per session: the frame counter restarts at 1 on every run,
+   * so shared names would collide with the host's record of consumed files. */
+  snprintf(g_out_dir, sizeof(g_out_dir), OUT_DIR "/s%08x", shared->config.hello_nonce);
+  sceIoMkdir(g_out_dir, 0777);
 
   const long long start = sceKernelGetSystemTimeWide();
   if (write_hello_ack(shared, (unsigned long long)start) != 0 ||

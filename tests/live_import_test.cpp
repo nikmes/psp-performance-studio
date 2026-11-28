@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "pspstudio/protocol/handshake.hpp"
 #include "pspstudio/protocol/frame.hpp"
 #include "pspstudio/protocol/payload.hpp"
 #include "pspstudio/trace/live_import.hpp"
@@ -58,7 +59,101 @@ std::vector<std::byte> telemetry_payload(std::uint32_t first_seq, std::size_t co
   return pspstudio::protocol::encode_telemetry(batch);
 }
 
+void write_into(const fs::path& dir, const std::string& session, int index, FrameType type,
+                std::uint16_t stream_id, const std::vector<std::byte>& payload) {
+  fs::create_directories(dir / session);
+  write_frame_file(dir / session, index, type, stream_id, payload);
+  (void)0;
+}
+
+std::vector<pspstudio::trace::Record> read_all(const std::string& path) {
+  std::string error;
+  auto reader = Reader::open(path, error);
+  REQUIRE(reader != nullptr);
+  std::vector<pspstudio::trace::Record> records;
+  for (std::size_t i = 0; i < reader->chunks().size(); ++i) {
+    std::vector<pspstudio::trace::Record> chunk;
+    REQUIRE(reader->read_chunk(i, chunk, error));
+    records.insert(records.end(), chunk.begin(), chunk.end());
+  }
+  return records;
+}
+
 }  // namespace
+
+TEST_CASE("a marker record carries kind, nonce and detail") {
+  const auto marker = pspstudio::trace::make_marker(
+      pspstudio::trace::MarkerKind::sequence_gap, 0x1234, 7, 99, 2);
+  CHECK(marker.type == pspstudio::trace::RecordType::marker);
+  REQUIRE(marker.payload.size() == 9);
+  CHECK(static_cast<int>(marker.payload[0]) == 2);
+  CHECK(marker.stream_id == 2);
+  CHECK(marker.device_ts_us == 99);
+}
+
+TEST_CASE("two sessions in separate directories stay two sessions") {
+  const auto dir = fresh_dir("sessions");
+  const auto trace = dir / "two.psptrace";
+
+  pspstudio::protocol::HelloAck ack;
+  ack.host_nonce = 0xAAA;
+  write_into(dir, "s00000aaa", 1, FrameType::hello_ack, 0,
+             pspstudio::protocol::encode_hello_ack(ack));
+  write_into(dir, "s00000aaa", 2, FrameType::telemetry, 1, telemetry_payload(1, 2));
+
+  ack.host_nonce = 0xBBB;
+  write_into(dir, "s00000bbb", 1, FrameType::hello_ack, 0,
+             pspstudio::protocol::encode_hello_ack(ack));
+  write_into(dir, "s00000bbb", 2, FrameType::telemetry, 1, telemetry_payload(1, 2));
+
+  LiveImporter importer(dir.string(), trace.string(), {});
+  std::string error;
+  REQUIRE(importer.open(error));
+  const auto poll = importer.poll();
+  REQUIRE(poll.ok);
+  CHECK(poll.frames == 4);
+  REQUIRE(importer.finish(error));
+
+  const auto records = read_all(trace.string());
+  std::size_t markers = 0;
+  std::size_t samples = 0;
+  for (const auto& record : records) {
+    if (record.type == pspstudio::trace::RecordType::marker) {
+      ++markers;
+    } else if (record.type == pspstudio::trace::RecordType::sample) {
+      ++samples;
+    }
+  }
+  CHECK(markers == 2);
+  CHECK(samples == 4);
+}
+
+TEST_CASE("a jump in sample sequence produces one gap marker") {
+  const auto dir = fresh_dir("gap");
+  const auto trace = dir / "gap.psptrace";
+  fs::create_directories(dir / "s1");
+
+  write_frame_file(dir / "s1", 1, FrameType::telemetry, 1, telemetry_payload(1, 2));
+  write_frame_file(dir / "s1", 2, FrameType::telemetry, 1, telemetry_payload(5, 2));
+
+  LiveImporter importer(dir.string(), trace.string(), {});
+  std::string error;
+  REQUIRE(importer.open(error));
+  REQUIRE(importer.poll().ok);
+  REQUIRE(importer.finish(error));
+
+  const auto records = read_all(trace.string());
+  std::size_t gaps = 0;
+  for (const auto& record : records) {
+    if (record.type == pspstudio::trace::RecordType::marker &&
+        static_cast<int>(record.payload[0]) == 2) {
+      ++gaps;
+      // samples 3 and 4 were missing
+      CHECK(static_cast<int>(record.payload[5]) == 2);
+    }
+  }
+  CHECK(gaps == 1);
+}
 
 TEST_CASE("a watched directory is appended to a trace as frames appear") {
   const auto dir = fresh_dir("append");

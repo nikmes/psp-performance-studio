@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <map>
 #include <memory>
 #include <span>
 #include <string>
@@ -154,11 +155,35 @@ class Reader {
 /// Reads every chunk and reduces it to counts, a time range and a content
 /// hash. The hash covers record fields and payloads in file order, so two
 /// runs can be compared exactly rather than by eye.
+/// Marker payload kinds, defined by Sprint 4. An unknown kind is opaque and
+/// must not stop a reader.
+enum class MarkerKind : std::uint8_t {
+  session_start = 1,
+  sequence_gap = 2,
+  quarantined_file = 3,
+  capture_stop = 4,
+};
+
+/// Builds a marker record: `kind` u8, `nonce` u32, `detail` u32.
+Record make_marker(MarkerKind kind, std::uint32_t nonce, std::uint32_t detail,
+                   std::uint64_t device_ts_us = 0, std::uint16_t stream_id = 0);
+
+/// State carried across frame files so sessions and gaps are visible. Without
+/// it, two sessions look like one and a lost frame looks like nothing.
+struct FrameConversionState {
+  std::map<std::uint16_t, std::uint32_t> last_sample_seq;
+  bool have_nonce = false;
+  std::uint32_t nonce = 0;
+};
+
 /// Converts a byte stream of PSP1 frames into trace records. Identity and ACK
 /// frames carry no measured data and produce no record; an unknown data type is
 /// skipped; an invalid frame is an error with its offset.
+///
+/// When `state` is supplied, a session-start marker is emitted on `HELLO_ACK`
+/// and a sequence-gap marker whenever a sample sequence jumps.
 bool records_from_frames(std::span<const std::byte> bytes, std::vector<Record>& out,
-                         std::string& error);
+                         std::string& error, FrameConversionState* state = nullptr);
 
 bool summarize(Reader& reader, Summary& out, std::string& error);
 

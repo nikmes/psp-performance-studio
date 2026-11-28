@@ -8,7 +8,7 @@ The architecture is inspired by TMOG and separates the measurement engine from t
 
 ### Current state: Sprint 2 in progress
 
-Sprints 0 and 1 are closed. The repository contains a **headless CMake build, a doctest suite (67 cases), local CI, a measured USB baseline, a working device probe, the protocol frame codec, the trace container and a deterministic simulator**. The UI and the full agent are not implemented. The tree contains:
+Sprints 0 and 1 are closed. The repository contains a **headless CMake build, a doctest suite (76 cases), local CI, a measured USB baseline, a working device probe, the protocol frame codec, the trace container and a deterministic simulator**. The UI and the full agent are not implemented. The tree contains:
 
 | Path | Purpose |
 |---|---|
@@ -19,7 +19,7 @@ Sprints 0 and 1 are closed. The repository contains a **headless CMake build, a 
 | `tools/cli/`, `tools/trace-analyzer/` | `capture --simulator`, `replay --summary`, `verify` |
 | `tools/usbmark/`, `target/psp/usbmark/` | USB baseline harness: host orchestrator and device probe, both verified on hardware |
 | `target/psp/memprobe/` | Allocation ladder: what a PSPLink-loaded module can allocate |
-| `target/psp/telemetry/` | Telemetry spike agent: real PSP1 frames, batched, with drop reporting |
+| `target/psp/telemetry/` | Telemetry agent: real PSP1 frames, batched, drop reporting, per-session output directory |
 | `scripts/ci-local.sh` | **Interim CI**: host debug+release builds, tests, strict docs, toolchain check |
 | `.github/workflows/ci.yml` | Hosted CI, **disabled** until GitHub Actions billing is resolved; do not enable without instruction |
 | `third_party/doctest/` | Vendored doctest v2.5.3 (MIT) |

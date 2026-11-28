@@ -624,8 +624,21 @@ std::string format_summary(const std::string& path, const Summary& summary) {
   return out;
 }
 
+Record make_marker(MarkerKind kind, std::uint32_t nonce, std::uint32_t detail,
+                   std::uint64_t device_ts_us, std::uint16_t stream_id) {
+  Record record;
+  record.type = RecordType::marker;
+  record.stream_id = stream_id;
+  record.device_ts_us = device_ts_us;
+  record.payload.resize(9);
+  record.payload[0] = static_cast<std::byte>(kind);
+  put_u32(record.payload, 1, nonce);
+  put_u32(record.payload, 5, detail);
+  return record;
+}
+
 bool records_from_frames(std::span<const std::byte> bytes, std::vector<Record>& out,
-                         std::string& error) {
+                         std::string& error, FrameConversionState* state) {
   std::size_t offset = 0;
   while (offset < bytes.size()) {
     const auto decoded = protocol::decode(bytes.subspan(offset));
@@ -647,6 +660,15 @@ bool records_from_frames(std::span<const std::byte> bytes, std::vector<Record>& 
         record.device_ts_us = decoded.header.device_ts_us;
         record.payload.assign(decoded.payload.begin(), decoded.payload.end());
         out.push_back(std::move(record));
+      } else if (type == 0x02 && state != nullptr) {
+        /* HELLO_ACK: nonce is at payload offset 2. A session start is a fact
+         * worth recording before any sample arrives. */
+        if (decoded.payload.size() >= 6) {
+          state->nonce = get_u32(decoded.payload, 2);
+          state->have_nonce = true;
+          out.push_back(make_marker(MarkerKind::session_start, state->nonce, 0,
+                                    decoded.header.device_ts_us));
+        }
       } else if (type == 0x10) {
         const auto batch = protocol::decode_telemetry(decoded.payload);
         if (!batch.has_value()) {
@@ -654,6 +676,15 @@ bool records_from_frames(std::span<const std::byte> bytes, std::vector<Record>& 
           return false;
         }
         for (const auto& sample : batch->samples) {
+          if (state != nullptr) {
+            const auto previous = state->last_sample_seq.find(decoded.header.stream_id);
+            if (previous != state->last_sample_seq.end() && sample.seq > previous->second + 1) {
+              out.push_back(make_marker(MarkerKind::sequence_gap, state->nonce,
+                                        sample.seq - previous->second - 1,
+                                        sample.device_ts_us, decoded.header.stream_id));
+            }
+            state->last_sample_seq[decoded.header.stream_id] = sample.seq;
+          }
           Record record;
           record.type = RecordType::sample;
           record.stream_id = decoded.header.stream_id;
