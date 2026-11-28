@@ -11,6 +11,11 @@ namespace pspstudio::usbmark {
 /// pattern file for a read run. Returns false with `error` set on failure.
 bool prepare_host_dir(const Options& options, std::string& error);
 
+/// True when the console answers a trivial command. PSPLink can swallow a
+/// command while its shell is settling, and a swallowed launch looks exactly
+/// like a hang.
+bool wait_ready(const Options& options, int tries);
+
 /// Executes one point through pspsh and reads the probe's result.
 RunResult run_once(const Options& options, const std::string& host_dir, int index);
 

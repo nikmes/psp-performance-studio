@@ -12,7 +12,7 @@ Measure what the PSP USB link actually delivers through the same PSPLink/USBHost
 | Item | State |
 |---|---|
 | `usbmark` argument contract | Implemented and tested: 16 doctest cases, 63 assertions; `--device`, `--port`, `--direction`, `--block`, `--duration`, `--warmup`, `--total`, `--repeats`, `--host-root`, `--output`, `--allow-reset` |
-| Transfer engine and JSON writer | **Implemented, live run pending** — S1-01. The CLI orchestrates a point and writes JSON; `scripts/usb-point.sh` was used for the recorded measurements |
+| Transfer engine and JSON writer | **Implemented and verified live** — S1-01 |
 | Device probe | **Implemented and measured on both consoles** — S1-02. Source in `target/psp/usbmark/`, 179 KB PRX |
 | Protocol/trace v0 | Frozen where it must be: [`../specs/protocol-trace-v0-review.md`](../specs/protocol-trace-v0-review.md) |
 | Transport | Audited: [`../transport-audit.md`](../transport-audit.md). Both bridges running, both consoles answering |
@@ -159,7 +159,7 @@ Rules: `elapsed_us` and the latency fields come from the device clock. `bytes_mo
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S1-01 | Implement the host orchestrator and result writer | psp | M | — | In progress | Copies and launches the probe over the existing bridge; reads `result.json`; aggregates repeats; writes the schema above; refuses a run without `--host-root`; on failure reports which step failed and does not write a partial result |
+| S1-01 | Implement the host orchestrator and result writer | psp | M | — | Done | Copies and launches the probe over the existing bridge; reads `result.json`; aggregates repeats; writes the schema above; refuses a run without `--host-root`; on failure reports which step failed and does not write a partial result |
 | S1-02 | Build the device probe | psp | M | S1-01 | Done | `usbmark.prx` builds with `psp-gcc`; moves a verifiable pattern over `host0:`; timestamps each block on the device clock; writes `result.json`; prints one `RESULT` line; free memory at start recorded; allocation failure reported, not swallowed |
 | S1-03 | Discover the block ceiling | psp | S | S1-02 | Done | Swept 1K→1M on both consoles. Reads and writes work to 512 KiB; 1 MiB fails at allocation (`SCE_KERNEL_ERROR_MEMBLOCK_ALLOC_FAILED`) because the buffer comes from the PSPLink partition. An earlier claim that 128 KiB was fatal was retracted after re-testing on a clean console |
 | S1-04 | Measure the throughput matrix | psp | L | S1-03 | Done | Both consoles; read and write at 1K/4K/16K/64K plus any size the ceiling allows; 4 MiB total; 3 repeats interleaved A-B-A; every point has within-run p50/p95/p99 and a repeat spread |
@@ -198,6 +198,19 @@ Street first for every task: it is the v1 reference. PSP-1000 second, and its re
 The published case study reports 22.81 MiB/s read and 14.90 MiB/s write for a 4 MiB transfer ([`../analysis/psp-neural-networks.md`](../analysis/psp-neural-networks.md)). That is an **external, estimated** figure for this project until measured here. Reproducing or refuting it is a success condition of S1-04, not an assumption.
 
 `duplex` is accepted by the CLI but is not part of the published matrix this sprint; it is stretch scope.
+
+## Orchestrator validation (2026-11-28)
+
+`usbmark --probe target/psp/usbmark/usbmark.prx --block 64K --total 4M --repeats 3`, probe sha256 `90e8ada6…`:
+
+| Console | Port | Wall time | Runs usable | Median | Spread | Verdict |
+|---|---|---|---|---|---|---|
+| Street | 10000 | 0.85 s | 3/3 | 27.5 / 25.5 / 26.2 → 26.21 MiB/s | 7.8 % | not publishable |
+| PSP-1000 | 11000 | 0.89 s | 3/3 | 26.5 / 22.9 / 23.7 → 23.72 MiB/s | 14.9 % | not publishable |
+
+Both verdicts are correct: three runs with a spread above 5 % may not be published, and the tool says so instead of rounding it away.
+
+The first PSP-1000 attempt failed all three runs (`0x80020190`, no memory) because three leaked `USBMark` modules from earlier crashed attempts filled its ~330 KiB partition. A `reset` cleared them and the retry succeeded. Two fixes came out of that: the orchestrator now waits for the console to answer before launching, and retries once when a launch was swallowed.
 
 ## Evidence and artifacts
 
@@ -260,7 +273,7 @@ Every row filled before S1-07 closes:
 ## Definition of Done
 
 - [x] `usbmark` builds headlessly and its argument contract is covered by tests.
-- [ ] `usbmark` completes a real run end to end and writes the JSON schema. **Interim:** the probe runs end to end on both consoles via `scripts/usb-point.sh`, which writes `key=value` results; the C++ orchestrator and JSON writer are still open.
+- [x] `usbmark` completes a real run end to end and writes the JSON schema, on both consoles.
 - [ ] The block ceiling is known per console per direction. **Street:** read 64 KiB (128 KiB fatal), write 512 KiB (1 MiB alloc-limited). **PSP-1000:** throughput measured, ceiling sweep not yet run.
 - [x] Read and write throughput recorded for both consoles, every point with within-run percentiles and a repeat spread.
 - [x] No point is published without its spread, and every noisy point says why.

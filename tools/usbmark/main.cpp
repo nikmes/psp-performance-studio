@@ -153,7 +153,20 @@ int main(int argc, char** argv) {
   std::vector<pspstudio::usbmark::RunResult> runs;
   runs.reserve(options.repeats);
   for (int index = 1; index <= static_cast<int>(options.repeats); ++index) {
-    const auto run = pspstudio::usbmark::run_once(options, options.host_root, index);
+    if (!pspstudio::usbmark::wait_ready(options, 20)) {
+      std::cerr << "  console on port " << options.port << " is not answering\n";
+      runs.push_back(pspstudio::usbmark::RunResult{});
+      runs.back().index = index;
+      runs.back().fail_reason = "console_not_ready";
+      continue;
+    }
+    auto run = pspstudio::usbmark::run_once(options, options.host_root, index);
+    if (!run.ok && run.fail_reason == "no_result") {
+      /* A launch can be swallowed while the shell settles. One retry after the
+       * console answers again separates that from a real failure. */
+      pspstudio::usbmark::wait_ready(options, 20);
+      run = pspstudio::usbmark::run_once(options, options.host_root, index);
+    }
     runs.push_back(run);
     if (run.ok) {
       std::cerr << "  run " << index << "/" << options.repeats << ": "

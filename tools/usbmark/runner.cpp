@@ -90,6 +90,27 @@ bool prepare_host_dir(const Options& options, std::string& error) {
   return true;
 }
 
+bool wait_ready(const Options& options, int tries) {
+  const std::string command = options.pspsh + " -p " + std::to_string(options.port) +
+                              " -e \"echo ready\" 2>/dev/null";
+  for (int i = 0; i < tries; ++i) {
+    FILE* pipe = popen(command.c_str(), "r");
+    if (pipe != nullptr) {
+      char buffer[128];
+      std::string output;
+      while (std::fgets(buffer, sizeof(buffer), pipe) != nullptr) {
+        output += buffer;
+      }
+      pclose(pipe);
+      if (output.find("ready") != std::string::npos) {
+        return true;
+      }
+    }
+    std::this_thread::sleep_for(std::chrono::milliseconds(300));
+  }
+  return false;
+}
+
 RunResult run_once(const Options& options, const std::string& host_root, int index) {
   RunResult result;
   result.index = index;

@@ -93,6 +93,12 @@ Write throughput is roughly a third of read at 64 KiB on the Street. Writes also
 
 A game left running on the PSP-1000 held partition 2 down to 258 KiB and made module load fail with `0x80020190`. Reset PSPLink before measuring, and check `meminfo` before believing any allocation failure.
 
+### A failed module load can leave a module resident
+
+On the PSP-1000, three attempts that failed with `0x80020190` (`SCE_KERNEL_ERROR_NO_MEMORY`) still left three `USBMark` module UIDs in the module list, and they consumed enough of the 330 KiB partition that every later load failed the same way. One `pspsh -e reset` cleared them.
+
+Consequence for the target agent: a failed start is not necessarily a clean failure on the console. The host must be able to detect the leaked state (`modlist`) and clear it, and a retry policy that only re-issues the launch will loop until the partition is swept.
+
 ### The shell resets when a module exits, if `resetonexit=1`
 
 On the Street, `ms0:/PSP/GAME/PSPLINK/psplink.ini` had `resetonexit=1`. Every module exit therefore reset the PSPLink shell, and a command sent during that window was swallowed silently. That produced a bimodal throughput cluster (~26 vs ~30 MiB/s at 64 KiB) that looked like USB variance but was really a console recovering from a shell restart.
