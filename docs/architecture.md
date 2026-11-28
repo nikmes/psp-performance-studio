@@ -225,7 +225,7 @@ psp-performance-studio/
 │   ├── linux/
 │   └── macos/
 ├── target/              # device backends:
-│                        #   psp/{profiler,plink-extensions}
+│                        #   psp/{profiler,plink-extensions,usbmark}
 │                        #   vita/{profiler,transport} (Phase 9)
 ├── tools/               # cli/, usbmark/, trace-analyzer/, simulator/
 ├── third_party/

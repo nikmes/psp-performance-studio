@@ -94,7 +94,7 @@ psp-performance-studio/
 │   ├── linux/
 │   └── macos/
 ├── target/
-│   ├── psp/              # profiler/, plink-extensions/
+│   ├── psp/              # profiler/, plink-extensions/, usbmark/
 │   └── vita/             # Phase 9: profiler/, transport/
 ├── tools/                # cli/, usbmark/, trace-analyzer/, simulator/
 ├── scripts/              # env-psp.sh, env-vita.sh, check-toolchains.sh, serve-docs.sh

@@ -1,27 +1,58 @@
 # Phase 0 — Research and foundations
 
-> **Status:** Planned · **Sprints:** 0–2 · **Phase definition:** [Phases](../phases.md)
+> **Status:** Ready to start · **Sprints:** 0–2 · **Phase definition:** [Phases](../phases.md)
 
 Prove what the hardware and link can deliver, and consolidate the reference workspace, before promising features.
 
-Parallel from this phase: pin the checkouts, audit PSPLink/USBHostFS, and stub the native GU and raylib-psp graphics-lab adapters.
+## Readiness
+
+| Area | State |
+|---|---|
+| Git and remote | Ready — private GitHub repository, `main` clean |
+| Toolchains | Ready — PSP and Vita verified under `/home/psp/toolchains` |
+| Hardware | Ready — Street 64 MB ARK-5 (port 10000), PSP-1000 32 MB ARK-4 (port 11000), Vita Phase 9 |
+| Contracts | Ready — protocol/trace drafts and ADR-0007 through ADR-0016 |
+| Test/build defaults | Adopted — doctest, C++20, host/psp/vita presets, GitHub Actions |
+| Open blockers | Exact model revisions and CFW version strings; PSPLink Next fork path (not required for Phase 0 baseline) |
+
+The three sprint files contain the task-level acceptance criteria, implementation order and evidence list.
 
 ## Sprint sequence
 
 | Sprint | Goal | Status |
 |---|---|---|
-| [0 — Kickoff](sprint-00-kickoff.md) | Repository bootstrap, checkouts, hardware and contract review | Planned |
-| [1 — USB baseline](sprint-01-usb-baseline.md) | Measure throughput and latency before designing around them | Planned |
-| [2 — Protocol and trace v0](sprint-02-protocol-trace-v0.md) | Freeze the minimum contracts and prove the headless pipeline | Planned |
+| [0 — Kickoff](sprint-00-kickoff.md) | Repository bootstrap, checkouts, hardware and contract review | Ready |
+| [1 — USB baseline](sprint-01-usb-baseline.md) | Measure throughput and latency through PSPLink/USBHostFS on both PSPs | Ready after Sprint 0 |
+| [2 — Protocol and trace v0](sprint-02-protocol-trace-v0.md) | Freeze the minimum contracts and prove the headless pipeline | Ready after Sprint 1 |
 
 ## Phase gate
 
-Phase 0 closes when the USB baseline is measured, the checkout matrix is pinned, protocol and trace v0 are frozen, the headless CLI captures and replays a synthetic trace, and overhead budgets are measured. See [Phases](../phases.md) for the full exit criteria.
+Phase 0 closes when:
+
+- both PSPs are recorded and accessible (ports 10000/11000);
+- the USB baseline is measured on both with the environment captured;
+- protocol and trace v0 are frozen with conformance vectors;
+- the headless CLI captures, records and replays a synthetic trace;
+- the hardware telemetry spike runs at the measured rate;
+- overhead budgets are measured;
+- the checkout matrix is pinned;
+- the Phase 1 backlog is Ready.
+
+## Evidence at the gate
+
+- `docs/measurements/` USB baseline for both devices.
+- Protocol round-trip and fuzz results.
+- Trace recovery and replay determinism results.
+- Hardware telemetry spike log.
+- Checkout commit hashes and toolchain versions.
+- Updated `docs/status.md` and this phase page.
 
 ## Links
 
 - [Sprint process](README.md)
+- [Hardware matrix](../hardware.md)
 - [Checkout matrix](../checkouts.md)
 - [Measurements](../measurements/README.md)
 - [Protocol spec](../specs/protocol.md)
 - [Trace format](../specs/trace-format.md)
+- [Delivery model](../delivery-model.md)

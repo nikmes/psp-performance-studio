@@ -1,42 +1,75 @@
 # Sprint 0 — Kickoff
 
-> **Status:** Planned · **Phase:** 0 · **Dates:** TBD
+> **Status:** Ready · **Phase:** 0 · **Dates:** TBD (one week)
 > **Previous:** none · **Next:** [Sprint 1 — USB baseline](sprint-01-usb-baseline.md)
 
 ## Goal
 
 Make the repository buildable, both target toolchains usable from one account, the checkouts known, and the measurement questions testable before writing measurement code.
 
+## Readiness
+
+Pre-completed before the sprint:
+
+- Git repository initialized and pushed to GitHub.
+- `/home/psp/toolchains/pspdev` and `/home/psp/toolchains/vitasdk` verified.
+- `scripts/env-psp.sh`, `scripts/env-vita.sh`, `scripts/check-toolchains.sh`.
+- `cmake/toolchains/psp.cmake`, `cmake/toolchains/vita.cmake`.
+- `target/psp/`, `target/vita/` responsibility stubs.
+- Protocol `device_type` and target-scoped metric rule.
+- Hardware matrix for both PSPs and the Vita.
+- ADR-0007 through ADR-0016; all open questions closed.
+- `psp-developer`, `vita-port`, `vita-app-port` skills installed.
+
+Adopted defaults for this sprint:
+
+- **Test framework:** doctest (header-only, fast to wire into CTest).
+- **C++ standard:** C++20.
+- **CI provider:** GitHub Actions.
+- **Build presets:** host debug/release, PSP debug/release, Vita debug/release.
+
+Remaining work is the code skeleton, CI, transport audit, reference study, graphics-lab stubs and protocol/trace review.
+
 ## Demo
 
 - `psp-studio-cli --version` builds and runs headlessly.
 - The documentation site builds strictly.
 - A PSP is detected through PSPLink and its model, firmware and motherboard revision are recorded.
-- `psp-gcc` and `arm-vita-eabi-gcc` both report their versions from the shared toolchain root.
+- `psp-gcc` and `arm-vita-eabi-gcc` both report versions from the shared toolchain root.
 - PSP and Vita CMake toolchain files configure a trivial target in separate build directories.
 - The checkout matrix is filled with commit hashes and local/private paths.
 
 ## Committed scope
 
-| ID | Task | Owner | Size | Acceptance |
-|---|---|---|---|---|
-| S0-01 | Verify version control and repository hygiene | TBD | S | Git repository exists; `.gitignore` excludes build output, `site/`, `ai-memory.db*`, traces, logs and checkouts |
-| S0-02 | Create the minimal headless CMake skeleton | TBD | M | `core/`, `tools/cli`, `tests/` build with C++20; warnings as errors |
-| S0-03 | Choose the test framework and add the first test | TBD | S | One test runs under CTest; choice recorded in the sprint file |
-| S0-04 | Add CI for build, test and docs | TBD | M | CI runs `cmake --build`, `ctest` and `mkdocs build --strict` |
-| S0-05 | Verify the checkout matrix | TBD | M | [`../checkouts.md`](../checkouts.md) is complete; commit hashes recorded |
-| S0-06 | Confirm hardware, firmware and PSPLink connectivity | TBD | M | Both PSPs recorded (model, CFW, RAM, clocks, PSPLink port) and Vita identity recorded; low-memory profile noted in [`../hardware.md`](../hardware.md) |
-| S0-07 | Review protocol and trace v0 drafts | TBD | M | Decisions and open questions listed; no code written around unresolved framing |
-| S0-08 | Design `usbmark` and groom Sprint 1 | TBD | M | Sprint 1 backlog is Ready with acceptance criteria |
-| S0-09 | Update docs, memory map and nav | TBD | S | New files linked; `mkdocs build --strict` passes |
-| S0-10 | Study the highest-value reference implementations | TBD | M | Initial technique notes for PSPSDK, raylib-psp and PSP-GPLab recorded in [`../analysis/`](../analysis/README.md) |
-| S0-11 | Audit the transport and stub the first graphics-lab adapters | TBD | M | PSPLink/USBHostFS limits documented; native GU and raylib-psp adapter stubs exist |
-| S0-12 | Establish the shared toolchain root | TBD | M | `/home/psp/toolchains/pspdev` and `/home/psp/toolchains/vitasdk` are readable by `psp`; existing PSPDEV linked or moved |
-| S0-13 | Add environment and verification scripts | TBD | S | `scripts/env-psp.sh`, `scripts/env-vita.sh` and `scripts/check-toolchains.sh` work and refuse mixed SDK environments |
-| S0-14 | Add per-target CMake toolchain files | TBD | S | `cmake/toolchains/psp.cmake` and `vita.cmake` configure a trivial target in separate build dirs |
-| S0-15 | Add dual-target target skeleton | TBD | S | `target/psp/` and `target/vita/` exist with responsibilities documented; no Vita implementation yet |
-| S0-16 | Add device type to the protocol draft | TBD | S | PSP/Vita identity and target-scoped metric rules are documented in the protocol spec |
-| S0-17 | Plan the Vita feasibility spike | TBD | S | Spike questions for transport, privilege and telemetry are in the Sprint 1/Phase 9 backlog |
+| ID | Task | Owner | Size | State | Acceptance |
+|---|---|---|---|---|---|
+| S0-01 | Verify version control and repository hygiene | psp | S | Done | Git repository exists; `.gitignore` excludes build output, `site/`, `ai-memory.db*`, traces, logs and checkouts |
+| S0-02 | Create the minimal headless CMake skeleton | psp | M | Ready | `core/`, `tools/cli`, `tests/` build with C++20; warnings as errors |
+| S0-03 | Wire doctest and add the first test | psp | S | Ready | One test runs under CTest |
+| S0-04 | Add GitHub Actions for build, test and docs | psp | M | Ready | CI runs host build, `ctest` and `mkdocs build --strict` |
+| S0-05 | Complete the checkout matrix | psp | M | Partial | [`../checkouts.md`](../checkouts.md) has commit hashes and local/private paths |
+| S0-06 | Record both PSPs and the Vita | psp | M | Partial | Both PSPs, ports, CFW, RAM and clocks in [`../hardware.md`](../hardware.md); Vita identity recorded |
+| S0-07 | Review protocol and trace v0 drafts | psp | M | Ready | Decisions listed; no code written around unresolved framing |
+| S0-08 | Specify `usbmark` and groom Sprint 1 | psp | M | Ready | Sprint 1 has a CLI contract, device probe contract and measurement template |
+| S0-09 | Update docs, memory map and nav | psp | S | Ready | New files linked; `mkdocs build --strict` passes |
+| S0-10 | Study the highest-value reference implementations | psp | M | Partial | Initial technique notes for PSPSDK, raylib-psp and PSP-GPLab in [`../analysis/`](../analysis/README.md) |
+| S0-11 | Audit the transport and stub graphics-lab adapters | psp | M | Partial | PSPLink/USBHostFS limits documented; native GU and raylib-psp adapter stubs exist |
+| S0-12 | Establish the shared toolchain root | psp | M | Done | Both SDKs under `/home/psp/toolchains`; readable by `psp` |
+| S0-13 | Add environment and verification scripts | psp | S | Done | Scripts work and refuse mixed SDK environments |
+| S0-14 | Verify per-target CMake toolchain files | psp | S | Partial | Files exist; trivial configure proven for PSP and Vita |
+| S0-15 | Add dual-target target skeleton | psp | S | Done | `target/psp/` and `target/vita/` responsibilities documented |
+| S0-16 | Add device type to the protocol draft | psp | S | Done | PSP/Vita identity and target-scoped metric rules documented |
+| S0-17 | Plan the Vita feasibility spike | psp | S | Ready | Spike questions for transport, privilege and telemetry in the Phase 9 backlog |
+
+## Implementation order
+
+1. **S0-03/S0-02:** wire doctest, then create the CMake skeleton and `psp-studio-cli --version`.
+2. **S0-02/S0-14:** host build, then PSP/Vita configure checks with the existing toolchain files.
+3. **S0-04:** GitHub Actions for host build, tests and docs.
+4. **S0-05/S0-06:** complete the checkout and hardware records.
+5. **S0-07/S0-08:** protocol/trace review and `usbmark` contract.
+6. **S0-10/S0-11:** reference notes, transport audit and graphics-lab stubs.
+7. **S0-09:** update status, evidence and links; close the sprint.
 
 ## Repository structure to create
 
@@ -47,7 +80,7 @@ psp-performance-studio/
 ├── .github/workflows/       # build.yml, docs.yml, matrix per target
 ├── .gitignore
 ├── CMakeLists.txt           # headless root
-├── CMakePresets.json        # psp/vita debug/release presets
+├── CMakePresets.json        # host/psp/vita debug/release presets
 ├── cmake/
 │   └── toolchains/          # psp.cmake, vita.cmake
 ├── core/
@@ -95,6 +128,7 @@ ln -sfn "$HOME/pspdev" "$HOME/toolchains/pspdev"
 source scripts/env-psp.sh
 psp-gcc --version
 # In a different shell:
+unset PSPDEV
 source scripts/env-vita.sh
 arm-vita-eabi-gcc --version
 scripts/check-toolchains.sh
@@ -129,26 +163,22 @@ Do not commit third-party checkouts or SDK binaries.
 
 | Item | Impact | Mitigation | Status |
 |---|---|---|---|
-| PSPLink Next path or fork unknown | Blocks Sprint 1 | Confirm during S0-05/S0-06 | Open |
-| Hardware unavailable or CFW unsupported | Blocks baseline | Confirm early; do not defer to Sprint 1 | Open |
-| Test framework choice stalls | Blocks skeleton | Choose a small framework and record the decision | Open |
-| Git hosting not chosen | Blocks CI | Repository is initialized and pushed; confirm CI provider | Open |
-| VitaSDK is under `/home/psvita` and unreadable by `psp` | Blocks Vita toolchain verification | Move or reinstall into `/home/psp/toolchains/vitasdk`; set ownership | Open |
-| Dual-target scope creep | Delays PSP v1 | Keep Vita to toolchain, stub and protocol identity in Sprint 0 | Open |
+| Exact PSP model revisions and CFW version strings | Support-matrix precision | Record labels/system settings in S0-06 | Open |
+| PSPLink Next fork path unknown | Blocks transport work, not Sprint 0 | Use installed PSPLink v3.2.1 for Phase 0; confirm fork separately | Open |
+| PSPProfiler and PSP-GPLab locations | Blocks later integration | Stub adapters in-repo; confirm paths before Phase 1/5 | Open |
+| Test framework choice | Blocks first test | Adopted: doctest | Closed |
+| CI provider | Blocks CI | Adopted: GitHub Actions | Closed |
 | Scope creep into telemetry | Delays Phase 0 | Keep Sprint 0 strictly to bootstrap and evidence | Open |
 
 ## Decisions needed
 
-| Decision | Options | Needed by | ADR |
+| Decision | Adopted | Needed by | ADR |
 |---|---|---|---|
-| Test framework | Catch2, doctest, GoogleTest | S0-03 | Record in sprint; ADR only if it constrains more than tests |
-| C++ standard | C++20 or C++23 | S0-02 | Prefer C++20 until toolchain support is proven |
-| Build presets | Debug, Release, sanitizers | S0-02 | Record in `CMakePresets.json` |
-| Target agent privilege | User-mode, kernel, hybrid | Sprint 1 | ADR required |
-| Dual-target strategy | PSP-only, PSP-first with Vita backend, simultaneous | S0-12 | Accepted in [ADR-0006](../decisions/0006-dual-target-and-toolchains.md) |
-| Toolchain layout | Shared `/home/psp/toolchains`, separate users, SDKs in repo | S0-12 | Accepted in [ADR-0006](../decisions/0006-dual-target-and-toolchains.md) |
-| Vita feasibility timing | Sprint 1 parallel, after Phase 1, after v1 | S0-17 | Plan the spike; full support is Phase 9 |
-| Git remote and CI provider | Local only, GitHub, other | S0-04 | Record in sprint |
+| Test framework | doctest | S0-03 | Record in sprint |
+| C++ standard | C++20 | S0-02 | Record in sprint |
+| CI provider | GitHub Actions | S0-04 | Record in sprint |
+| Build presets | host/psp/vita debug+release | S0-02 | Record in `CMakePresets.json` |
+| Target-agent privilege | User-mode first; optional kernel PRX | S1-06 | [ADR-0008](../decisions/0008-target-agent-privilege.md) |
 
 ## Evidence and artifacts
 
@@ -176,7 +206,7 @@ Do not commit third-party checkouts or SDK binaries.
 - [ ] [`../checkouts.md`](../checkouts.md) is complete.
 - [ ] Both PSPs connect through PSPLink (ports 10000/11000) and are recorded in `hardware.md`; Vita identity is recorded for Phase 9.
 - [ ] Protocol/trace v0 review is complete.
-- [ ] Sprint 1 backlog is Ready.
+- [ ] Sprint 1 backlog is Ready with the `usbmark` contract.
 - [ ] Initial reference study notes are recorded in `analysis/`.
 - [ ] PSPLink transport audit and graphics-lab adapter stubs are recorded.
 - [ ] Documentation nav, memory map and links are updated.
@@ -199,8 +229,10 @@ Do not commit third-party checkouts or SDK binaries.
 
 - [Sprint process](README.md)
 - [Checkout matrix](../checkouts.md)
+- [Hardware matrix](../hardware.md)
 - [Reference analysis](../analysis/README.md)
 - [Dual-target decision](../decisions/0006-dual-target-and-toolchains.md)
+- [Target-agent privilege](../decisions/0008-target-agent-privilege.md)
 - [Repository structure](../repository-structure.md)
 - [Phase 0](../phases.md)
 - [Protocol spec](../specs/protocol.md)

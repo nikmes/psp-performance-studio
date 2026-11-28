@@ -1,6 +1,6 @@
 # Project Status
 
-> **Status:** Living · **Last updated:** 2026-11-25
+> **Status:** Living · **Last updated:** 2026-11-28
 
 This is the one-screen answer to “where are we?”. Update it at every sprint review and phase gate.
 
@@ -13,8 +13,8 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 | Toolchains | PSP and Vita verified (`psp-gcc 15.2.0`, `arm-vita-eabi-gcc 15.2.0`) |
 | Hardware | PSP Street 64 MB / ARK-5 on port 10000; PSP-1000 32 MB / ARK-4 on port 11000; Vita on UDCD for Phase 9 |
 | CFW plan | No changes: Street stays ARK-5, PSP-1000 stays ARK-4 for compatibility; no reflash planned |
-| Current phase | **Phase 0 — Research and foundations** (planned, not started) |
-| Active sprint | **None**; next is [Sprint 0 — Kickoff](sprints/sprint-00-kickoff.md) |
+| Current phase | **Phase 0 — Research and foundations** (ready to start) |
+| Active sprint | **None**; [Sprint 0 — Kickoff](sprints/sprint-00-kickoff.md) is Ready |
 | Next gate | Phase 0 gate after Sprint 2 |
 | Documentation site | Running at `0.0.0.0:9001`; `mkdocs build --strict` passes |
 | Latest measured baseline | None yet; first is the Sprint 1 USB baseline |
@@ -24,7 +24,7 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 
 | Phase | Name | Status |
 |---|---|---|
-| 0 | Research and foundations | Planned |
+| 0 | Research and foundations | **Ready** |
 | 1 | Transport and telemetry | Planned |
 | 2 | SDK instrumentation and CPU | Planned |
 | 3 | GE and frame timeline | Planned |
@@ -51,8 +51,8 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 
 | Decision | Needed by | Status |
 |---|---|---|
-| Test framework | Sprint 0 | Open |
-| C++ standard and build presets | Sprint 0 | Open |
+| Test framework | Sprint 0 | **Adopted** — doctest |
+| C++ standard and build presets | Sprint 0 | **Adopted** — C++20; host/psp/vita presets |
 | Target-agent privilege | Sprint 1 | **Closed** — [ADR-0008](decisions/0008-target-agent-privilege.md) |
 | Trace compression default | Sprint 2 | **Closed** — [ADR-0011](decisions/0011-trace-format.md) |
 | Profiler-block usefulness | Phase 2 | **Closed** — probe policy in [ADR-0010](decisions/0010-cpu-profiling-method.md); use only if validated |
