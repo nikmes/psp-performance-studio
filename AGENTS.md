@@ -296,22 +296,23 @@ USB communication depends on PSPLink Next / USBHostFS Next being available on th
 12. Keep `docs/repository-structure.md` in sync with any directory or layout change, and update `docs/architecture.md` and this file in the same change.
 13. Keep device-specific code in `target/psp/` or `target/vita/`; the core stays device-agnostic. Source at most one SDK environment per shell, and keep SDKs under `/home/psp/toolchains`.
 14. **Ask the user before touching any console.** Do not start, stop or restart `usbhostfs_pc`, do not run `pspsh` in any form, do not launch a module and do not write to `ms0:` until the user has approved that specific use of PSPLink. Writing code and documentation needs no approval; reaching the hardware does. State which console, which port and what the command will do before asking.
-15. **On the device, this project is lane B — and every session locks it first.** See "Device lane" below.
+15. **Both device lanes are available, but only inside a held lock.** Lane B is the default; lane A is shared with raylib-psp. Check, lock, work, unlock. See "Device lanes" below.
 
-## Device lane (required)
+## Device lanes (required)
 
-This project works on **lane B** only. Lane A belongs to the raylib-psp project (`/home/psp/raylib-psp`), which uses it
-for GPU/render measurements; sharing a console silently corrupts both sides' timings.
+Two lanes exist. **Either may be used, but only while you hold that lane's lock**, and a lock held by another owner
+means stop — do not kill the holder and do not switch ports to dodge it. Sharing a console silently corrupts both
+sides' timings; that is what the lock is for.
 
-| | lane B — this project |
-|---|---|
-| console | PSP Street (E1000, 64 MB) |
-| port | **10000** |
-| host root (`host0:`) | `/home/psp/psp-lanes/street` |
-| toolchain | `PSPDEV=/home/psp/toolchains/pspdev-street` |
-| owner name | set `PSP_LANE_OWNER` per session, e.g. `studio-1` |
+| | lane B — default | lane A — shared with raylib-psp |
+|---|---|---|
+| console | PSP Street (E1000, 64 MB) | PSP-1000 (32 MB) |
+| port | **10000** | 11000 |
+| host root (`host0:`) | `/home/psp/psp-lanes/street` | `/home/psp/psp-lanes/p1000` |
+| toolchain | `PSPDEV=/home/psp/toolchains/pspdev-street` | `PSPDEV=/home/psp/pspdev` |
+| owner name | set `PSP_LANE_OWNER` per session, e.g. `studio-1` | same |
 
-Lane A for reference, never to be used from here: port 11000, `/home/psp/psp-lanes/p1000`, `PSPDEV=/home/psp/pspdev`.
+Use lane B unless a task needs the 32 MB profile or a second constellation of numbers; then use lane A, with the lock.
 
 The tool is shared, not vendored: `/home/psp/raylib-psp/tools/psp-lane.sh`.
 

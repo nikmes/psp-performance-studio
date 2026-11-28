@@ -34,8 +34,9 @@ progress, four of seven Sprint 3 tasks done.
    GitHub billing. `scripts/ci-local.sh` is the gate; run it before every push.
 5. **Do not reflash, reconfigure or overclock either console.** The consoles
    carry the user's work.
-6. **This project works on lane B only.** Lane A belongs to raylib-psp. See §4
-   and check → lock → work → unlock on every session.
+6. **Either lane may be used, but only inside a held lock.** Lane B is the
+   default; lane A is shared with raylib-psp. See §4: check → lock → work →
+   unlock, and a lock held by someone else means stop.
 
 ## 3. Where the work stands
 
@@ -60,7 +61,7 @@ Tests: 63 cases, 1 006 assertions. Remote: private, `nikmes/psp-performance-stud
 | VitaSDK | `/home/psp/toolchains/vitasdk`, `arm-vita-eabi-gcc 15.2.0` |
 | Shell setup | `source scripts/env-psp.sh` **or** `scripts/env-vita.sh` — never both |
 | Lane B (ours) | PSP Street `054c:01ca`, port **10000**, root `/home/psp/psp-lanes/street`, toolchain `/home/psp/toolchains/pspdev-street`, ARK-5, 333/166 MHz |
-| Lane A (raylib-psp) | PSP-1000 `054c:01c9`, port 11000, root `/home/psp/psp-lanes/p1000`, `/home/psp/pspdev`. **Never used from here** |
+| Lane A (shared) | PSP-1000 `054c:01c9`, port 11000, root `/home/psp/psp-lanes/p1000`, `/home/psp/pspdev`. Usable only while its lock is free and held by you |
 | Lane tool | `/home/psp/raylib-psp/tools/psp-lane.sh` — `status`, `lock --purpose`, `unlock`, `up`, `down`, `run`, `env` |
 | Bridges | one `usbhostfs_pc` per product ID, started by the lane tool, which passes the root as an argument. Never start one from a working directory |
 | Evidence | `/home/psp/evidence/{usbmark,telemetry-spike,live-channel}/2026-11-28/` |
@@ -203,8 +204,7 @@ Keep `capture --frames` as the offline path; the new mode is `--live`.
 - Stop latency under a slow medium is the backlog drain (10.4 s measured), not
   the control poll.
 - The PSP-1000 needs a reset after failed module loads before it will load
-  anything again — and it is lane A, so those historical measurements are not
-  ours to repeat.
+  anything again. It is lane A, so only touch it under the lock.
 
 ## 12. Links
 

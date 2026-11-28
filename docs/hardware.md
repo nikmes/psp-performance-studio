@@ -6,9 +6,10 @@ This page records the physical devices, how the host reaches them, and the role 
 
 ## 1. Device lanes (read first)
 
-Two consoles hang off this host, and they are assigned to **one lane each**. A lane
-is the tuple that must not be shared: the console's port, the `host0:` root its
-bridge serves, and the toolchain whose `psp/lib` a session installs into.
+Two consoles hang off this host, one per lane. A lane is the tuple that must not be
+shared: the console's port, the `host0:` root its bridge serves, and the toolchain
+whose `psp/lib` a session installs into. **Either lane may be used, but only inside a
+held lock.** Lane B is the default; lane A is shared with raylib-psp.
 
 | | lane B — **this project** | lane A — raylib-psp |
 |---|---|---|
@@ -16,10 +17,11 @@ bridge serves, and the toolchain whose `psp/lib` a session installs into.
 | Port | **10000** | 11000 |
 | `host0:` root | `/home/psp/psp-lanes/street` | `/home/psp/psp-lanes/p1000` |
 | Toolchain | `PSPDEV=/home/psp/toolchains/pspdev-street` | `PSPDEV=/home/psp/pspdev` |
-| Used from here? | **Yes, only this** | **Never** |
+| Used from here? | **Default** | **Under lock only** |
 
-Lane A belongs to `/home/psp/raylib-psp`; sharing a console silently corrupts both
-sides' timings, and sharing a toolchain silently links the other session's library.
+Lane A is shared with `/home/psp/raylib-psp`. Two clients on one console corrupt both
+sides' timings, and two sessions on one toolchain silently link each other's library —
+which is what the lock and the separate `pspdev-street` prevent.
 
 ```bash
 export PSP_LANE_OWNER=studio-1
@@ -83,7 +85,7 @@ PSP_LANE_OWNER=studio-1 /home/psp/raylib-psp/tools/psp-lane.sh --lane b down
 Rules:
 
 - **Never start `usbhostfs_pc` from a working directory.** Its cwd silently becomes `host0:`; use the lane tool.
-- Keep the two base-port ranges disjoint, and never work on lane A.
+- Keep the two base-port ranges disjoint, and never work a lane without its lock.
 - Never kill `usbhostfs_pc` mid-transfer; close `pspsh` first.
 - A stale lock is not a lock: if the recorded holder pid is dead the lane is free.
 - Do not use live `confset pid`; it has truncated `psplink.ini` in testing. Edit or copy the file and relaunch PSPLink.
@@ -93,7 +95,7 @@ Rules:
 
 ### Lane B — PSP Street / ARK-5 / 64 MB / port 10000
 
-The only console this project works on. Use for:
+The default console. Use for:
 
 - the v1 reference baseline;
 - protocol and trace v0;
@@ -104,9 +106,10 @@ The only console this project works on. Use for:
 
 ### Lane A — PSP-1000 / ARK-4 / 32 MB / port 11000
 
-Owned by the raylib-psp project. **Do not use it from here.** Its earlier use by
-this project (before the lane policy) produced the historical PSP-1000 files in
-`docs/measurements/`; those remain as records, not as a role.
+Shared with the raylib-psp project; usable when its lock is free. Use for the 32 MB
+memory profile, low-memory agent behaviour and a second constellation of numbers. Its
+earlier use by this project (before the lane policy) produced the historical PSP-1000
+files in `docs/measurements/`.
 
 ### Vita — Phase 9 only
 
@@ -122,7 +125,7 @@ Use for the Phase 9 transport/privilege spike:
 | Stage | Lane B (Street) | Lane A | Vita |
 |---|---|---|---|
 | Sprint 0 | Record identity, clocks, memory, ports; run hello world | Historical | Record model/firmware/VitaCompanion; no v1 work |
-| Sprint 1 | USB baseline matrix | Historical, before the lane policy | Not used |
+| Sprint 1 | USB baseline matrix | Historical; repeat under lock if a 32 MB comparison is needed | Not used |
 | Phase 1 | Recorder and telemetry | Not used | Not used |
 | Phase 2 | CPU profiler, sampling | Not used | Not used |
 | Phase 3 | GE/timeline | Not used | Not used |

@@ -18,15 +18,15 @@ pspsh ──┐                         ┌── PSP Street 054c:01ca  port 100
         └── (Vita UDCD is a separate path, Phase 9)
 ```
 
-Lane B is the only console this project may drive. Lane A belongs to
-`/home/psp/raylib-psp`; working there corrupts both projects' timings. The lane
-tool is `/home/psp/raylib-psp/tools/psp-lane.sh`, and every session is
-check → lock → work → unlock, with the user's approval first.
+Either lane may be driven, but only inside its lock: lane B is the default and lane A
+is shared with `/home/psp/raylib-psp`. Two clients on one console corrupt both
+projects' timings. The lane tool is `/home/psp/raylib-psp/tools/psp-lane.sh`, and
+every session is check → lock → work → unlock, with the user's approval first.
 
 | Lane | Port | `host0:` root | Toolchain | Used here |
 |---|---|---|---|---|
-| B | 10000 | `/home/psp/psp-lanes/street` | `/home/psp/toolchains/pspdev-street` | **yes** |
-| A | 11000 | `/home/psp/psp-lanes/p1000` | `/home/psp/pspdev` | never |
+| B | 10000 | `/home/psp/psp-lanes/street` | `/home/psp/toolchains/pspdev-street` | **default** |
+| A | 11000 | `/home/psp/psp-lanes/p1000` | `/home/psp/pspdev` | under lock |
 
 Bridge PIDs change whenever a bridge restarts. Identify a bridge by its USB PID
 and base port, never by process ID.

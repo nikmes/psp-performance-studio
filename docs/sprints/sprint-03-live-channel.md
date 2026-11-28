@@ -64,7 +64,7 @@ A future USB device API replaces this; the protocol's frame types do not change 
 | S3-03 | Live telemetry through the chosen channel | psp | L | S3-01, S3-02 | Done | Ran on the Street: host configured via the control file, received 28 frames / 620 records over 10.1 s, stopped the agent in 105 ms (100 ms poll plus flush). No reset, no manual console step. Evidence: [`../measurements/2026-11-28-live-session.md`](../measurements/2026-11-28-live-session.md) |
 | S3-04 | Bound the device's pending work | psp | M | S3-03 | Done | Verified on the Street: normal run 604 ticks / 615 samples / 0 drops; with an injected 1.2 s write delay, **605 ticks** (sampling continues) with 113 samples dropped and 2 `DROP_REPORT` records. 503 present + 113 reported reconciles with the 614 expected. Evidence: [`../measurements/2026-11-28-live-session.md`](../measurements/2026-11-28-live-session.md) |
 | S3-05 | Recorder writes while capturing | psp | M | S3-03 | Ready | `capture` writes a PSPTRACE as records arrive rather than from a finished file; a capture killed mid-run reopens as partial with a readable prefix |
-| S3-06 | Record the live baseline | psp | S | S3-04, S3-05 | Ready (lane B only) | [`../measurements/YYYY-MM-DD-live-channel.md`](../measurements/README.md) with latency, sustained rate, drop behaviour, and device time in file operations, measured on lane B (PSP Street, port 10000, root `/home/psp/psp-lanes/street`) |
+| S3-06 | Record the live baseline | psp | S | S3-04, S3-05 | Ready (lane B only) | [`../measurements/YYYY-MM-DD-live-channel.md`](../measurements/README.md) with latency, sustained rate, drop behaviour, and device time in file operations, measured on lane B (default) and, if its lock is free, lane A for the 32 MB profile |
 | S3-07 | Groom Sprint 4 | psp | S | S3-06 | Ready | Sprint 4 backlog Ready per the Definition of Ready |
 
 ## Implementation order
@@ -98,7 +98,7 @@ For each candidate, on the Street, one point each:
 | Handshake scope grows into full capability negotiation | Sprint slips | Implement only what capture needs: version, identity, stream config | Open |
 | Agent cannot observe the reader stalling | S3-04 acceptance is unachievable as written | Reframed: the trigger is ring overflow, which the agent does observe | Handled |
 | Console sessions interrupt the user's work | Blocked approvals | One announced session per sprint | Accepted |
-| Lane A is off-limits, so there is no second console to cross-check | Only one constellation of numbers | Treat the PSP-1000 files in `docs/measurements/` as historical; do not re-measure without a lane assignment | Accepted |
+| Lane A is shared, so the second console may be locked by raylib-psp | No cross-console comparison on demand | Check the lock first; work lane B and record that only one lane was measured | Accepted |
 
 ## Decisions
 
