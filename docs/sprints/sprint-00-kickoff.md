@@ -25,7 +25,7 @@ Make the repository buildable, both target toolchains usable from one account, t
 | S0-03 | Choose the test framework and add the first test | TBD | S | One test runs under CTest; choice recorded in the sprint file |
 | S0-04 | Add CI for build, test and docs | TBD | M | CI runs `cmake --build`, `ctest` and `mkdocs build --strict` |
 | S0-05 | Verify the checkout matrix | TBD | M | [`../checkouts.md`](../checkouts.md) is complete; commit hashes recorded |
-| S0-06 | Confirm hardware, firmware and PSPLink connectivity | TBD | M | At least one PSP model, CFW/HEN and motherboard revision recorded; PSPLink connects |
+| S0-06 | Confirm hardware, firmware and PSPLink connectivity | TBD | M | Both PSPs recorded (model, CFW, RAM, clocks, PSPLink port) and Vita identity recorded; low-memory profile noted in [`../hardware.md`](../hardware.md) |
 | S0-07 | Review protocol and trace v0 drafts | TBD | M | Decisions and open questions listed; no code written around unresolved framing |
 | S0-08 | Design `usbmark` and groom Sprint 1 | TBD | M | Sprint 1 backlog is Ready with acceptance criteria |
 | S0-09 | Update docs, memory map and nav | TBD | S | New files linked; `mkdocs build --strict` passes |
@@ -156,7 +156,7 @@ Do not commit third-party checkouts or SDK binaries.
 - Checkout commit hashes:
 - Toolchain versions and paths: `psp-gcc`, `arm-vita-eabi-gcc`, CMake, Ninja.
 - `scripts/check-toolchains.sh` output:
-- Device identity: model, motherboard revision, firmware/CFW, clock configuration.
+- Device identity: both PSPs and Vita in [`../hardware.md`](../hardware.md), including model, firmware/CFW, RAM, clocks and PSPLink port.
 - Protocol/trace review notes:
 - Transport audit notes:
 - Graphics-lab adapter stubs:
@@ -174,7 +174,7 @@ Do not commit third-party checkouts or SDK binaries.
 - [ ] `target/psp/` and `target/vita/` stubs exist.
 - [ ] The protocol draft carries a device type and target-scoped metric rule.
 - [ ] [`../checkouts.md`](../checkouts.md) is complete.
-- [ ] One PSP connects through PSPLink and its identity is recorded.
+- [ ] Both PSPs connect through PSPLink (ports 10000/11000) and are recorded in `hardware.md`; Vita identity is recorded for Phase 9.
 - [ ] Protocol/trace v0 review is complete.
 - [ ] Sprint 1 backlog is Ready.
 - [ ] Initial reference study notes are recorded in `analysis/`.

@@ -41,6 +41,7 @@ nav:
       - Overview: project-overview.md
       - Vision: vision.md
       - Ecosystem: ecosystem.md
+      - Hardware: hardware.md
       - raylib-psp promise: raylib-psp.md
       - Phases: phases.md
       - Delivery model: delivery-model.md

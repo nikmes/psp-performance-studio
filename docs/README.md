@@ -13,6 +13,7 @@ The measurement engine is a platform-independent C++20 core. The Windows, Linux 
 | Understand what the project is | [`project-overview.md`](project-overview.md) |
 | Understand where it is going | [`vision.md`](vision.md) |
 | Understand the mature ecosystem aim | [`ecosystem.md`](ecosystem.md) |
+| Check the hardware matrix | [`hardware.md`](hardware.md) |
 | Read the raylib-psp promise | [`raylib-psp.md`](raylib-psp.md) |
 | See the planned sequence of work | [`phases.md`](phases.md) |
 | Understand how program, phases and sprints relate | [`delivery-model.md`](delivery-model.md) |
@@ -49,6 +50,7 @@ psp-performance-studio/
 │   ├── project-overview.md
 │   ├── vision.md
 │   ├── ecosystem.md
+│   ├── hardware.md
 │   ├── raylib-psp.md
 │   ├── delivery-model.md
 │   ├── status.md

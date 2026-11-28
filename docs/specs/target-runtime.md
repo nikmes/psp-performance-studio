@@ -54,7 +54,7 @@ Unsupported combinations must fail with a clear message, not a partial session t
 |---|---|
 | Agent code and read-only data | < 256 KiB |
 | Control and protocol buffers | < 64 KiB |
-| Telemetry ring buffer | 512 KiB default; 128 KiB minimum, 1 MiB maximum on 32 MB devices; up to 2 MiB on 64 MB devices if validated |
+| Telemetry ring buffer | 512 KiB default; 128–256 KiB low-memory profile; 1 MiB maximum on 32 MB devices; up to 2 MiB on 64 MB devices if validated |
 | Crash snapshot area | Included in the ring; no separate large allocation |
 | Stack per thread | Small and fixed |
 
@@ -64,6 +64,7 @@ Rules:
 - No `malloc` on the sampling path.
 - If the configured buffer cannot be allocated, fall back to a smaller size and report the degradation.
 - The agent must expose its actual footprint so the UI can show it.
+- Low-memory profile: the validated PSP-1000 has ~764 KiB free and a 512 KiB maximum block after PSPLink; use 128–256 KiB and report the actual pool. See [`../hardware.md`](../hardware.md).
 
 ## 5. Threads and priorities
 

@@ -74,6 +74,7 @@ Phases are sequential gates, not calendar promises. A phase may run some work in
 - Core skeleton: metric identity, provenance, time types, bounded ring buffer, error model.
 - Pinned research workspace: checkouts, commit hashes, licenses and build status in [`checkouts.md`](checkouts.md).
 - Shared toolchain root: `/home/psp/toolchains/pspdev` and `/home/psp/toolchains/vitasdk`, with one SDK per shell and per-target CMake toolchain files.
+- Hardware matrix for both PSPs and the Vita, including PSPLink ports, clocks, RAM and the low-memory profile in [`hardware.md`](hardware.md).
 - Device type in the session protocol, so the host can distinguish PSP and Vita from the first capture.
 - PSPLink Next / USBHostFS audit: capabilities, channels, transfer limits and known Windows/Linux quirks.
 - Graphics-lab skeleton with at least native GU and raylib-psp adapter stubs.
@@ -94,6 +95,7 @@ Phases are sequential gates, not calendar promises. A phase may run some work in
 - The supported PSP model/firmware matrix is known, including whether PSPLink works on each candidate.
 - The checkout matrix is complete and pinned.
 - Both toolchains are verified by `scripts/check-toolchains.sh`, and a trivial target configures with each CMake toolchain file.
+- Both PSPs are accessible over their PSPLink ports, and the low-memory PSP-1000 profile is recorded.
 - The session protocol carries a device type and target-scoped metric identity.
 
 **Primary risks:** hardware availability; firmware/CFW restrictions; USB throughput lower than expected.

@@ -44,6 +44,7 @@ When documents disagree, the higher entry wins:
 | [`status.md`](status.md) | Current phase, active sprint, blockers, decisions due and next gate | Living |
 | [`architecture.md`](architecture.md) | Layers, components, data flow, threading, time, quality, USB scheduling, source layout | Proposed |
 | [`repository-structure.md`](repository-structure.md) | Program workspace, Studio source layout, Sprint 0 minimum and sibling checkouts | Living |
+| [`hardware.md`](hardware.md) | Physical PSP/Vita matrix, PSPLink ports, roles, clocks and low-memory profile | Living |
 | [`ui.md`](ui.md) | Navigation, layout, interface states, widgets, visual identity, accessibility | Proposed |
 | [`testing-strategy.md`](testing-strategy.md) | Verification layers, simulator and replay, hardware-in-the-loop, CI | Proposed |
 | [`risks.md`](risks.md) | Risk register with impact, likelihood, mitigation and status | Living |
@@ -111,6 +112,9 @@ The phase range row covers all ten phase pages, `sprints/phase-0.md` through `sp
 **Vita target**
 `decisions/0006-dual-target-and-toolchains.md` → `phases.md` (Phase 9) → `sprints/phase-9.md` → `repository-structure.md` → `specs/protocol.md`
 
+**Hardware validation**
+`hardware.md` → `specs/target-runtime.md` → `specs/measurement-methods.md` → `measurements/README.md`
+
 ## Where new knowledge belongs
 
 | Kind of knowledge | Record it in |
@@ -124,6 +128,7 @@ The phase range row covers all ten phase pages, `sprints/phase-0.md` through `sp
 | A word a new contributor may not know | `glossary.md` |
 | An external source or hardware fact | `references.md`, then update the owning spec |
 | A verified code checkout | `checkouts.md` |
+| A device identity, hardware profile or role assignment | `hardware.md` |
 | A cross-project aim, workstream or program roadmap | `ecosystem.md` |
 | A raylib-psp commitment or acceptance criterion | `raylib-psp.md` |
 | A repository or directory layout change | `repository-structure.md`, plus `architecture.md` and `AGENTS.md` |

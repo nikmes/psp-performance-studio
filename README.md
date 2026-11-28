@@ -17,6 +17,7 @@ Start with [`docs/index.md`](docs/index.md), or go directly to:
 | [`docs/vision.md`](docs/vision.md) | Outcomes, principles, success criteria |
 | [`docs/phases.md`](docs/phases.md) | Phases 0–7 with deliverables and exit criteria |
 | [`docs/ecosystem.md`](docs/ecosystem.md) | Mature ecosystem aim, workstreams and program roadmap |
+| [`docs/hardware.md`](docs/hardware.md) | PSP/Vita hardware matrix, roles, PSPLink ports and clocks |
 | [`docs/raylib-psp.md`](docs/raylib-psp.md) | raylib-psp promise, subsystem commitments and acceptance criteria |
 | [`docs/delivery-model.md`](docs/delivery-model.md) | How program, Studio phases and sprints relate |
 | [`docs/status.md`](docs/status.md) | Current phase, active sprint, blockers and next gate |

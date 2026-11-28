@@ -225,7 +225,7 @@ A producer that drops samples must send `DROP_REPORT` with `stream_id`, `first_m
 - Scalar telemetry: 60 Hz per stream.
 - Events: up to 1 kHz, configurable.
 - UI snapshots: 30 Hz.
-- Device ring buffer: 512 KiB default, 128 KiB–1 MiB on 32 MB devices.
+- Device ring buffer: 512 KiB default; 128–256 KiB low-memory profile; 128 KiB–1 MiB on 32 MB devices.
 - Validate in Sprint 1; see [ADR-0013](../decisions/0013-telemetry-and-retention-budgets.md).
 
 ## 11. Errors and recovery

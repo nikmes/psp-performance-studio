@@ -18,7 +18,7 @@ This repository currently contains **no source code, build system or tests**. Th
 | `mkdocs.yml`, `requirements-docs.txt` | Documentation site configuration and pinned tooling |
 | `psp-performance-studio-full-architecture.md` | Original design memo, retained for rationale |
 | `psp-development-chat.md`, `psp-development-chat-image.png` | Reconstructed discussion export and its screenshot; source material for the broader ecosystem aim and graphics research, not verified data |
-| `docs/` | Maintained project documentation: memory map, overview, vision, ecosystem, raylib-psp promise, delivery model, status, phases, sprint plans, architecture, repository structure, ADRs, draft specs, risks, open questions, checkouts, measurements and research |
+| `docs/` | Maintained project documentation: memory map, overview, vision, ecosystem, hardware matrix, raylib-psp promise, delivery model, status, phases, sprint plans, architecture, repository structure, ADRs, draft specs, risks, open questions, checkouts, measurements and research |
 | `ai-memory.db`, `ai-memory.db-shm`, `ai-memory.db-wal`, `ai-memory.db.deferred-audit.journal` | Local state of the `ai-memory` MCP server; not project source |
 
 There is no `CMakeLists.txt`, `package.json`, `pyproject.toml`, `Cargo.toml`, `Makefile` or `meson.build`. Everything described below as architecture, stack or layout is a **proposal** from the design memo and the maintained docs, not implemented behavior. Do not assume files or features exist; read `docs/memory-map.md`, the relevant document, and check the tree before acting.
