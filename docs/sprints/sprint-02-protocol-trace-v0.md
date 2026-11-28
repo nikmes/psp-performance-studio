@@ -31,6 +31,7 @@ Sprint 1 replaced guesses with measurements. These are settled and must not be r
 | Compression | Host-side only in v0; the device never compresses | ADR-0011, review §4 |
 | Trace chunk target | 256 KiB uncompressed, provisional | Review §4 |
 | Block-size clamp | The agent clamps every transfer; caller sizes are untrusted | Protocol §3 |
+| Spike streams | `mem.main_free` (Measured) and `spike.counter` (Synthetic, labelled) | S2-05 contract |
 | Failed agent start | Not a clean failure: a failed load can leave a module resident and fill the partition | Transport audit §3 |
 
 ## Demo
@@ -55,6 +56,61 @@ If the target probe is ready, the same pipeline runs against a minimal telemetry
 
 The exact flag spelling may change during implementation, but the four operations above are the contract.
 
+## S2-05 spike contract
+
+The spike exists to prove the agent path with the real wire format, not to collect a metric. It is the only Sprint 2 task that touches a console, so its scope is bounded tightly.
+
+### What it runs
+
+A separate module, `target/psp/telemetry/`, not an extension of `usbmark`. It reuses the probe's habits — user-mode only, no `sceKernelExitGame`, result written to `host0:` — and nothing else.
+
+| Stream | Metric | Provenance | Why |
+|---|---|---|---|
+| 1 | `mem.main_free` | Measured, partition stated | A number the registry already defines and user mode can obtain |
+| 2 | `spike.counter` | **Synthetic** | A monotonic counter whose every value is predictable, so a gap or reordering is provable by inspection rather than inferred from timing |
+
+The counter is labelled synthetic in the stream registration and in the trace. It is not a hardware metric and must never be published as one.
+
+### Wire format
+
+Real PSP1 frames: 36-byte header, magic, version, per-stream `seq`, CRC-32C over header and payload computed **on the device**. The host decodes and writes a PSPTRACE through S2-02. A spike that writes raw samples to a side file would prove nothing about the protocol, so it is not acceptable.
+
+Batching: one frame per second carrying 60 samples at 60 Hz. Batching is mandatory — a per-sample frame would spend ~180–260 µs of link time per sample for a 64-byte payload.
+
+### Transport
+
+`host0:` over the existing bridge, explicitly a **proxy** for the eventual USB device API, which the protocol does not define. Consequence to state in the evidence: a file's size is recorded on close, so the writer closes and reopens periodically, and the reopen cost (~17 ms per open on a memory stick; hostfs is separate) is part of the measured overhead.
+
+### Ring and drops
+
+- Bounded ring, preallocated, never grown.
+- The writer drains it to `host0:`; when it is full the producer drops the oldest sample, increments a counter and queues a `DROP_REPORT` with `first_missing_seq`, `count` and reason.
+- **Induced-drop run:** the host is configured to stall draining until drops occur. Acceptance requires the capture to contain `DROP_REPORT` entries, the gap to appear once (not double-counted from `seq`), and the replay summary to show the same count.
+
+### Memory, and a budget conflict to settle
+
+`meminfo` shows a PSPLink-loaded module lives in partition 1: ~750 KiB free on the Street, ~330 KiB on the PSP-1000 with a ~298 KiB largest block. ADR-0013 asks for a 512 KiB ring by default and 128 KiB minimum.
+
+That does not fit on the PSP-1000 at all, and barely on the Street. The spike must therefore:
+
+- measure the largest ring it can actually allocate on each console, and record it;
+- run the PSP-1000 profile with a ring no larger than its largest free block, likely 64 KiB;
+- report the finding so S2-07 can revise ADR-0013 with the number rather than the intention.
+
+### Runs
+
+| Run | Duration | Purpose | Expected |
+|---|---|---|---|
+| A | 60 s, 60 Hz | Steady state on the Street | Zero unexplained drops; frame count = 60 × 60 |
+| B | Induced drop | Prove reporting | `DROP_REPORT` present, gap counted once |
+| C | Optional: same as A on the PSP-1000 | Compatibility | Ring size limited by partition; drops may be legitimate |
+
+Before asking for approval, state: console, port, duration, what will be copied to `host0:`, and what the console will visibly do. Nothing is reset or reconfigured without separate approval.
+
+### Not in scope
+
+Kernel counters, GE, Media Engine, application instrumentation, the real USB device API, long-duration recording, and any claim about a metric this spike did not measure.
+
 ## Committed scope
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
@@ -63,7 +119,7 @@ The exact flag spelling may change during implementation, but the four operation
 | S2-02 | Implement trace writer/reader v0 | psp | M | S2-01 | Ready | Chunks, both CRCs, index and the fixed 32-byte footer; `META` prefix honoured; a file truncated mid-chunk opens as partial with a gap |
 | S2-03 | Add the simulator source | psp | S | S2-01 | Ready | Seeded deterministic streams with provenance marks, explicit drops and gaps; the same seed replays identically |
 | S2-04 | Implement CLI capture and replay | psp | M | S2-02, S2-03 | Ready | All four operations work headlessly; replay reproduces the capture summary bit for bit |
-| S2-05 | Minimal target telemetry spike | psp | M | S2-04, S1 evidence | Ready | Street at the measured rate; frames stay under the 64 KiB clamp; drops reported explicitly; **runs only with the user's approval** |
+| S2-05 | Minimal target telemetry spike | psp | M | S2-01, S2-02, S2-04 | Ready | Contract below: two streams, real PSP1 frames encoded on the device, 60 s at 60 Hz without unexplained drops, an induced-drop run proving `DROP_REPORT`, and the ring size actually achievable per console recorded. **Runs only with the user's approval** |
 | S2-06 | Measure overhead | psp | M | S2-04 | Ready | Simulator and hardware modes reported against ADR-0013 budgets, with the measurement file linked |
 | S2-07 | Freeze protocol/trace v0 | psp | S | S2-05, S2-06 | Ready | Specs carry conformance vectors, the deferred list and the measured limits; the review doc is the record |
 | S2-08 | Run the Phase 0 gate review | psp | S | S2-07 | Ready | Phase 0 exit criteria demonstrated with evidence; Phase 1 backlog Ready |
@@ -118,6 +174,7 @@ The review document already answers the first seven. The checklist tracks only w
 | A failed module load leaves a module resident | Retries fill the PSP-1000 partition and fail with `0x80020190` | Check `modlist`, reset before retrying | Known |
 | Session drift ~10 % | Overhead numbers look unstable across sessions | Measure control and variant in the same session | Known |
 | No allocation above ~512 KiB | A 1 MiB staging buffer is impossible | Keep buffers small; chunk above 64 KiB as the protocol requires | Known |
+| ADR-0013's 512 KiB ring cannot fit a PSPLink-loaded agent's partition | The spike would fail for a reason that looks like a protocol bug | Measure the achievable ring, run the PSP-1000 with ≤ its largest block, let S2-07 revise the ADR | **Open, expected finding** |
 | Protocol scope grows | Phase 0 slips | Freeze only what Phase 1 needs; defer optional frames | Open |
 | Trace format over-designed | Delays the pipeline | Implement the minimum in `trace-format.md`; add by version | Open |
 | Simulator diverges from real data | False confidence | Reuse the normalized record types; replay hardware traces in Phase 1 | Open |
@@ -143,7 +200,8 @@ Every row filled before S2-08:
 | Trace recovery test | `tests/` |
 | Replay determinism summary | `tests/` plus a note in this sprint |
 | Overhead measurement | `docs/measurements/YYYY-MM-DD-recorder-overhead.md` |
-| Hardware spike log | `/home/psp/evidence/usbmark/<date>/` or a new directory |
+| Spike traces and logs | `/home/psp/evidence/telemetry-spike/<date>/`, including the induced-drop run |
+| Spike measurement | `docs/measurements/YYYY-MM-DD-telemetry-spike.md` with ring size per console and overhead |
 | Protocol and trace updates | `docs/specs/protocol.md`, `docs/specs/trace-format.md` |
 | Phase 0 gate notes | `docs/status.md` plus this sprint |
 
@@ -154,7 +212,11 @@ Every row filled before S2-08:
 - [ ] Replay reproduces a capture summary exactly, twice, on the same input.
 - [ ] CLI capture and replay work headlessly with the simulator.
 - [ ] Overhead measured for the simulator pipeline and compared with ADR-0013.
-- [ ] Hardware telemetry spike runs on the Street at the measured rate, with drops reported and the 64 KiB clamp respected.
+- [ ] Spike emits real PSP1 frames from the device for both streams, with CRC-32C and per-stream `seq` computed on the console.
+- [ ] Steady-state run: 60 s at 60 Hz on the Street, frame count as expected, zero unexplained drops.
+- [ ] Induced-drop run: `DROP_REPORT` present, gap counted once, replay summary agrees.
+- [ ] Largest achievable ring recorded per console; the ADR-0013 conflict stated with numbers.
+- [ ] `spike.counter` labelled synthetic in stream registration, trace and measurement file.
 - [ ] Protocol and trace specs frozen with the measured limits and a deferred list.
 - [ ] Phase 0 gate review completed with linked evidence.
 - [ ] Phase 1 backlog Ready.
