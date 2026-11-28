@@ -57,6 +57,7 @@ When documents disagree, the higher entry wins:
 | [`analysis/psp-neural-networks.md`](analysis/psp-neural-networks.md) | Case study: VFPU throughput, I-cache, USBHostFS, profiler registers and PPSSPP caveats | Reference |
 | [`analysis/graphics-libraries.md`](analysis/graphics-libraries.md) | Graphics library research matrix, raylib-psp subsystem mapping, B01–B30 benchmarks and EXP001–EXP020 | Proposed backlog |
 | [`analysis/raylib-psp.md`](analysis/raylib-psp.md) | Method study of the raylib-psp measurement harness: approval guard, frame-indexed scenes, STAT/SPLIT, driver substitution | Draft |
+| [`sprints/sprint-03-handover.md`](sprints/sprint-03-handover.md) | Rules, environment, traps and remaining work for the next agent | Living |
 | [`transport-audit.md`](transport-audit.md) | Host↔console topology, live probe results, PSPLink quirks, unverified transport properties | Accepted |
 | [`measurements/README.md`](measurements/README.md) | Measured evidence policy, environment header and measurement template | Living |
 | [`sprints/README.md`](sprints/README.md) | Sprint cadence, phase-to-sprint map, Definition of Ready/Done | Proposed |

@@ -1,0 +1,200 @@
+# Sprint 3 — Handover
+
+> **Status:** Living · **Last updated:** 2026-11-28
+> **For:** the next agent picking this up cold
+> **Sprint:** [3 — Live channel and handshake](sprint-03-live-channel.md) · **Phase:** 1
+
+Read this file end to end before touching anything. It contains the rules, the
+environment, the traps that cost us time, and exactly what is left.
+
+## 1. What this project is
+
+PSP Performance Studio measures a PlayStation Portable from a PC: a small agent
+on the console streams measurements over USB, the PC records them into a trace
+and replays them. Windows-first UI eventually; today everything is a CLI plus
+device probes.
+
+Phase 0 is closed with a passed gate. Phase 1 (transport and telemetry) is in
+progress, four of seven Sprint 3 tasks done.
+
+## 2. Rules that are not negotiable
+
+1. **Ask the user before any PSPLink use** — `pspsh` in any form, starting or
+   restarting `usbhostfs_pc`, launching a module, writing to `ms0:`. State the
+   console, the port, and the exact command before asking. Working agreement 14
+   in `AGENTS.md`.
+2. **Never present a number you did not measure.** Every figure goes in
+   `docs/measurements/` with its environment, method, provenance and raw
+   artifacts. If something is estimated or synthetic, it says so in the same
+   sentence.
+3. **Correct the record when you were wrong.** Two claims in this repo were
+   retracted in writing (see §8). That is the expected behaviour, not an
+   embarrassment.
+4. **Do not re-enable hosted CI.** It is disabled until the user resolves
+   GitHub billing. `scripts/ci-local.sh` is the gate; run it before every push.
+5. **Do not reflash, reconfigure or overclock either console.** The consoles
+   carry the user's work.
+
+## 3. Where the work stands
+
+| Task | State | Evidence |
+|---|---|---|
+| S3-01 Live channel chosen by measurement | **Done** | [`../measurements/2026-11-28-live-channel.md`](../measurements/2026-11-28-live-channel.md) |
+| S3-02 Session handshake and capability bits | **Done** | Protocol §14; `core/src/protocol/handshake.cpp` |
+| S3-03 Live telemetry through the channel | **Done** | [`../measurements/2026-11-28-live-session.md`](../measurements/2026-11-28-live-session.md) |
+| S3-04 Bound pending work, report gaps | **Done** | Same file, "Threaded agent" |
+| S3-05 Recorder writes while capturing | **Next** | — |
+| S3-06 Live baseline, both consoles | Ready | After S3-05 |
+| S3-07 Groom Sprint 4 | Ready | Last |
+
+Tests: 63 cases, 1 006 assertions. Remote: private, `nikmes/psp-performance-studio`.
+
+## 4. Environment
+
+| Item | Value |
+|---|---|
+| Repository | `/home/psp/psp-performance-studio` |
+| PSPDEV | `/home/psp/pspdev` (also `/home/psp/toolchains/pspdev`), `psp-gcc 15.2.0` |
+| VitaSDK | `/home/psp/toolchains/vitasdk`, `arm-vita-eabi-gcc 15.2.0` |
+| Shell setup | `source scripts/env-psp.sh` **or** `scripts/env-vita.sh` — never both |
+| Consoles | Street `054c:01ca` port **10000**, root `/home/psp/galaga-host/a`, ARK-5, 333/166 MHz; PSP-1000 `054c:01c9` port **11000**, root `/home/psp/galaga-host/b`, ARK-4, 222/111 MHz |
+| Bridges | one `usbhostfs_pc` per product ID; the roots above belong to **another project**, so write only inside their `usbmark/`, `telemetry/`, `channel/` subdirectories |
+| Evidence | `/home/psp/evidence/{usbmark,telemetry-spike,live-channel}/2026-11-28/` |
+| Docs site | `scripts/serve-docs.sh`, answers on `0.0.0.0:9001` |
+
+Both consoles have `resetonexit=0`, so a module exit does not restart the
+shell. The Street's original `psplink.ini` is preserved at
+`/home/psp/galaga-host/a/usbmark/psplink-street.orig.ini`.
+
+## 5. Commands you will need
+
+```bash
+cd /home/psp/psp-performance-studio
+./scripts/ci-local.sh                      # the gate: build, tests, strict docs, toolchain check
+cmake --preset host-debug && cmake --build --preset host-debug
+./build/host-debug/tests/pspstudio_tests   # 63 cases
+./build/host-debug/tools/cli/psp-studio-cli capture --simulator --output /tmp/sim.psptrace --duration 10s
+./build/host-debug/tools/cli/psp-studio-cli replay /tmp/sim.psptrace --summary
+./build/host-debug/tools/trace-analyzer/trace-analyzer verify /tmp/sim.psptrace
+```
+
+Device tools build with their own Makefile, one SDK per shell:
+
+```bash
+cd target/psp/telemetry && make        # also usbmark/, memprobe/, channelprobe/
+```
+
+Host harnesses (all take `--port` and `--root`):
+
+| Script | Purpose |
+|---|---|
+| `scripts/usb-point.sh` | one `usbmark` point: link throughput and latency |
+| `scripts/channel-probe.sh` | compares the three `host0:` delivery strategies |
+| `scripts/live-capture.sh` | runs the agent, watches frames arrive, stops it, measures stop latency |
+
+## 6. Before every device session
+
+```bash
+ps -eo pid,args | grep -E "pspsh|usbhostfs_pc" | grep -v grep
+```
+
+**A second tool holding the same bridge wedges module-side file I/O** while
+`ls host0:` from the shell keeps working. If a module loads (a UID appears) and
+then does nothing, that is the signature. Recover with
+`pspsh -p <port> -e reset`, then retry — do not retry blindly.
+
+Once stuck modules accumulate, the PSP-1000 cannot load anything else:
+`0x80020190` on every launch. Reset clears them.
+
+## 7. Code map
+
+| Path | What lives there |
+|---|---|
+| `core/include/pspstudio/protocol/frame.hpp` | 36-byte envelope, class limits, resync |
+| `core/include/pspstudio/protocol/payload.hpp` | `STREAM_INFO`, `TELEMETRY` (14-byte sample header, fixed or variable), `DROP_REPORT` |
+| `core/include/pspstudio/protocol/handshake.hpp` | `HELLO`, `HELLO_ACK`, `CAPS`, `CONFIG`, `ACK`, `ERROR`, capability bits |
+| `core/include/pspstudio/trace/trace.hpp` | writer/reader, chunk index, `summarize()` |
+| `core/include/pspstudio/sim/simulator.hpp` | deterministic synthetic capture |
+| `tools/cli/main.cpp` | `capture --simulator`, `capture --frames`, `replay` |
+| `tools/usbmark/` | link harness: options, result parsing, POSIX runner, SHA-256 |
+| `target/psp/telemetry/main.c` | agent v3: sampler thread, writer thread, ring, drop reports |
+| `target/psp/{usbmark,memprobe,channelprobe}/` | probes |
+| `docs/specs/protocol.md`, `trace-format.md` | **Frozen v0/1.1**; source of truth for bytes |
+| `docs/transport-audit.md` | how the consoles are reached, and every quirk |
+
+The wire format the agent writes must match `payload.hpp` and `frame.hpp` byte
+for byte; when they disagree, the host decoder is right and the agent is wrong.
+
+## 8. Traps that already cost a session
+
+| Trap | Symptom | Rule |
+|---|---|---|
+| Claiming a hardware ceiling from a recovering console | "128 KiB reads are fatal" — they are not | Measure on a clean console, twice |
+| `host0:` file size lands on close | host cannot read a growing file | One file per frame (S3-01 decision) |
+| No backpressure from the host to the device | a "stalled reader" is invisible to the agent | Bounded ring + `DROP_REPORT`; credits are Sprint 4 |
+| `sceKernelStartThread` passes a pointer to the copied arg block | thread reads a garbage pointer, writes nothing | Use a global, or dereference correctly |
+| Draining a 256-slot ring into a 64-entry batch buffer | corrupted trace, phantom stream, absurd duration | Flush before overrun |
+| `PSP_HEAP_SIZE_KB(n)` | module no longer fits the 298 KiB block | Never declare a heap the agent does not use |
+| Mixed clock domains | trace claiming 3.4 hours for a 10 s run | Absolute monotonic device time everywhere |
+| `short_ios` counting EOF | 97 "short reads" in a file-bounded run | Count only partial transfers |
+| Single-threaded sampler | slow write thins data silently, `dropped=0` | Sampler and writer must be separate threads |
+| One run as evidence | 64 KiB read measured 26.1 and 30.7 MiB/s | Median of ≥3, spread ≤5 % to publish |
+
+## 9. Next task in detail: S3-05
+
+**Goal:** `capture` writes a PSPTRACE while frames arrive, instead of importing
+a finished file.
+
+Why it matters: `capture --frames` currently concatenates a completed run, so a
+long session is bounded by RAM, and a crash loses everything.
+
+Acceptance (from the sprint): a trace exists before the session ends; a capture
+killed mid-run reopens as partial with a readable prefix.
+
+Sketch:
+
+1. Add a streaming mode to `trace::Writer` (it already appends chunks; expose
+   `flush()` and call it on a timer, e.g. every second).
+2. Add a directory watcher to the CLI: poll `<host-root>/telemetry/out` at
+   ~20 ms, read each complete `f-*.bin`, decode with `protocol::decode`,
+   convert to records exactly as `capture --frames` does, append, delete the
+   file after it has been committed to the trace.
+3. Stop on `--duration` or a control `stop`, then `finish()`.
+4. Test without hardware first: feed the watcher a directory of frames the
+   simulator produces, and test the kill-mid-run case by ending the process
+   between chunks.
+
+Keep `capture --frames` as the offline path; the new mode is `--live`.
+
+## 10. Documentation rules
+
+- A sprint task is Done only when its acceptance is met and the evidence is
+  written down; update the task row and the DoD checkbox together.
+- New measurement → `docs/measurements/YYYY-MM-DD-<subject>.md` with the
+  environment table, method, results, interpretation, raw artifacts and
+  provenance. Raw logs stay outside the repo (`*.log` is gitignored).
+- Specs: additive changes are a minor version and edit the freeze record;
+  anything that changes a frozen field's meaning needs an ADR.
+- Add new pages to `mkdocs.yml` and `docs/memory-map.md` in the same commit,
+  then run `mkdocs build --strict`.
+- Keep `docs/status.md` current; it is the one-screen answer to "where are we".
+
+## 11. Known limitations to carry forward
+
+- Device CPU overhead is unmeasured; user mode exposes no accounting, only the
+  0.23–0.45 % write share.
+- Credits, priority classes, reconnection and crash flush are Sprint 4.
+- zstd is not implemented; readers refuse a chunk claiming it.
+- Stop latency under a slow medium is the backlog drain (10.4 s measured), not
+  the control poll.
+- The PSP-1000 needs a reset after failed module loads before it will load
+  anything again.
+
+## 12. Links
+
+- [Sprint 3 plan](sprint-03-live-channel.md)
+- [Status](../status.md)
+- [Protocol](../specs/protocol.md) · [Trace format](../specs/trace-format.md)
+- [Transport audit](../transport-audit.md)
+- [Measurements](../measurements/README.md)
+- [Memory map](../memory-map.md)

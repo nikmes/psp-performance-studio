@@ -30,7 +30,9 @@ Sprints 0 and 1 are closed. The repository contains a **headless CMake build, a 
 | `docs/` | Maintained project documentation: memory map, overview, vision, ecosystem, hardware matrix, transport audit, raylib-psp promise, delivery model, status, phases, sprint plans, architecture, repository structure, ADRs, specs and their v0 review, risks, open questions, checkouts, measurements and research |
 | `ai-memory.db`, `ai-memory.db-shm`, `ai-memory.db-wal`, `ai-memory.db.deferred-audit.journal` | Local state of the `ai-memory` MCP server; not project source |
 
-The product is early: codec, trace, simulator, USB harness and tests are real and measured; the telemetry agent and the UI are not. Measurement, transport, recorder, UI and target-agent features are still proposals. Read `docs/memory-map.md`, the relevant document, and check the tree before acting.
+The product is early: codec, trace, simulator, USB harness and tests are real and measured; the telemetry agent and the UI are not.
+
+**Starting a session cold?** Read `docs/sprints/sprint-03-handover.md` first. It states the rules (console access needs approval), the environment, the traps that already cost a session, and the exact next task. Measurement, transport, recorder, UI and target-agent features are still proposals. Read `docs/memory-map.md`, the relevant document, and check the tree before acting.
 
 The maintained source-of-truth order is: accepted ADRs under `docs/decisions/`, then accepted specs under `docs/specs/`, then the project documents under `docs/`, then the original memo. The index is `docs/memory-map.md`.
 

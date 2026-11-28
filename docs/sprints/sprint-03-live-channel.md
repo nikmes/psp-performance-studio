@@ -2,6 +2,7 @@
 
 > **Status:** Ready · **Phase:** 1 · **Dates:** TBD (one week)
 > **Previous:** [Sprint 2 — Protocol and trace v0](sprint-02-protocol-trace-v0.md) · **Next:** Sprint 4 — Recorder
+> **Picking this up cold?** Read [`sprint-03-handover.md`](sprint-03-handover.md) first.
 
 ## Goal
 
