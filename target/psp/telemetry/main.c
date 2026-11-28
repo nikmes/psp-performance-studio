@@ -20,7 +20,6 @@
 
 PSP_MODULE_INFO("TelemetrySpike", 0, 1, 0);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER);
-PSP_HEAP_SIZE_KB(32);
 
 #define CONTROL_PATH "host0:/telemetry/control.txt"
 #define OUT_DIR "host0:/telemetry/out"

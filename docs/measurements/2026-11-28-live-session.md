@@ -139,6 +139,28 @@ neither double-counted nor silently lost.
 exiting. That is a real property of the design and is why a long session needs
 the recorder to keep up, not just the agent to report honestly.
 
+Repeated on the PSP-1000 with the same binary:
+
+| | Normal | Injected 1.2 s per frame |
+|---|---|---|
+| Ticks at 60 Hz | 606 | 604 |
+| Samples in the trace | 617 | 501 |
+| Dropped, reported | 0 | 114 |
+| `DROP_REPORT` records | 0 | 2 |
+| Stop latency | 101 ms | 10 430 ms |
+
+Reconciliation there: 604 counter + ~10 memory = 614 expected; 501 present +
+114 reported = 615. Same behaviour, same honesty about the gap, on the
+console with half the CPU clock and a quarter of the free memory.
+
+### The module must fit the largest block
+
+On the PSP-1000 the agent first failed to load with `0x80020190` (no memory).
+Two causes, both mine: a `PSP_HEAP_SIZE_KB(32)` declaration the agent does not
+need, and two leaked copies from earlier failed loads. Partition 1 offers
+298 496 bytes in its largest block; the module plus any declared heap must fit
+inside that. Removing the declaration and resetting the session fixed it.
+
 Two defects were found by these runs and fixed before the numbers above:
 
 - `sceKernelStartThread` passes a pointer to the copied argument block, not
