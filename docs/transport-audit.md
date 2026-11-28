@@ -103,6 +103,24 @@ On the PSP-1000, three attempts that failed with `0x80020190` (`SCE_KERNEL_ERROR
 
 Consequence for the target agent: a failed start is not necessarily a clean failure on the console. The host must be able to detect the leaked state (`modlist`) and clear it, and a retry policy that only re-issues the launch will loop until the partition is swept.
 
+### Getting bytes off the console: one file per frame
+
+A `host0:` file's size is recorded only on close, so a growing recording
+cannot be read in place. Three mechanisms were measured on the Street
+([`measurements/2026-11-28-live-channel.md`](measurements/2026-11-28-live-channel.md)):
+
+| Strategy | First readable | Open+close, 32 frames | Write, 2 MiB |
+|---|---|---|---|
+| One file, reopened per frame | 7 ms | 24.1 ms | 147.3 ms |
+| **One file per frame (adopted)** | 7 ms | 25.8 ms | 148.3 ms |
+| Ring of eight slots | 7 ms | 27.9 ms | 148.1 ms |
+
+An `open` on hostfs costs ~0.8 ms, not the ~17 ms a memory stick open costs,
+which is why a file per frame is affordable. It was adopted over the cheaper
+append strategy because a file that exists is then a complete frame: the host
+never reconstructs a boundary or guards against a slot being rewritten while
+it reads. The host consumes and deletes each file, bounding the directory.
+
 ### The shell resets when a module exits, if `resetonexit=1`
 
 On the Street, `ms0:/PSP/GAME/PSPLINK/psplink.ini` had `resetonexit=1`. Every module exit therefore reset the PSPLink shell, and a command sent during that window was swallowed silently. That produced a bimodal throughput cluster (~26 vs ~30 MiB/s at 64 KiB) that looked like USB variance but was really a console recovering from a shell restart.
