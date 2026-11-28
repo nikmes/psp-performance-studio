@@ -154,6 +154,12 @@ class Reader {
 /// Reads every chunk and reduces it to counts, a time range and a content
 /// hash. The hash covers record fields and payloads in file order, so two
 /// runs can be compared exactly rather than by eye.
+/// Converts a byte stream of PSP1 frames into trace records. Identity and ACK
+/// frames carry no measured data and produce no record; an unknown data type is
+/// skipped; an invalid frame is an error with its offset.
+bool records_from_frames(std::span<const std::byte> bytes, std::vector<Record>& out,
+                         std::string& error);
+
 bool summarize(Reader& reader, Summary& out, std::string& error);
 
 /// Stable text form, used by replay and by tests.

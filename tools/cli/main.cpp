@@ -4,6 +4,7 @@
 #include <iostream>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <vector>
 
 #include <fstream>
@@ -12,6 +13,7 @@
 #include "pspstudio/protocol/frame.hpp"
 #include "pspstudio/protocol/payload.hpp"
 #include "pspstudio/sim/simulator.hpp"
+#include "pspstudio/trace/live_import.hpp"
 #include "pspstudio/trace/trace.hpp"
 #include "pspstudio/version.hpp"
 
@@ -75,11 +77,13 @@ bool take_value(const std::vector<std::string>& args, std::size_t index, std::st
 }
 
 int import_frames(const std::string& frames_path, const std::string& output);
+int run_live(const std::string& directory, const std::string& output, std::uint64_t duration_us);
 
 int run_capture(const std::vector<std::string>& args) {
   Options options;
   std::string output;
   std::string frames;
+  std::string watch;
   bool simulator = false;
 
   for (std::size_t i = 0; i < args.size(); ++i) {
@@ -92,6 +96,9 @@ int run_capture(const std::vector<std::string>& args) {
       ++i;
     } else if (arg == "--frames" && take_value(args, i, value)) {
       frames = value;
+      ++i;
+    } else if (arg == "--watch" && take_value(args, i, value)) {
+      watch = value;
       ++i;
     } else if (arg == "--duration" && take_value(args, i, value)) {
       if (!parse_duration(value, options.duration_us)) {
@@ -118,11 +125,14 @@ int run_capture(const std::vector<std::string>& args) {
     std::cerr << "capture: --output is required\n";
     return kExitUsage;
   }
+  if (!watch.empty()) {
+    return run_live(watch, output, options.duration_us);
+  }
   if (!frames.empty()) {
     return import_frames(frames, output);
   }
   if (!simulator) {
-    std::cerr << "capture: pass --simulator or --frames <file>\n";
+    std::cerr << "capture: pass --simulator, --frames <file> or --watch <dir>\n";
     return kExitUsage;
   }
 
@@ -182,6 +192,13 @@ int import_frames(const std::string& frames_path, const std::string& output) {
     return kExitFailure;
   }
 
+  std::vector<pspstudio::trace::Record> records;
+  std::string error;
+  if (!pspstudio::trace::records_from_frames(bytes, records, error)) {
+    std::cerr << "capture: " << error << "\n";
+    return kExitFailure;
+  }
+
   const std::string metadata = "source=frames\nframes_file=" + frames_path + "\n";
   std::vector<std::byte> meta_bytes;
   for (const char ch : metadata) {
@@ -189,91 +206,74 @@ int import_frames(const std::string& frames_path, const std::string& output) {
   }
 
   pspstudio::trace::Writer writer(output, meta_bytes, 0, 0);
-  std::string error;
   if (!writer.open(error)) {
     std::cerr << "capture: " << error << "\n";
     return kExitFailure;
   }
-
-  std::size_t offset = 0;
-  std::size_t frames = 0;
-  std::size_t records = 0;
-  while (offset < bytes.size()) {
-    const auto remaining = std::span<const std::byte>(bytes).subspan(offset);
-    const auto decoded = pspstudio::protocol::decode(remaining);
-    if (decoded.status == pspstudio::protocol::DecodeStatus::need_more) {
-      break;
-    }
-    if (decoded.status != pspstudio::protocol::DecodeStatus::ok &&
-        decoded.status != pspstudio::protocol::DecodeStatus::skipped) {
-      std::cerr << "capture: frame at offset " << offset << " is invalid (status "
-                << static_cast<int>(decoded.status) << ")\n";
+  for (const auto& record : records) {
+    if (!writer.add(record, error)) {
+      std::cerr << "capture: " << error << "\n";
       return kExitFailure;
     }
-    if (decoded.status == pspstudio::protocol::DecodeStatus::ok) {
-      ++frames;
-      const auto type = static_cast<std::uint8_t>(decoded.header.type);
-      if (type == 0x0B) {
-        pspstudio::trace::Record record;
-        record.type = pspstudio::trace::RecordType::stream_info;
-        record.stream_id = decoded.header.stream_id;
-        record.device_ts_us = decoded.header.device_ts_us;
-        record.payload.assign(decoded.payload.begin(), decoded.payload.end());
-        if (!writer.add(record, error)) {
-          std::cerr << "capture: " << error << "\n";
-          return kExitFailure;
-        }
-        ++records;
-      } else if (type == 0x10) {
-        const auto batch = pspstudio::protocol::decode_telemetry(decoded.payload);
-        if (!batch.has_value()) {
-          std::cerr << "capture: telemetry payload at offset " << offset << " is invalid\n";
-          return kExitFailure;
-        }
-        for (const auto& sample : batch->samples) {
-          pspstudio::trace::Record record;
-          record.type = pspstudio::trace::RecordType::sample;
-          record.stream_id = decoded.header.stream_id;
-          record.device_ts_us = sample.device_ts_us;
-          record.host_ts_us = decoded.header.device_ts_us;
-          record.seq = sample.seq;
-          record.quality = sample.quality;
-          record.provenance = sample.provenance;
-          record.payload = sample.payload;
-          if (!writer.add(record, error)) {
-            std::cerr << "capture: " << error << "\n";
-            return kExitFailure;
-          }
-          ++records;
-        }
-      } else if (type == 0x12) {
-        const auto report = pspstudio::protocol::decode_drop_report(decoded.payload);
-        if (!report.has_value()) {
-          std::cerr << "capture: drop report at offset " << offset << " is invalid\n";
-          return kExitFailure;
-        }
-        pspstudio::trace::Record record;
-        record.type = pspstudio::trace::RecordType::drop;
-        record.stream_id = report->stream_id;
-        record.device_ts_us = decoded.header.device_ts_us;
-        record.seq = report->first_missing_seq;
-        record.payload.assign(decoded.payload.begin(), decoded.payload.end());
-        if (!writer.add(record, error)) {
-          std::cerr << "capture: " << error << "\n";
-          return kExitFailure;
-        }
-        ++records;
-      }
-    }
-    offset += decoded.consumed;
   }
-
   if (!writer.finish(error)) {
     std::cerr << "capture: " << error << "\n";
     return kExitFailure;
   }
-  std::cout << "imported " << frames << " frames into " << records << " records: " << output
+  std::cout << "imported " << records.size() << " records from " << frames_path << ": " << output
             << "\n";
+  return 0;
+}
+
+/// Watches a directory of frames and appends them to a trace as they arrive.
+int run_live(const std::string& directory, const std::string& output,
+             std::uint64_t duration_us) {
+  const std::string metadata = "source=live\nwatch_dir=" + directory + "\n";
+  std::vector<std::byte> meta_bytes;
+  for (const char ch : metadata) {
+    meta_bytes.push_back(static_cast<std::byte>(ch));
+  }
+
+  pspstudio::trace::LiveImporter importer(directory, output, meta_bytes);
+  std::string error;
+  if (!importer.open(error)) {
+    std::cerr << "capture: " << error << "\n";
+    return kExitFailure;
+  }
+
+  const auto start = std::chrono::steady_clock::now();
+  auto last_flush = start;
+  std::size_t last_reported = 0;
+  for (;;) {
+    const auto now = std::chrono::steady_clock::now();
+    const auto elapsed = std::chrono::duration_cast<std::chrono::microseconds>(now - start);
+    if (static_cast<std::uint64_t>(elapsed.count()) >= duration_us) {
+      break;
+    }
+    const auto poll = importer.poll();
+    if (!poll.ok) {
+      std::cerr << "capture: " << poll.error << "\n";
+      return kExitFailure;
+    }
+    if (importer.total_records() != last_reported) {
+      last_reported = importer.total_records();
+    }
+    if (std::chrono::duration_cast<std::chrono::milliseconds>(now - last_flush).count() >= 500) {
+      if (!importer.flush(error)) {
+        std::cerr << "capture: " << error << "\n";
+        return kExitFailure;
+      }
+      last_flush = now;
+    }
+    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+  }
+
+  if (!importer.finish(error)) {
+    std::cerr << "capture: " << error << "\n";
+    return kExitFailure;
+  }
+  std::cout << "live capture wrote " << importer.total_records() << " records from "
+            << importer.total_frames() << " frames to " << output << "\n";
   return 0;
 }
 

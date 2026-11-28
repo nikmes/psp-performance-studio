@@ -10,6 +10,8 @@
 #include <optional>
 
 #include "pspstudio/protocol/crc32c.hpp"
+#include "pspstudio/protocol/frame.hpp"
+#include "pspstudio/protocol/payload.hpp"
 
 namespace pspstudio::trace {
 namespace {
@@ -253,6 +255,8 @@ bool Writer::flush_chunk(std::string& error) {
     error = "cannot write a chunk";
     return false;
   }
+  /* Make the chunk visible to a reader while the capture is still running. */
+  std::fflush(file);
 
   ChunkInfo info;
   info.seq = chunk_count_;
@@ -618,6 +622,67 @@ std::string format_summary(const std::string& path, const Summary& summary) {
                 static_cast<unsigned long long>(summary.content_hash));
   out += buffer;
   return out;
+}
+
+bool records_from_frames(std::span<const std::byte> bytes, std::vector<Record>& out,
+                         std::string& error) {
+  std::size_t offset = 0;
+  while (offset < bytes.size()) {
+    const auto decoded = protocol::decode(bytes.subspan(offset));
+    if (decoded.status == protocol::DecodeStatus::need_more) {
+      error = "truncated frame at offset " + std::to_string(offset);
+      return false;
+    }
+    if (decoded.status != protocol::DecodeStatus::ok &&
+        decoded.status != protocol::DecodeStatus::skipped) {
+      error = "invalid frame at offset " + std::to_string(offset);
+      return false;
+    }
+    if (decoded.status == protocol::DecodeStatus::ok) {
+      const auto type = static_cast<std::uint8_t>(decoded.header.type);
+      if (type == 0x0B) {
+        Record record;
+        record.type = RecordType::stream_info;
+        record.stream_id = decoded.header.stream_id;
+        record.device_ts_us = decoded.header.device_ts_us;
+        record.payload.assign(decoded.payload.begin(), decoded.payload.end());
+        out.push_back(std::move(record));
+      } else if (type == 0x10) {
+        const auto batch = protocol::decode_telemetry(decoded.payload);
+        if (!batch.has_value()) {
+          error = "invalid telemetry payload at offset " + std::to_string(offset);
+          return false;
+        }
+        for (const auto& sample : batch->samples) {
+          Record record;
+          record.type = RecordType::sample;
+          record.stream_id = decoded.header.stream_id;
+          record.device_ts_us = sample.device_ts_us;
+          record.host_ts_us = decoded.header.device_ts_us;
+          record.seq = sample.seq;
+          record.quality = sample.quality;
+          record.provenance = sample.provenance;
+          record.payload = sample.payload;
+          out.push_back(std::move(record));
+        }
+      } else if (type == 0x12) {
+        const auto report = protocol::decode_drop_report(decoded.payload);
+        if (!report.has_value()) {
+          error = "invalid drop report at offset " + std::to_string(offset);
+          return false;
+        }
+        Record record;
+        record.type = RecordType::drop;
+        record.stream_id = report->stream_id;
+        record.device_ts_us = decoded.header.device_ts_us;
+        record.seq = report->first_missing_seq;
+        record.payload.assign(decoded.payload.begin(), decoded.payload.end());
+        out.push_back(std::move(record));
+      }
+    }
+    offset += decoded.consumed;
+  }
+  return true;
 }
 
 bool Reader::rebuild_index(const std::string& path, std::vector<ChunkInfo>& out,

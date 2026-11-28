@@ -46,9 +46,9 @@ progress, four of seven Sprint 3 tasks done.
 | S3-02 Session handshake and capability bits | **Done** | Protocol §14; `core/src/protocol/handshake.cpp` |
 | S3-03 Live telemetry through the channel | **Done** | [`../measurements/2026-11-28-live-session.md`](../measurements/2026-11-28-live-session.md) |
 | S3-04 Bound pending work, report gaps | **Done** | Same file, "Threaded agent" |
-| S3-05 Recorder writes while capturing | **Next** | — |
-| S3-06 Live baseline, both consoles | Ready | After S3-05 |
-| S3-07 Groom Sprint 4 | Ready | Last |
+| S3-05 Recorder writes while capturing | **Done** | `capture --watch`; partial survives `kill -9` |
+| S3-06 Live baseline, both lanes | **Done** | Same measurement file |
+| S3-07 Groom Sprint 4 | **Next** | — |
 
 Tests: 63 cases, 1 006 assertions. Remote: private, `nikmes/psp-performance-studio`.
 
@@ -156,31 +156,30 @@ for byte; when they disagree, the host decoder is right and the agent is wrong.
 | Single-threaded sampler | slow write thins data silently, `dropped=0` | Sampler and writer must be separate threads |
 | One run as evidence | 64 KiB read measured 26.1 and 30.7 MiB/s | Median of ≥3, spread ≤5 % to publish |
 
-## 9. Next task in detail: S3-05
+## 9. Next task in detail: S3-07 (groom Sprint 4)
 
-**Goal:** `capture` writes a PSPTRACE while frames arrive, instead of importing
-a finished file.
+S3-05 is done: `core/trace/live_import.{hpp,cpp}` watches a directory, appends
+each complete frame as records, deletes it after commit, and flushes every
+500 ms so a `.partial` is readable mid-run. `capture --watch <dir> --output
+<trace> [--duration 30s]` drives it. Verified: 6 records readable mid-run, and
+12 records recoverable after `kill -9`. Tests: `tests/live_import_test.cpp`.
 
-Why it matters: `capture --frames` currently concatenates a completed run, so a
-long session is bounded by RAM, and a crash loses everything.
+Sprint 4 is the recorder proper. Grooming it means writing
+`docs/sprints/sprint-04-*.md` to the standard of Sprint 3, with:
 
-Acceptance (from the sprint): a trace exists before the session ends; a capture
-killed mid-run reopens as partial with a readable prefix.
+- **Credits and priority classes** — the protocol reserves them; decide whether
+  the measured 60 Hz load needs them at all, and if so, what the grant unit is.
+- **Crash flush** — the device safety buffer and what survives a reset; the
+  agent's ring is the candidate.
+- **Rolling host buffer** and threshold triggers, against ADR-0013's retention
+  defaults.
+- **Reconnection** — what a session does when the link drops, and what the
+  trace records about the boundary.
+- A measurement plan for each, and the lane locks they will need.
 
-Sketch:
-
-1. Add a streaming mode to `trace::Writer` (it already appends chunks; expose
-   `flush()` and call it on a timer, e.g. every second).
-2. Add a directory watcher to the CLI: poll `<host-root>/telemetry/out` at
-   ~20 ms, read each complete `f-*.bin`, decode with `protocol::decode`,
-   convert to records exactly as `capture --frames` does, append, delete the
-   file after it has been committed to the trace.
-3. Stop on `--duration` or a control `stop`, then `finish()`.
-4. Test without hardware first: feed the watcher a directory of frames the
-   simulator produces, and test the kill-mid-run case by ending the process
-   between chunks.
-
-Keep `capture --frames` as the offline path; the new mode is `--live`.
+Also fix on the way: `capture --watch` has no signal handler, so a SIGINT
+leaves the trace partial (correct) but prints nothing about it. Consider a
+note on exit.
 
 ## 10. Documentation rules
 
