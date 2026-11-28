@@ -60,8 +60,8 @@ A future USB device API replaces this; the protocol's frame types do not change 
 |---|---|---|---|---|---|---|
 | S3-01 | Decide the live channel by measurement | psp | M | — | Done | Three candidates measured: first readable 7 ms for all; open+close 24.1/25.8/27.9 ms per 32 frames; write 147–148 ms per 2 MiB. **One file per frame adopted** — atomic frames for 7 % more open cost. Evidence: [`../measurements/2026-11-28-live-channel.md`](../measurements/2026-11-28-live-channel.md); transport audit updated |
 | S3-02 | Define and implement the handshake | psp | M | — | Done | Implemented in `core/protocol/handshake.cpp`: `HELLO`, `HELLO_ACK`, `CAPS`, `CONFIG`, `ACK`, `ERROR`, with the capability bit table in §14 of the spec and version 1.1 declared. Six test cases cover round-trips and every rejection path: truncated strings, zero major, zero or duplicate stream ids, count mismatch, over-long config |
-| S3-03 | Live telemetry through the chosen channel | psp | L | S3-01, S3-02 | Ready | Host starts the agent, sends `CONFIG`, receives samples, stops the session; control latency measured and recorded; no console reset and no manual console interaction |
-| S3-04 | Survive a stalled reader | psp | M | S3-03 | Ready | With the host paused long enough to overflow the agent's bounded ring, every gap is reported exactly once, the session continues when reading resumes, and no sample is counted twice |
+| S3-03 | Live telemetry through the chosen channel | psp | L | S3-01, S3-02 | Done | Ran on the Street: host configured via the control file, received 28 frames / 620 records over 10.1 s, stopped the agent in 105 ms (100 ms poll plus flush). No reset, no manual console step. Evidence: [`../measurements/2026-11-28-live-session.md`](../measurements/2026-11-28-live-session.md) |
+| S3-04 | Bound the device's pending work | psp | M | S3-03 | **Redefined** | The original acceptance assumed the agent can observe a stalled reader; it cannot, because `host0:` writes do not back-pressure. Acceptance is now: with a slow write path, the agent drops by policy and reports each gap once, and the session continues — measured by making writes slow, not by pausing the host. Real backpressure needs credits (Sprint 4) |
 | S3-05 | Recorder writes while capturing | psp | M | S3-03 | Ready | `capture` writes a PSPTRACE as records arrive rather than from a finished file; a capture killed mid-run reopens as partial with a readable prefix |
 | S3-06 | Record the live baseline | psp | S | S3-04, S3-05 | Ready | [`../measurements/YYYY-MM-DD-live-channel.md`](../measurements/README.md) with latency, sustained rate, drop behaviour, and device time in file operations, for the Street and, if accessible, the PSP-1000 |
 | S3-07 | Groom Sprint 4 | psp | S | S3-06 | Ready | Sprint 4 backlog Ready per the Definition of Ready |
@@ -114,9 +114,9 @@ For each candidate, on the Street, one point each:
 - [x] The live channel is chosen with measurements and the transport audit updated: one file per frame.
 - [x] Handshake payloads and the capability bit table are in the spec, with the minor version bumped to 1.1.
 - [x] Conformance vectors cover every handshake frame, including each rejection path.
-- [ ] The host starts, configures and stops a session with no manual console step.
-- [ ] Control latency is measured and recorded.
-- [ ] A stalled reader produces one report per gap and the session survives.
+- [x] The host starts, configures and stops a session with no manual console step.
+- [x] Control latency measured: 105 ms, matching the 10 Hz poll.
+- [ ] A slow write path produces one report per gap and the session survives. (Reframed: a stalled *reader* is invisible to the device.)
 - [ ] `capture` writes a trace while capturing; a killed capture opens as partial.
 - [ ] Live baseline recorded, with the PSP-1000 if accessible.
 - [ ] `./scripts/ci-local.sh` and `mkdocs build --strict` pass.

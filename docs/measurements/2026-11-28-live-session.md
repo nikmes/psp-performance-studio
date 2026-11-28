@@ -1,0 +1,77 @@
+# 2026-11-28 — Live session over host0:
+
+> **Status:** Measured · **Sprint:** 3 · **Phase:** 1
+> **Related:** [`2026-11-28-live-channel.md`](2026-11-28-live-channel.md), [`../sprints/sprint-03-live-channel.md`](../sprints/sprint-03-live-channel.md), [`../transport-audit.md`](../transport-audit.md)
+
+## Environment
+
+| Field | Value |
+|---|---|
+| Device | PSP Street 1002, 333/166 MHz, ARK-5, 6.60 |
+| Agent | `target/psp/telemetry/` v2, sha256 `3be57ad2…` |
+| Channel | one file per frame under `host0:/telemetry/out/` (S3-01 decision) |
+| Control | `host0:/telemetry/control.txt`, polled at 10 Hz |
+| Host | `scripts/live-capture.sh`, port 10000 |
+| Repository commit | the commit that adds this file |
+| Provenance | **Measured** |
+
+## Method
+
+The host wrote a `CONFIG`-equivalent control file, launched the agent, let it
+stream for 10 s, then wrote `command=stop` and timed how long the agent took
+to obey. Frames were concatenated in sequence and imported into a trace.
+
+## Results
+
+| Metric | Value |
+|---|---|
+| Duration | 10.10 s (10 s requested) |
+| Ticks | 607 at 60 Hz (600 expected plus scheduling) |
+| Frames written | 28 (identity, `ACK`, two `STREAM_INFO`, telemetry batches) |
+| Records imported | 620 (618 samples + 2 `STREAM_INFO`) |
+| Streams | 2 |
+| Drops | 0 |
+| Device write time | 34 923 µs over 10 s = **0.35 % of wall** |
+| Stop latency | **105 ms** from writing `command=stop` to the agent exiting |
+| Import and verify | `capture --frames`, `replay`, `verify` all clean |
+
+A first run at 15 s with the stop written at the same instant as expiry
+reported 3 ms of stop latency. That was an artefact: the session ended on its
+own duration, not on the command. Separating run time from session timeout
+produced the 105 ms figure, which matches the 100 ms poll interval.
+
+## A finding that changes S3-04
+
+The sprint assumed the agent could react to "the reader stalling". On this
+channel it cannot, and the reason is structural: the agent writes frames to
+`host0:` and returns, so a host that stops reading applies **no backpressure**
+to the device. The agent's ring only overflows if its own write path stalls,
+not because the host is slow.
+
+So "survive a stalled reader" is not a device-side property on a file channel.
+What is bounded is disk, and what can be reported is a slow write path. Real
+backpressure requires credits or a blocking send — which is why credit-based
+flow control belongs to Sprint 4, not this one.
+
+## Interpretation
+
+- The live path works: start, configure, stream, stop, all from the host.
+- Control latency is the poll interval plus flush, and it is now a known
+  number rather than an assumption.
+- Device write cost stays far below the link: 0.35 % of wall at 60 Hz.
+
+### What this does not support
+
+- Behaviour with a slow host or a full disk; neither was induced.
+- Sessions longer than 10 s over the live channel.
+- The PSP-1000.
+
+## Raw artifacts
+
+`/home/psp/evidence/live-channel/2026-11-28/live/`: `frames.bin`,
+`live.psptrace`, the shell log, and the agent binary.
+
+## Provenance
+
+**Measured**. The stop-latency correction is stated with both readings rather
+than only the good one.
