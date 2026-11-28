@@ -102,3 +102,40 @@ TEST_CASE("help wins over validation") {
   CHECK(parse_args({"--help"}).status == ParseStatus::help);
   CHECK(parse_args({"--device", "psp-street", "-h"}).status == ParseStatus::help);
 }
+
+TEST_CASE("warm-up is excluded, so it must be shorter than the window") {
+  CHECK(parse_args({"--device", "psp-street", "--warmup", "2s", "--duration", "5s"}).options
+            .warmup.count() == 2000);
+  const auto equal = parse_args({"--device", "psp-street", "--warmup", "30s"});
+  CHECK(equal.status == ParseStatus::error);
+  CHECK(equal.error.find("shorter than --duration") != std::string::npos);
+  CHECK(parse_args({"--device", "psp-street", "--warmup", "soon"}).status == ParseStatus::error);
+}
+
+TEST_CASE("a fixed byte total bounds the run, and cannot be under one block") {
+  const auto bounded = parse_args({"--device", "psp-street", "--total", "4M"});
+  REQUIRE(bounded.status == ParseStatus::ok);
+  CHECK(bounded.options.total_bytes == 4u * 1024u * 1024u);
+
+  const auto unbounded = parse_args({"--device", "psp-street"});
+  CHECK(unbounded.options.total_bytes == 0);
+
+  const auto too_small = parse_args({"--device", "psp-street", "--total", "4K",
+                                     "--block", "64K"});
+  CHECK(too_small.status == ParseStatus::error);
+  CHECK(too_small.error.find("at least one --block") != std::string::npos);
+}
+
+TEST_CASE("reset is opt-in and takes no value") {
+  CHECK_FALSE(parse_args({"--device", "psp-street"}).options.allow_reset);
+  CHECK(parse_args({"--device", "psp-street", "--allow-reset"}).options.allow_reset);
+}
+
+TEST_CASE("the host root must be absolute when given") {
+  CHECK(parse_args({"--device", "psp-street", "--host-root", "/home/psp/galaga-host/a"})
+            .options.host_root == "/home/psp/galaga-host/a");
+  CHECK(parse_args({"--device", "psp-street"}).options.host_root.empty());
+  const auto relative = parse_args({"--device", "psp-street", "--host-root", "a"});
+  CHECK(relative.status == ParseStatus::error);
+  CHECK(relative.error.find("absolute") != std::string::npos);
+}

@@ -17,8 +17,12 @@ struct Options {
   Direction direction = Direction::read;
   std::size_t block_bytes = 64 * 1024;
   std::chrono::milliseconds duration{30000};
+  std::chrono::milliseconds warmup{1000};
+  std::size_t total_bytes = 0;
   unsigned repeats = 3;
+  std::string host_root;
   std::string output;
+  bool allow_reset = false;
 };
 
 enum class ParseStatus { ok, help, error };

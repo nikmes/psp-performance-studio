@@ -20,6 +20,15 @@ pspsh ──┐                         ┌── PSP Street 054c:01ca  base por
 
 Both bridges are `usbhostfs_pc` from PSPDEV (`psplinkusb` `bae0ac40`), each pinned to one USB product ID and one base-port range. `pspsh -p <base-port>` selects the console; it does **not** select a USB PID, and passing a PID there fails.
 
+Each bridge's working directory is that console's `host0:` root. The roots currently in use belong to **another project**:
+
+| Bridge | base port | `host0:` root | Contents found |
+|---|---|---|---|
+| Street | 10000 | `/home/psp/galaga-host/a` | `galaga/`, `shot-a.raw`, `test1m.bin`, `test1m-back.bin` |
+| PSP-1000 | 11000 | `/home/psp/galaga-host/b` | `galaga/`, `deployed-b.prx`, `raylib-psp/`, `textures/`, `shot-b.raw` |
+
+Consequence: any new tool on this host writes only inside its own subdirectory of a root, e.g. `<host-root>/usbmark/`, and never at the root itself. The 1 MiB files present are prior art from earlier testing, not this project's measurements.
+
 ## 2. Observed state (2026-11-28)
 
 | Check | Street (`-p 10000`) | PSP-1000 (`-p 11000`) |
@@ -52,11 +61,12 @@ These are supported by observation and are safe to build on:
 
 | Item | Why it matters | When it is answered |
 |---|---|---|
-| Maximum packet or transfer size the hostfs driver accepts in one call | Frame-size ceiling for both classes; currently 64 KiB read / 1 MiB write are **reported, not measured** | Sprint 1 |
+| Maximum packet or transfer size the hostfs driver accepts in one call | Frame-size ceiling for both classes; currently 64 KiB read / 1 MiB write are **reported, not measured** | Sprint 1, S1-03 ceiling sweep |
 | Whether a transfer is blocking, interruptible and time-bounded | Determines whether the target agent needs its own transfer thread | Sprint 1 |
 | Buffer ownership and cache rules for DMA | Decides where `sceKernelDcacheWritebackRange` must be called | Sprint 1 |
 | Sustained throughput and burst loss behaviour | Numeric input for the credit scheme; without it, credit-based flow control is speculative | Sprint 1 |
 | Latency distribution, including stall behaviour under load | Heartbeat timeout and resync thresholds | Sprint 1 |
+| Whether two `pspsh` sessions can share one bridge concurrently | Decides how control responsiveness is measured | Sprint 1, S1-05 |
 
 The protocol is deliberately written so that none of these five change the frame layout. That is why framing can be implemented before Sprint 1 reports.
 
@@ -70,4 +80,4 @@ The protocol is deliberately written so that none of these five change the frame
 
 ## 6. Consequence for Sprint 1
 
-[`sprint-01-usb-baseline.md`](sprints/sprint-01-usb-baseline.md) must measure, per console: block-size sweep, direction split, sustained throughput, and latency. The four unverified rows above are its acceptance targets, and its numbers replace the "reported" figures in this document rather than being copied from them.
+[`sprint-01-usb-baseline.md`](sprints/sprint-01-usb-baseline.md) must measure, per console: block-size sweep, direction split, sustained throughput, and latency. The unverified rows above are its acceptance targets, and its numbers replace the "reported" figures in this document rather than being copied from them.

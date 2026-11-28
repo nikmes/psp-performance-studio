@@ -45,6 +45,7 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 | PSP-1000 has ~764 KiB free after PSPLink | Limits ring buffer and agent footprint | Use the 128–256 KiB low-memory profile; measure after unloading non-essential plugins | TBD |
 | GitHub Actions billing/spending limit | Hosted CI stays disabled | Re-enable with `gh workflow enable CI` on instruction; `scripts/ci-local.sh` is the interim gate | TBD |
 | Five transport properties unmeasured (packet size, blocking, buffer ownership, throughput, latency) | Sets the frame ceiling and whether credit flow control is justified | Measured by [Sprint 1](sprints/sprint-01-usb-baseline.md) | TBD |
+| Bridge `host0:` roots belong to another project (`/home/psp/galaga-host/{a,b}`) | A tool writing at a root could destroy that project's files | `usbmark` writes only `<host-root>/usbmark/`; `--host-root` is explicit | Handled |
 | PSPProfiler and PSP-GPLab are absent from this machine | Blocks target-agent reuse and GPLab comparison, not Phase 0 | Stub in-repo; study moves to Phase 5 | TBD |
 | Profiler block at `0xBC400000` | Unknown capability | Probe access and semantics in Phase 2 | TBD |
 
@@ -63,7 +64,7 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 
 ## Next actions
 
-1. Execute [Sprint 1 — USB baseline](sprints/sprint-01-usb-baseline.md): finish `usbmark` on host and target, then measure both consoles.
+1. Execute [Sprint 1 — USB baseline](sprints/sprint-01-usb-baseline.md): S1-02 probe first, then S1-01 orchestration, then the ceiling sweep before the matrix.
 2. Run `./scripts/ci-local.sh` before every push while hosted CI is disabled.
 3. Run [Sprint 2 — Protocol and trace v0](sprints/sprint-02-protocol-trace-v0.md) against the frozen decisions in [`specs/protocol-trace-v0-review.md`](specs/protocol-trace-v0-review.md).
 4. Hold the Phase 0 gate review and update this page.

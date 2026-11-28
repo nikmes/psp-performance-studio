@@ -5,148 +5,271 @@
 
 ## Goal
 
-Measure what the PSP USB link actually delivers through the same PSPLink/USBHostFS stack the product will use, before designing telemetry rates, capture windows or Remote Screen around assumptions.
+Measure what the PSP USB link actually delivers through the same PSPLink/USBHostFS stack the product will use, so telemetry rates, capture windows and Remote Screen are designed from numbers rather than assumptions.
 
 ## Readiness
 
-- Sprint 0 has produced the CMake skeleton, test harness, CLI and the `usbmark` contract.
-- Both consoles are accessible:
-  - **PSP Street / ARK-5 / 64 MB** — PID `0x1CA`, port **10000**, 333/166 MHz, ~51 MiB free.
-  - **PSP-1000 / ARK-4 / 32 MB** — PID `0x1C9`, port **11000**, 222/111 MHz, ~764 KiB free.
-- Both `usbhostfs_pc` bridges are already running. Do not start a second bridge for the same PID.
-- Phase 0 measures **through PSPLink/USBHostFS**, not raw USB. The target is to characterise the transport the product will actually use.
-- Agent privilege is already decided: user-mode first, optional kernel PRX ([ADR-0008](../decisions/0008-target-agent-privilege.md)).
-- Sprint 0 closed: protocol/trace v0 is reviewed and frozen where it must be ([`../specs/protocol-trace-v0-review.md`](../specs/protocol-trace-v0-review.md)), and the transport is audited ([`../transport-audit.md`](../transport-audit.md)).
-- `usbmark` parses and validates the contract command today; `usbmark --device psp-street --port 10000 --direction read --block 64K --duration 30s --repeats 3` exits 0 and echoes the resolved plan. No transfer is issued yet.
+| Item | State |
+|---|---|
+| `usbmark` argument contract | Implemented and tested: 16 doctest cases, 63 assertions; `--device`, `--port`, `--direction`, `--block`, `--duration`, `--warmup`, `--total`, `--repeats`, `--host-root`, `--output`, `--allow-reset` |
+| Transfer engine and JSON writer | **Not implemented** — S1-01 |
+| Device probe | **Not implemented** — S1-02; responsibilities in `target/psp/usbmark/README.md` in the repository |
+| Protocol/trace v0 | Frozen where it must be: [`../specs/protocol-trace-v0-review.md`](../specs/protocol-trace-v0-review.md) |
+| Transport | Audited: [`../transport-audit.md`](../transport-audit.md). Both bridges running, both consoles answering |
+| Consoles | Street `0x1CA` port 10000, 333/166 MHz, ~51 MiB free; PSP-1000 `0x1C9` port 11000, 222/111 MHz, ~764 KiB free |
+| Privilege | User-mode first, optional kernel PRX — [ADR-0008](../decisions/0008-target-agent-privilege.md) |
+| Toolchain | `psp-gcc 15.2.0`, PSPSDK `c3da4314`, psplinkusb `bae0ac40`, pinned in [`../checkouts.md`](../checkouts.md) |
+
+## Fixed decisions
+
+These were open when the sprint was drafted. They are settled here so implementation does not stall on them.
+
+### How the host drives the probe
+
+**Attach-first.** The operator starts PSPLink and the USBHostFS plugin; the bridge is already running. `usbmark` never resets a console unless given `--allow-reset`, and even then only with explicit approval for that session.
+
+- Default: `usbmark` copies the probe into `<host-root>/usbmark/`, launches it over the existing bridge, waits for its result file, and reads it.
+- `--allow-reset` permits a reset between repeats. It exists because repeated runs on a clean system are the only way to rule out drift; it is off by default because the PSP-1000 carries save state.
+- The harness may not change clocks, CFW, plugins or `psplink.ini`. Frequency differences are recorded, never fixed by the tool.
+
+### Who measures what
+
+The **probe** measures: per-block transfer time on the device monotonic clock, bytes moved, sequence gaps, short reads, allocation and free memory at start.
+
+The **host** measures: wall-clock duration and the result file's arrival, as a cross-check only. A host-side stopwatch measures the host and the cable, never the console, so a host figure is never published as link throughput. A discrepancy above 2 % between the probe's elapsed time and the host's is recorded as a finding, not averaged away.
+
+### Statistics
+
+The matrix asks for p50/p95/p99, which cannot come from three repeats. The two levels are distinct:
+
+| Level | Sample | Statistics |
+|---|---|---|
+| Within a run | Per-block transfer latency, after warm-up is discarded | `min`, `p50`, `p95`, `p99`, `max` |
+| Across repeats | One median throughput per run | Spread in percent; the published value is the median of the repeat medians |
+
+A point is **publishable** when the spread of repeat medians is ≤ 5 %. Above that, run one more repeat; still above, publish the numbers marked **noisy** with the spread and the reason, and do not use them to set a protocol limit.
+
+### Raw artifacts
+
+`*.log` is gitignored, so raw evidence cannot live in the repository. It lives outside it:
+
+```text
+/home/psp/evidence/usbmark/<YYYY-MM-DD>/
+├── psp-street-read-64k-r1.log
+├── psp-street-read-64k-r1.json
+└── manifest.txt          # command lines, sha256 of each artifact, bridge PIDs
+```
+
+The measurement file under [`../measurements/`](../measurements/README.md) links this path and quotes the hashes. Losing the raw data invalidates the summary.
+
+### Host 0 roots
+
+The two bridges currently serve another project's directories:
+
+```text
+port 10000 (Street)   -> /home/psp/galaga-host/a
+port 11000 (PSP-1000) -> /home/psp/galaga-host/b
+```
+
+`usbmark` therefore writes only inside `<host-root>/usbmark/` and reads nothing else. It must not create, overwrite or delete anything at the root of a bridge directory. `--host-root` is required for a real run and is passed explicitly on the command line so the tool never guesses another project's layout.
+
+## How a run works
+
+```text
+1. operator: bridge up, PSPLink up, console idle
+2. usbmark  --device psp-street --host-root /home/psp/galaga-host/a ...
+3. host     copies usbmark.prx to <host-root>/usbmark/
+4. host     launches it:  printf './usbmark.prx\n' | pspsh -p 10000
+5. probe    moves the block pattern, timestamps each block, writes result.json
+6. probe    prints a single RESULT line and exits
+7. host     reads <host-root>/usbmark/result.json, aggregates repeats, writes --output
+8. host     closes the shell with "close", never "exit" (resetonexit=1)
+```
+
+Operator rules, from [`../transport-audit.md`](../transport-audit.md):
+
+- One bridge per USB PID; never start a duplicate.
+- Never kill `usbhostfs_pc` during a transfer.
+- End sessions with `close`. `exit` resets a console with `resetonexit=1`.
+- One `pspsh -e` command per invocation; chained `-e` flags print only the last result.
 
 ## Demo
 
-A live `usbmark` run on the Street showing sustained throughput, round-trip latency and behavior while control traffic is active; the same key points repeated on the PSP-1000 for compatibility.
+A `usbmark` run on the Street producing `results/psp-street-read-64k.json` with three repeats, a spread under 5 %, and a measurement file that quotes throughput, per-block p50/p95/p99 and the raw artifact hashes. The same key points on the PSP-1000, with the low-memory profile noted.
 
 ## `usbmark` contract
-
-Host CLI:
 
 ```bash
 usbmark \
   --device psp-street \
+  --host-root /home/psp/galaga-host/a \
   --port 10000 \
   --direction read \
   --block 64K \
+  --total 4M \
   --duration 30s \
+  --warmup 1s \
   --repeats 3 \
-  --output results/psp-street-usb.json
+  --output results/psp-street-read-64k.json
 ```
 
-Flags:
+| Flag | Meaning | Validation |
+|---|---|---|
+| `--device` | Result label; `psp-street` or `psp-1000` | Required; selects the default port |
+| `--port` | PSPLink base port | 1–65535; default 10000 / 11000 by label |
+| `--direction` | `read`, `write`, `duplex` | One of three |
+| `--block` | Transfer block size | Power of two, 1K–1M |
+| `--duration` | Window | ≥ 1000 ms |
+| `--warmup` | Leading time excluded from statistics | Shorter than `--duration`, default 1 s |
+| `--total` | Byte ceiling | ≥ one block; run ends at total or duration |
+| `--repeats` | Independent runs | ≥ 3 |
+| `--host-root` | Bridge directory (`host0:` root) | Absolute path; required for a real run |
+| `--output` | JSON result path | Writable directory |
+| `--allow-reset` | Permit resets between repeats | Off by default |
 
-| Flag | Meaning |
-|---|---|
-| `--device` | Label recorded in the result; `psp-street` or `psp-1000` |
-| `--port` | PSPLink base port (`10000` or `11000`) |
-| `--direction` | `read`, `write` or `duplex` |
-| `--block` | Transfer block size; `1K`, `4K`, `16K`, `64K`, up to `1M` where supported |
-| `--duration` | Measurement window |
-| `--repeats` | Independent runs; minimum 3 |
-| `--output` | JSON result path |
+### Result schema
 
-Device probe:
+One file per measured point:
 
-- Lives under `target/psp/usbmark/` and runs as a homebrew through PSPLink.
-- Reads/writes a known pattern over `host0:` using the existing bridge.
-- Timestamps with the device monotonic clock.
-- Writes a JSON/TSV result to `host0:` and reports sequence gaps.
-- A control ping is measured separately with `pspsh -p <port> -e "echo ping"` while bulk traffic runs; label it as control-plane responsiveness, not raw link RTT.
+```json
+{
+  "schema_version": 1,
+  "tool": "usbmark 0.1.0",
+  "started_utc": "2026-11-29T10:00:00Z",
+  "device": { "label": "psp-street", "port": 10000, "firmware": "6.6.0 (0x06060010)",
+              "psplink": "v3.2.1", "cpu_mhz": 333, "bus_mhz": 166 },
+  "environment": { "host_os": "Linux 6.x", "usbhostfs_pc_pid": 61303,
+                   "bridge_root": "/home/psp/galaga-host/a",
+                   "pspdev_revision": "bae0ac40", "probe_sha256": "…" },
+  "params": { "direction": "read", "block_bytes": 65536, "duration_ms": 30000,
+              "warmup_ms": 1000, "total_bytes": 4194304, "repeats": 3 },
+  "runs": [
+    { "index": 1, "bytes_moved": 4194304, "elapsed_us": 183000,
+      "mib_per_s": 21.86, "blocks": 64,
+      "min_us": 2400, "p50_us": 2800, "p95_us": 3300, "p99_us": 3900, "max_us": 5100,
+      "errors": 0, "sequence_gaps": 0, "short_reads": 0 }
+  ],
+  "summary": { "mib_per_s_median": 21.9, "spread_pct": 1.8, "publishable": true }
+}
+```
 
-Bridge rules:
-
-- Use the existing `usbhostfs_pc` processes; one per PID and base port.
-- If a benchmark needs exclusive interface access, stop the bridge cleanly after `pspsh exit`; never kill it mid-transfer.
-- Do not run two bridges for the same PID.
+Rules: `elapsed_us` and the latency fields come from the device clock. `bytes_moved` counts bytes whose pattern verified. `sequence_gaps` counts gaps the probe itself detected, not gaps inferred by the host.
 
 ## Committed scope
 
-| ID | Task | Owner | Size | State | Acceptance |
-|---|---|---|---|---|---|
-| S1-01 | Implement `tools/usbmark` host CLI | psp | M | In progress | Argument contract implemented and tested; transfer engine and JSON summary outstanding |
-| S1-02 | Build the device-side probe | psp | M | Ready | Runs through PSPLink on ports 10000/11000; known pattern; sequence gaps reported |
-| S1-03 | Measure the packet-size matrix | psp | M | Ready | Both PSPs; 1/4/16/64 KiB read, up to 1 MiB write, 4 MiB aggregate; 3 repeats |
-| S1-04 | Measure control responsiveness under load | psp | M | Ready | Control ping p50/p95 recorded while bulk runs; labelled as control-plane latency |
-| S1-05 | Record the baseline | psp | S | Ready | `docs/measurements/` entry for both devices with environment, hashes, method and raw logs |
-| S1-06 | Validate the user-mode probe path | psp | M | Ready | Probe runs on both PSPs without kernel privileges; kernel-only needs documented with ADR-0008 |
-| S1-07 | Revise protocol limits with measured values | psp | S | Ready | Max frames, rate assumptions and QoS budgets updated from evidence |
-| S1-08 | Groom Sprint 2 | psp | S | Ready | Sprint 2 backlog is Ready |
+| ID | Task | Owner | Size | Depends on | State | Acceptance |
+|---|---|---|---|---|---|---|
+| S1-01 | Implement the host orchestrator and result writer | psp | M | — | Ready | Copies and launches the probe over the existing bridge; reads `result.json`; aggregates repeats; writes the schema above; refuses a run without `--host-root`; on failure reports which step failed and does not write a partial result |
+| S1-02 | Build the device probe | psp | M | S1-01 | Ready | `usbmark.prx` builds with `psp-gcc`; moves a verifiable pattern over `host0:`; timestamps each block on the device clock; writes `result.json`; prints one `RESULT` line; free memory at start recorded; allocation failure reported, not swallowed |
+| S1-03 | Discover the block ceiling | psp | S | S1-02 | Ready | Doubling sweep 1K→1M per direction on both consoles; first failing size and its failure mode (short read, timeout, reset) recorded; ceiling documented before the matrix runs |
+| S1-04 | Measure the throughput matrix | psp | L | S1-03 | Ready | Both consoles; read and write at 1K/4K/16K/64K plus any size the ceiling allows; 4 MiB total; 3 repeats interleaved A-B-A; every point has within-run p50/p95/p99 and a repeat spread |
+| S1-05 | Measure control responsiveness under load | psp | M | S1-02 | Ready | Control probe issued while a 64K read saturates; p50/p95 recorded; labelled control-plane responsiveness, never link RTT; method and any concurrency limits stated |
+| S1-06 | Validate the user-mode probe path | psp | M | S1-02 | Ready | Probe runs with only `PSPLINK`/`USBHostFS` loaded; privileges actually used are listed; if a kernel PRX proves necessary, an ADR is written before any kernel code is added |
+| S1-07 | Record the baseline | psp | M | S1-04, S1-05 | Ready | `docs/measurements/YYYY-MM-DD-usb-baseline-<device>.md` per console with the required header, matrix, spread, raw artifact path and sha256; every figure labelled Measured |
+| S1-08 | Revise protocol limits with measured values | psp | S | S1-07 | Ready | Protocol §10 defaults and the class-limit table updated from evidence; `transport-audit.md` §4 "reported, not measured" rows replaced with findings; the 256 KiB chunk target confirmed or changed |
+| S1-09 | Groom Sprint 2 | psp | S | S1-08 | Ready | Sprint 2 backlog is Ready per the Definition of Ready; its freeze checklist points at the review document |
+
+## Implementation order
+
+1. **S1-02 stub, then S1-01.** The probe defines `result.json`; the host consumes it. Build the probe first so the schema is written by its producer, then the orchestrator.
+2. **S1-03 ceiling** before any matrix. A block size that the link rejects must be discovered once, deliberately, not as a mystery failure in the middle of the matrix.
+3. **S1-06 in parallel** with S1-03: same probe binary, run once with plugins unloaded, to prove user-mode is enough.
+4. **S1-04 read, then write.** Read first because it is the direction telemetry uses.
+5. **S1-05** after the read matrix, using the 64K point as the load.
+6. **S1-07** only when every point is publishable or explicitly marked noisy.
+7. **S1-08, S1-09** last, because they depend on the numbers.
+
+Street first for every task: it is the v1 reference. PSP-1000 second, and its results are compatibility data, not the baseline.
 
 ## Measurement matrix
 
-At minimum, record on both devices:
-
 | Dimension | Values |
 |---|---|
-| Device | PSP Street (port 10000), PSP-1000 (port 11000) |
-| Payload size | 1 KiB, 4 KiB, 16 KiB, 64 KiB read; up to 1 MiB write; 4 MiB aggregate transfer |
-| Direction | Host→device, device→host |
-| Concurrency | Bulk alone; bulk plus control ping |
-| Repetition | At least 3 runs per point |
-| Duration | Long enough to exclude startup; record the window |
-| Metrics | Sustained MiB/s, p50/p95/p99, errors, resets, drops, control latency |
+| Device | PSP Street port 10000 (baseline), PSP-1000 port 11000 (compatibility) |
+| Direction | Read (device→host) first, then write (host→device) |
+| Block | 1K, 4K, 16K, 64K, plus ceiling-permitting 256K/1M |
+| Total | 4 MiB per run |
+| Repeats | 3 minimum, interleaved A-B-A to expose drift |
+| Warm-up | First 1 s discarded |
+| Concurrency | Bulk alone; bulk plus control probe |
+| Metrics | MiB/s (median of repeat medians), per-block p50/p95/p99, errors, gaps, short reads, spread |
+| Excluded | The first run after a reset or a bridge start; any run with an unexplained reset |
 
-Do not report a single run as a throughput result. The published [case study](../analysis/psp-neural-networks.md) measured 22.81 MiB/s read and 14.90 MiB/s write for a 4 MiB transfer; reproduce or refute it on both consoles.
+The published case study reports 22.81 MiB/s read and 14.90 MiB/s write for a 4 MiB transfer ([`../analysis/psp-neural-networks.md`](../analysis/psp-neural-networks.md)). That is an **external, estimated** figure for this project until measured here. Reproducing or refuting it is a success condition of S1-04, not an assumption.
+
+`duplex` is accepted by the CLI but is not part of the published matrix this sprint; it is stretch scope.
+
+## Evidence and artifacts
+
+Every row filled before S1-07 closes:
+
+| Artifact | Path |
+|---|---|
+| Street baseline | `docs/measurements/2026-MM-DD-usb-baseline-psp-street.md` |
+| PSP-1000 baseline | `docs/measurements/2026-MM-DD-usb-baseline-psp-1000.md` |
+| Result JSON per point | `results/` locally, hashes quoted in the measurement file; not committed |
+| Raw logs and manifest | `/home/psp/evidence/usbmark/<date>/` |
+| Ceiling table | In the measurement file, §Method |
+| Control-plane results | In the measurement file, §Results |
+| Probe binary identity | `probe_sha256` in every result JSON |
+| Protocol updates | [`../specs/protocol.md`](../specs/protocol.md) §10 and the class-limit table |
+| Transport findings | [`../transport-audit.md`](../transport-audit.md) §4 |
 
 ## Stretch
 
-- Run the native GU and raylib-psp adapter stubs on both devices and record frame time.
-- Add a saturation test that intentionally exceeds the link and verifies drop reporting.
-- Add a clean link-loss and reconnect test.
+- Duplex measurement (simultaneous read and write).
+- A saturation test that deliberately exceeds the link and verifies gap reporting.
+- A clean link-loss and reconnect test.
+- Re-run one point with the other console's bridge root swapped in, to confirm the root does not affect throughput.
 
 ## Out of scope
 
-- Telemetry stream implementation.
-- Trace recording.
-- Remote Screen.
+- Telemetry stream implementation, trace recording, Remote Screen.
 - Raw-USB benchmarking outside the PSPLink/USBHostFS stack.
-- Final protocol tuning beyond the measured limits.
+- Kernel PRX work.
+- Changing console clocks, CFW, plugins or `psplink.ini`.
+- Protocol tuning beyond the measured limits.
 
 ## Dependencies and risks
 
 | Item | Impact | Mitigation | Status |
 |---|---|---|---|
-| Existing `usbhostfs_pc` bridges own the USB interfaces | Cannot start a second bridge | Use the existing bridge; stop cleanly only if exclusive access is required | Open |
-| Bridge killed mid-transfer | PSP side left mid-operation | Close `pspsh` first; never kill `usbhostfs_pc` abruptly | Open |
-| USB driver or cable instability | Noisy results | Repeat runs; record resets; change cable/host port | Open |
-| Host OS scheduling noise | Latency outliers | Record host load; use multiple runs | Open |
-| Control traffic starves | Feature unusable under load | Measure explicitly; apply QoS design | Open |
-| PSP-1000 has very little free memory | Probe allocation may fail | Keep the probe small; report allocation failure; no 512 KiB assumption | Open |
+| Bridges serve another project's directories | Writing at the root could destroy its files | Only `usbmark/` subdirectory; `--host-root` explicit; no deletes | Handled |
+| `resetonexit=1` on the Street | `exit` resets the console mid-sprint | Always `close`; `--allow-reset` opt-in | Handled |
+| PSP-1000 free memory ~764 KiB | Probe allocation may fail | Probe stays small; allocation failure reported; no 512 KiB assumption | Open |
+| Reset leaves stale bridge state | First run after a reset is not representative | Exclude the first run after a reset or bridge start | Open |
+| Thermal or USB drift across a long matrix | Silent trend in the numbers | Interleaved A-B-A and the 5 % spread rule | Open |
+| `pspsh` concurrency for the control probe | Two shells on one bridge may not be supported | Verify first; if not, measure control inside the probe instead | Open |
+| Raw logs are gitignored | Evidence could be lost | Fixed location outside the repo, hashes in the measurement file | Handled |
+| A point that never publishes within 5 % | Blocks S1-07 | Record as noisy with spread and reason; do not use it for limits | Accepted |
+| PRX transfer over a busy link | Long waits, apparent hang | Timeout sized to the total; failure named, not retried blindly | Open |
 
-## Decisions needed
+## Decisions
 
-| Decision | Adopted | Needed by | ADR |
+| Decision | Adopted | Needed by | Record |
 |---|---|---|---|
-| Agent privilege | User-mode first; optional kernel PRX | S1-06 | [ADR-0008](../decisions/0008-target-agent-privilege.md) |
-| Benchmark transport | PSPLink/USBHostFS, not raw USB | S1-01 | Record in sprint |
-| Initial telemetry budget | Derived from measured throughput | S1-07 | Update protocol spec |
-| Bulk capture policy | Opt-in, credit-gated | S1-07 | [ADR-0005](../decisions/0005-usb-link-qos.md) |
-
-## Evidence and artifacts
-
-- Measurement file under [`../measurements/`](../measurements/README.md):
-- Raw logs:
-- Per-device result JSON:
-- Device identity and commit hashes:
-- Control-ping results:
-- Protocol spec updates:
+| Drive model | Attach-first; reset only with `--allow-reset` and approval | S1-01 | This sprint |
+| Who measures | Probe times on device; host is a cross-check only | S1-01 | This sprint |
+| Statistics | Within-run percentiles; across-run medians and spread | S1-04 | This sprint |
+| Publishability | Spread ≤ 5 %, else one more repeat, else marked noisy | S1-04 | This sprint |
+| Raw artifacts | Outside the repo at `/home/psp/evidence/usbmark/` | S1-07 | This sprint |
+| Benchmark transport | PSPLink/USBHostFS, not raw USB | S1-01 | This sprint |
+| Agent privilege | User-mode first; kernel only on evidence | S1-06 | [ADR-0008](../decisions/0008-target-agent-privilege.md) |
+| Bulk capture policy | Opt-in, credit-gated | S1-08 | [ADR-0005](../decisions/0005-usb-link-qos.md) |
 
 ## Definition of Done
 
-- [ ] `usbmark` host tool builds and runs headlessly.
-- [ ] Device probe runs through PSPLink on both ports.
-- [ ] Throughput and latency matrix recorded for both PSPs with repetitions.
-- [ ] Control responsiveness measured under bulk load.
-- [ ] No unexplained packet loss or reset.
-- [ ] User-mode probe path validated; kernel-only needs recorded.
-- [ ] Protocol limits updated from measured values.
+- [ ] `usbmark` builds headlessly and its argument contract is covered by tests (already true for the parser).
+- [ ] `usbmark` completes a real run end to end on the Street: probe launched, result read, JSON written.
+- [ ] The block ceiling is known per console per direction, with its failure mode.
+- [ ] Read and write throughput recorded for both consoles, every point with within-run percentiles and a repeat spread.
+- [ ] No point is published without its spread, and every noisy point says why.
+- [ ] Control responsiveness measured under load and labelled as control-plane, not RTT.
+- [ ] User-mode sufficiency stated explicitly, with the privileges actually used.
+- [ ] Both measurement files exist with the required header and quote raw artifact hashes.
+- [ ] Protocol §10 and the transport audit §4 are updated from evidence, or a finding says why not.
+- [ ] `./scripts/ci-local.sh` passes and `mkdocs build --strict` passes.
 - [ ] Sprint 2 backlog is Ready.
-- [ ] `mkdocs build --strict` passes if docs changed.
 
 ## Retrospective
 
@@ -165,9 +288,12 @@ Do not report a single run as a throughput result. The published [case study](..
 ## Links
 
 - [Sprint process](README.md)
+- [Transport audit](../transport-audit.md)
+- [Protocol and trace v0 review](../specs/protocol-trace-v0-review.md)
 - [Hardware matrix](../hardware.md)
 - [Checkout matrix](../checkouts.md)
 - [Measurement policy](../measurements/README.md)
+- [Benchmark environment contract](../specs/benchmarking.md)
 - [Protocol spec](../specs/protocol.md)
 - [USB QoS decision](../decisions/0005-usb-link-qos.md)
 - [Target-agent privilege](../decisions/0008-target-agent-privilege.md)

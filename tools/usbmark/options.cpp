@@ -127,6 +127,10 @@ ParseResult parse(const std::vector<std::string_view>& args) {
       result.status = ParseStatus::help;
       return result;
     }
+    if (flag == "--allow-reset") {
+      options.allow_reset = true;
+      continue;
+    }
     if (i + 1 >= args.size()) {
       result.status = ParseStatus::error;
       result.error = std::string(flag) + " needs a value";
@@ -186,6 +190,22 @@ ParseResult parse(const std::vector<std::string_view>& args) {
         return result;
       }
       options.duration = *duration;
+    } else if (flag == "--warmup") {
+      const auto warmup = parse_duration(value);
+      if (!warmup) {
+        result.status = ParseStatus::error;
+        result.error = "--warmup is not a duration: " + std::string(value);
+        return result;
+      }
+      options.warmup = *warmup;
+    } else if (flag == "--total") {
+      const auto total = parse_size(value);
+      if (!total || *total == 0) {
+        result.status = ParseStatus::error;
+        result.error = "--total is not a byte count: " + std::string(value);
+        return result;
+      }
+      options.total_bytes = *total;
     } else if (flag == "--repeats") {
       const auto repeats = parse_unsigned(value);
       if (!repeats || *repeats < kMinRepeats) {
@@ -194,6 +214,13 @@ ParseResult parse(const std::vector<std::string_view>& args) {
         return result;
       }
       options.repeats = static_cast<unsigned>(*repeats);
+    } else if (flag == "--host-root") {
+      if (value.empty() || value.front() != '/') {
+        result.status = ParseStatus::error;
+        result.error = "--host-root must be an absolute path; got " + std::string(value);
+        return result;
+      }
+      options.host_root = std::string(value);
     } else if (flag == "--output") {
       if (value.empty()) {
         result.status = ParseStatus::error;
@@ -211,6 +238,16 @@ ParseResult parse(const std::vector<std::string_view>& args) {
   if (!device_set) {
     result.status = ParseStatus::error;
     result.error = "--device is required (psp-street or psp-1000)";
+    return result;
+  }
+  if (options.warmup >= options.duration) {
+    result.status = ParseStatus::error;
+    result.error = "--warmup must be shorter than --duration";
+    return result;
+  }
+  if (options.total_bytes != 0 && options.total_bytes < options.block_bytes) {
+    result.status = ParseStatus::error;
+    result.error = "--total must be at least one --block";
     return result;
   }
   if (!port_set) {

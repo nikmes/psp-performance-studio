@@ -16,19 +16,28 @@ void print_help() {
 
 Usage:
   usbmark --device <label> [--port <n>] [--direction read|write|duplex]
-          [--block 1K|4K|16K|64K|1M] [--duration 30s] [--repeats 3]
-          [--output <path.json>]
+          [--block 1K|4K|16K|64K|1M] [--duration 30s] [--warmup 1s]
+          [--total 4M] [--repeats 3] [--host-root <dir>]
+          [--output <path.json>] [--allow-reset]
 
 Flags:
-  --device     Label recorded in the result; psp-street or psp-1000.
-               The label selects the default PSPLink base port.
-  --port       PSPLink base port; 10000 for psp-street, 11000 for psp-1000.
-  --direction  read (device to host), write (host to device) or duplex.
-  --block      Transfer block size, a power of two from 1K to 1M. Default 64K.
-  --duration   Measurement window, at least 1000ms. Default 30s.
-  --repeats    Independent runs, at least 3. Default 3.
-  --output     JSON result path. Without it the summary goes to stdout.
-  -h, --help   This text.
+  --device       Label recorded in the result; psp-street or psp-1000.
+                 The label selects the default PSPLink base port.
+  --port         PSPLink base port; 10000 for psp-street, 11000 for psp-1000.
+  --direction    read (device to host), write (host to device) or duplex.
+  --block        Transfer block size, a power of two from 1K to 1M. Default 64K.
+  --duration     Measurement window, at least 1000ms. Default 30s.
+  --warmup       Leading time excluded from statistics. Default 1s.
+  --total        Stop after this many bytes, or at --duration, whichever is
+                 first. Without it the run is duration-bound.
+  --repeats      Independent runs, at least 3. Default 3.
+  --host-root    Absolute path of this console's host0: directory, i.e. the
+                 bridge's working directory. Artifacts go in <host-root>/usbmark/.
+                 Required for a real run; optional for a plan echo.
+  --output       JSON result path. Without it the summary goes to stdout.
+  --allow-reset  Permit the harness to reset the console between runs.
+                 Off by default: the harness attaches to a running probe.
+  -h, --help     This text.
 
 The link is measured through PSPLink/USBHostFS, not raw USB, because that is
 the transport the product uses. Control-plane responsiveness is measured
@@ -83,7 +92,16 @@ int main(int argc, char** argv) {
   std::cout << "  block      " << format_bytes(options.block_bytes) << " ("
             << options.block_bytes << " bytes)\n";
   std::cout << "  duration   " << format_duration(options.duration) << '\n';
+  std::cout << "  warmup     " << format_duration(options.warmup) << '\n';
+  std::cout << "  total      "
+            << (options.total_bytes == 0 ? "<duration-bound>"
+                                         : format_bytes(options.total_bytes))
+            << '\n';
   std::cout << "  repeats    " << options.repeats << '\n';
+  std::cout << "  host root  "
+            << (options.host_root.empty() ? "<unset>" : options.host_root + "/usbmark")
+            << '\n';
+  std::cout << "  reset      " << (options.allow_reset ? "allowed" : "attach only") << '\n';
   std::cout << "  output     " << (options.output.empty() ? "<stdout>" : options.output)
             << '\n';
   std::cout << "\nSkeleton build: the plan above is validated, no transfer is issued.\n";
