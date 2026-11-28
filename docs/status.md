@@ -44,8 +44,6 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 | GitHub Actions billing/spending limit | Hosted CI jobs cannot start | Resolve GitHub billing; local build/test/docs are the current evidence | TBD |
 | PSPLink Next / USBHostFS fork path | Blocks Sprint 1 and transport work | Confirm local/private location in Sprint 0 | TBD |
 | PSPProfiler and PSP-GPLab locations | Blocks target-agent and benchmark work | Confirm paths and owners in Sprint 0 | TBD |
-| Test framework choice | Blocks the first test skeleton | Choose Catch2, doctest or GoogleTest in Sprint 0 | TBD |
-| Target-agent privilege | Blocks the instrumented path | Record an ADR after the Sprint 1 probe | TBD |
 | Profiler block at `0xBC400000` | Unknown capability | Probe access and semantics in Phase 0/2 | TBD |
 
 ## Decisions due
