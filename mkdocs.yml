@@ -55,6 +55,7 @@ nav:
           - 2 Protocol and trace v0: sprints/sprint-02-protocol-trace-v0.md
       - Telemetry:
           - Overview: sprints/phase-1.md
+          - 3 Live channel: sprints/sprint-03-live-channel.md
       - Profiler:
           - Overview: sprints/phase-2.md
       - Graphics:

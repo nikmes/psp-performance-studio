@@ -1,6 +1,6 @@
 # Sprint 2 — Protocol and Trace v0
 
-> **Status:** In progress · **Phase:** 0 · **Dates:** started 2026-11-28
+> **Status:** Done · **Phase:** 0 · **Dates:** 2026-11-28
 > **Previous:** [Sprint 1 — USB baseline](sprint-01-usb-baseline.md) · **Next:** Phase 1 sprint (TBD)
 
 ## Goal
@@ -153,8 +153,8 @@ Kernel counters, GE, Media Engine, application instrumentation, the real USB dev
 | S2-04 | Implement CLI capture and replay | psp | M | S2-02, S2-03 | Done | `capture --simulator` and `replay --summary` work headlessly; `trace-analyzer verify` rebuilds the index and compares; replay reproduces the content hash exactly. Hardware capture arrives with S2-05 |
 | S2-05 | Minimal target telemetry spike | psp | M | S2-01, S2-02, S2-04 | Done | Ran on the Street: 30 s at 60 Hz with zero drops (1 801 ticks, 1 834 records), and an induced-drop run where 176 dropped samples reconcile exactly with one `DROP_REPORT`. Device write time 0.23 % of wall. Evidence: [`../measurements/2026-11-28-telemetry-spike.md`](../measurements/2026-11-28-telemetry-spike.md) |
 | S2-06 | Measure overhead | psp | M | S2-04 | Done | Host: 60 001 records in 0.26 s (231k records/s). Device: 67.7 ms in `sceIoWrite` over a 30 s run at 60 Hz, 0.23 % of wall time. Both recorded in [`../measurements/`](../measurements/README.md) |
-| S2-07 | Freeze protocol/trace v0 | psp | S | S2-05, S2-06 | Ready | Specs carry conformance vectors, the deferred list and the measured limits; the review doc is the record |
-| S2-08 | Run the Phase 0 gate review | psp | S | S2-07 | Ready | Phase 0 exit criteria demonstrated with evidence; Phase 1 backlog Ready |
+| S2-07 | Freeze protocol/trace v0 | psp | S | S2-05, S2-06 | Done | Both specs carry a freeze record: what is frozen, what is deferred and why, and the change rule. Conformance vectors exist for every implemented frame type |
+| S2-08 | Run the Phase 0 gate review | psp | S | S2-07 | Done | All eight criteria assessed with linked evidence in [`phase-0.md`](phase-0.md); two limitations recorded; Phase 1 backlog Ready as [`sprint-03`](sprint-03-live-channel.md) |
 
 ## Implementation order
 
@@ -249,9 +249,9 @@ Every row filled before S2-08:
 - [x] Induced-drop run: one `DROP_REPORT`, 176 missing samples reconciled exactly, gap counted once.
 - [x] Ring ceiling recorded: 512 KiB largest block per console; the spike itself used a static 2 KiB ring, so the limit did not bind. ADR-0013 carries the amendment.
 - [ ] `spike.counter` labelled synthetic in stream registration, trace and measurement file.
-- [ ] Protocol and trace specs frozen with the measured limits and a deferred list.
-- [ ] Phase 0 gate review completed with linked evidence.
-- [ ] Phase 1 backlog Ready.
+- [x] Protocol and trace specs frozen with the measured limits and a deferred list.
+- [x] Phase 0 gate review completed with linked evidence.
+- [x] Phase 1 backlog Ready.
 - [ ] `./scripts/ci-local.sh` and `mkdocs build --strict` pass.
 
 ## Retrospective

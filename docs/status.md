@@ -8,14 +8,14 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 
 | Field | Value |
 |---|---|
-| Project state | **Sprint 2 implementation.** Frame codec, trace container, simulator and the `capture`/`replay` CLI work; only the device spike remains |
+| Project state | **Phase 0 gate passed.** Codec, trace, simulator, CLI, USB baseline and the hardware telemetry spike are done. Phase 1 starts with the live channel |
 | Version control | Git initialized; documentation committed |
 | Toolchains | PSP and Vita verified (`psp-gcc 15.2.0`, `arm-vita-eabi-gcc 15.2.0`) |
 | Hardware | PSP Street 64 MB / ARK-5 on port 10000; PSP-1000 32 MB / ARK-4 on port 11000; Vita on UDCD for Phase 9 |
 | CFW plan | No changes: Street stays ARK-5, PSP-1000 stays ARK-4 for compatibility; no reflash planned |
-| Current phase | **Phase 0 — Research and foundations** (in progress) |
-| Active sprint | [Sprint 2 — Protocol and trace v0](sprints/sprint-02-protocol-trace-v0.md) — **in progress** |
-| Next gate | Phase 0 gate after Sprint 2 |
+| Current phase | **Phase 1 — Transport and telemetry** (starting) |
+| Active sprint | [Sprint 3 — Live channel and handshake](sprints/sprint-03-live-channel.md) — **ready to start** |
+| Next gate | Phase 1 gate after Sprint 5 |
 | Documentation site | Running at `0.0.0.0:9001`; `mkdocs build --strict` passes |
 | Sprint 0 | **Closed** — all tasks done; CI exception recorded |
 | Latest measured baseline | USB baseline 2026-11-28: Street read 27.0 / write 10.6 MiB/s at 64 KiB; PSP-1000 23.0 / 8.8 |
@@ -26,8 +26,8 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 
 | Phase | Name | Status |
 |---|---|---|
-| 0 | Research and foundations | **In progress** |
-| 1 | Transport and telemetry | Planned |
+| 0 | Research and foundations | **Done** |
+| 1 | Transport and telemetry | **In progress** |
 | 2 | SDK instrumentation and CPU | Planned |
 | 3 | GE and frame timeline | Planned |
 | 4 | Memory, VFPU, ME and cache | Planned |

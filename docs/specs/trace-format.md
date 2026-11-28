@@ -1,6 +1,6 @@
 # Trace Format
 
-> **Status:** Draft v0.1 · **Last updated:** 2026-11-24
+> **Status:** **Frozen v0** · **Last updated:** 2026-11-28
 
 This spec defines the on-disk recording produced by the Flight Recorder and consumed by replay and analysis. It is not implemented. The layout may change before v0 is frozen in Phase 0.
 
@@ -222,3 +222,28 @@ Resolved in [`protocol-trace-v0-review.md`](protocol-trace-v0-review.md); do not
 | Multi-device recordings | One file per device; out of scope for v1 |
 
 Still open: whether a zstd dictionary is worth generating per project, and the measured cost of a chunk decode on the target host. Both need real recordings.
+
+## 11. Freeze record
+
+**Frozen as v0 on 2026-11-28, at the Phase 0 gate.**
+
+Frozen here:
+
+- file header, `META` prefix and checksum rules;
+- the 44-byte chunk header, both checksums, and the 256 KiB chunk target;
+- the 32-byte `FTR!` footer and its position as the last 32 bytes;
+- 32-byte index entries and the rule that a rescan must reproduce the index;
+- record header and `record_len` meaning;
+- partial-file behaviour: `.partial`, scan on open, mark partial;
+- `codec = none` for v0.
+
+Deferred:
+
+| Item | Deferred to | Reason |
+|---|---|---|
+| zstd chunks | Phase 1+ | No codec in the build; readers already refuse unsupported codecs |
+| Typed metadata records | Phase 1 | Opaque bytes with a checksum carry what exists so far |
+| Derived summaries in the catalog | Phase 1 | The catalog stays rebuildable |
+| Record types for GE and CPU streams | Phases 2–3 | The record envelope already carries unknown types by length |
+
+Change rule: as for the protocol — additive is a minor version, breaking needs an ADR.

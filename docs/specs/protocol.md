@@ -1,6 +1,6 @@
 # Host↔Device Protocol
 
-> **Status:** Draft v0.1 · **Last updated:** 2026-11-24
+> **Status:** **Frozen v0** · **Last updated:** 2026-11-28
 
 This is the intended wire contract between the host core and the PSP target agent. It is not implemented. The layout may change before v0 is frozen in Phase 0.
 
@@ -321,3 +321,28 @@ Still open, owned by hardware evidence:
 - Exact PSPLink/USBHostFS device API constraints (packet size, blocking behaviour, buffer ownership) — [Sprint 1](../sprints/sprint-01-usb-baseline.md).
 - Whether credit-based flow control is needed for a 60 Hz telemetry load or is over-engineering — [Sprint 1](../sprints/sprint-01-usb-baseline.md).
 - Conformance test vectors and a reference decoder — committed in [Sprint 2](../sprints/sprint-02-protocol-trace-v0.md).
+
+## 14. Freeze record
+
+**Frozen as v0 on 2026-11-28, at the Phase 0 gate.**
+
+Frozen here:
+
+- the 36-byte header, field order and both checksum rules;
+- class limits and class resolution, with 64 KiB as a chosen margin below a measured 512 KiB ceiling;
+- frame types and error codes;
+- `STREAM_INFO`, `TELEMETRY` and `DROP_REPORT` payload bytes, with fixed and variable sample layouts;
+- session lifecycle and version rules;
+- drop-report semantics: one report per gap, authoritative over `seq`.
+
+Deferred, and why:
+
+| Item | Deferred to | Reason |
+|---|---|---|
+| `HELLO`, `CAPS`, `CONFIG` payload bytes | Sprint 3 | Both sides must exist before the bytes are settled |
+| Credit-based flow control | Sprint 3 or later | Measured link is latency-bound at 60 Hz; credits may be unnecessary |
+| zstd compression | Phase 1+ | Host-side only; no codec implemented yet |
+| Bulk frame usage | Phase 1 | Envelope exists; nothing produces bulk objects yet |
+| Multi-device sessions | Phase 9 | v1 is one device per session |
+
+Change rule: an additive change is a minor version and edits this document. Anything that changes a frozen field's meaning needs an ADR.

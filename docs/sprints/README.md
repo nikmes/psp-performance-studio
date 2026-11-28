@@ -91,7 +91,8 @@ A sprint item is Done when:
 |---|---|---|---|
 | [0](sprint-00-kickoff.md) | 0 | Repo bootstrap, checkouts, hardware and contract review | **Done** |
 | [1](sprint-01-usb-baseline.md) | 0 | Measure USB throughput and latency before designing around it | **Done** |
-| [2](sprint-02-protocol-trace-v0.md) | 0 | Freeze protocol/trace v0 and prove the headless pipeline | **In progress** |
+| [2](sprint-02-protocol-trace-v0.md) | 0 | Freeze protocol/trace v0 and prove the headless pipeline | **Done** |
+| [3](sprint-03-live-channel.md) | 1 | Live channel and session handshake | **Ready** |
 
 ## 8. Related documents
 
