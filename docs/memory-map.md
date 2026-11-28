@@ -56,6 +56,8 @@ When documents disagree, the higher entry wins:
 | [`analysis/README.md`](analysis/README.md) | Reference implementation study plan, analysis questions and findings template | Living |
 | [`analysis/psp-neural-networks.md`](analysis/psp-neural-networks.md) | Case study: VFPU throughput, I-cache, USBHostFS, profiler registers and PPSSPP caveats | Reference |
 | [`analysis/graphics-libraries.md`](analysis/graphics-libraries.md) | Graphics library research matrix, raylib-psp subsystem mapping, B01–B30 benchmarks and EXP001–EXP020 | Proposed backlog |
+| [`analysis/raylib-psp.md`](analysis/raylib-psp.md) | Method study of the raylib-psp measurement harness: approval guard, frame-indexed scenes, STAT/SPLIT, driver substitution | Draft |
+| [`transport-audit.md`](transport-audit.md) | Host↔console topology, live probe results, PSPLink quirks, unverified transport properties | Accepted |
 | [`measurements/README.md`](measurements/README.md) | Measured evidence policy, environment header and measurement template | Living |
 | [`sprints/README.md`](sprints/README.md) | Sprint cadence, phase-to-sprint map, Definition of Ready/Done | Proposed |
 | [`sprints/phase-0.md`](sprints/phase-0.md) … [`sprints/phase-9.md`](sprints/phase-9.md) | Per-phase sprint indexes and planned sprint sequences (all ten phase pages) | Living |
@@ -82,6 +84,7 @@ When documents disagree, the higher entry wins:
 | [`decisions/0016-distribution-and-licensing-gate.md`](decisions/0016-distribution-and-licensing-gate.md) | No binary distribution until a license is chosen | Accepted |
 | [`specs/README.md`](specs/README.md) | Specification index, status and writing rules | Living |
 | [`specs/protocol.md`](specs/protocol.md) | Host↔device framing, session lifecycle, telemetry schema, flow control | Draft |
+| [`specs/protocol-trace-v0-review.md`](specs/protocol-trace-v0-review.md) | Frozen framing decisions, five ambiguity fixes, eleven closed open questions | Accepted |
 | [`specs/measurement-methods.md`](specs/measurement-methods.md) | How each metric is obtained, its overhead, fidelity and fallback | Draft |
 | [`specs/trace-format.md`](specs/trace-format.md) | Recording container, chunks, compression, indexing, crash safety | Draft |
 | [`specs/target-runtime.md`](specs/target-runtime.md) | PSP-side agent, privilege, memory budget, threads, crash handling, firmware matrix | Draft |

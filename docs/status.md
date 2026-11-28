@@ -8,16 +8,18 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 
 | Field | Value |
 |---|---|
-| Project state | **Sprint 0 implementation**; headless CLI, one test and CI exist; measurement features not started |
+| Project state | **Sprint 1 implementation**; Sprint 0 closed. Headless CLI, local CI, protocol/trace review and transport audit exist; `usbmark` skeleton started; no measurement results yet |
 | Version control | Git initialized; documentation committed |
 | Toolchains | PSP and Vita verified (`psp-gcc 15.2.0`, `arm-vita-eabi-gcc 15.2.0`) |
 | Hardware | PSP Street 64 MB / ARK-5 on port 10000; PSP-1000 32 MB / ARK-4 on port 11000; Vita on UDCD for Phase 9 |
 | CFW plan | No changes: Street stays ARK-5, PSP-1000 stays ARK-4 for compatibility; no reflash planned |
 | Current phase | **Phase 0 — Research and foundations** (in progress) |
-| Active sprint | [Sprint 0 — Kickoff](sprints/sprint-00-kickoff.md) — **in progress** |
+| Active sprint | [Sprint 1 — USB baseline](sprints/sprint-01-usb-baseline.md) — **in progress** |
 | Next gate | Phase 0 gate after Sprint 2 |
 | Documentation site | Running at `0.0.0.0:9001`; `mkdocs build --strict` passes |
+| Sprint 0 | **Closed** — all tasks done; CI exception recorded |
 | Latest measured baseline | None yet; first is the Sprint 1 USB baseline |
+| CI | `scripts/ci-local.sh` passes; hosted GitHub Actions disabled pending billing |
 | V1 boundary | Windows-only UI, PSP only, one model/CFW baseline, one workload family, no Remote Screen/plugin API/macOS |
 
 ## Phase status
@@ -39,12 +41,12 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 
 | Item | Impact | Next action | Owner |
 |---|---|---|---|
-| Exact PSP/Vita model revisions and CFW versions | Support-matrix precision | Confirm labels/system settings in Sprint 0 | TBD |
+| Exact PSP model revision strings and ARK version | Support-matrix precision | Label/system-settings check during Sprint 1 device setup | TBD |
 | PSP-1000 has ~764 KiB free after PSPLink | Limits ring buffer and agent footprint | Use the 128–256 KiB low-memory profile; measure after unloading non-essential plugins | TBD |
-| GitHub Actions billing/spending limit | Hosted CI is disabled until resolved | Re-enable with `gh workflow enable CI`; local build/test/docs are the current evidence | TBD |
-| PSPLink Next / USBHostFS fork path | Blocks Sprint 1 and transport work | Confirm local/private location in Sprint 0 | TBD |
-| PSPProfiler and PSP-GPLab locations | Blocks target-agent and benchmark work | Confirm paths and owners in Sprint 0 | TBD |
-| Profiler block at `0xBC400000` | Unknown capability | Probe access and semantics in Phase 0/2 | TBD |
+| GitHub Actions billing/spending limit | Hosted CI stays disabled | Re-enable with `gh workflow enable CI` on instruction; `scripts/ci-local.sh` is the interim gate | TBD |
+| Five transport properties unmeasured (packet size, blocking, buffer ownership, throughput, latency) | Sets the frame ceiling and whether credit flow control is justified | Measured by [Sprint 1](sprints/sprint-01-usb-baseline.md) | TBD |
+| PSPProfiler and PSP-GPLab are absent from this machine | Blocks target-agent reuse and GPLab comparison, not Phase 0 | Stub in-repo; study moves to Phase 5 | TBD |
+| Profiler block at `0xBC400000` | Unknown capability | Probe access and semantics in Phase 2 | TBD |
 
 ## Decisions due
 
@@ -61,11 +63,10 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 
 ## Next actions
 
-1. Execute [Sprint 0 — Kickoff](sprints/sprint-00-kickoff.md): repository, toolchains, checkouts, hardware, protocol/trace review and reference study.
-2. Run `./scripts/check-toolchains.sh` to confirm both SDKs after any environment change.
-3. Run [Sprint 1 — USB baseline](sprints/sprint-01-usb-baseline.md).
-4. Run [Sprint 2 — Protocol and trace v0](sprints/sprint-02-protocol-trace-v0.md).
-5. Hold the Phase 0 gate review and update this page.
+1. Execute [Sprint 1 — USB baseline](sprints/sprint-01-usb-baseline.md): finish `usbmark` on host and target, then measure both consoles.
+2. Run `./scripts/ci-local.sh` before every push while hosted CI is disabled.
+3. Run [Sprint 2 — Protocol and trace v0](sprints/sprint-02-protocol-trace-v0.md) against the frozen decisions in [`specs/protocol-trace-v0-review.md`](specs/protocol-trace-v0-review.md).
+4. Hold the Phase 0 gate review and update this page.
 
 ## Links
 

@@ -6,25 +6,27 @@ PSP Performance Studio is a planned desktop development environment for PlayStat
 
 The architecture is inspired by TMOG and separates the measurement engine from the presentation layer: a platform-independent C++ core does all measurement and is consumed by native front ends on Windows, Linux and macOS, as well as by command-line tools and CI.
 
-### Current state: Sprint 0 in progress
+### Current state: Sprint 1 in progress
 
-The repository contains the **headless CMake skeleton, `psp-studio-cli --version`, one doctest test and the CI workflow**. Measurement features, target agents and the UI are not implemented. The Git repository is initialized. The tree contains:
+Sprint 0 is closed. The repository contains a **headless CMake build, `psp-studio-cli --version`, a doctest suite, a local CI script, and the `usbmark` argument contract**. No measurement has been taken, and target agents and the UI are not implemented. The tree contains:
 
 | Path | Purpose |
 |---|---|
 | `README.md` | Project entry point |
 | `.gitignore`, `.clang-format` | Repository hygiene and C++ formatting |
-| `CMakeLists.txt`, `CMakePresets.json`, `core/`, `tools/cli/`, `tests/` | Headless build, CLI and first test |
-| `.github/workflows/ci.yml` | Host build/test and strict docs CI |
+| `CMakeLists.txt`, `CMakePresets.json`, `core/`, `tools/cli/`, `tests/` | Headless build, CLI and doctest suite |
+| `tools/usbmark/`, `target/psp/usbmark/` | USB baseline harness: host argument contract (implemented) and device probe contract (not implemented) |
+| `scripts/ci-local.sh` | **Interim CI**: host debug+release builds, tests, strict docs, toolchain check |
+| `.github/workflows/ci.yml` | Hosted CI, **disabled** until GitHub Actions billing is resolved; do not enable without instruction |
 | `third_party/doctest/` | Vendored doctest v2.5.3 (MIT) |
 | `cmake/toolchains/`, `scripts/env-*.sh`, `target/{psp,vita}/` | Per-target toolchain selection and device backend scaffolding |
 | `mkdocs.yml`, `requirements-docs.txt` | Documentation site configuration and pinned tooling |
 | `psp-performance-studio-full-architecture.md` | Original design memo, retained for rationale |
 | `psp-development-chat.md`, `psp-development-chat-image.png` | Reconstructed discussion export and its screenshot; source material for the broader ecosystem aim and graphics research, not verified data |
-| `docs/` | Maintained project documentation: memory map, overview, vision, ecosystem, hardware matrix, raylib-psp promise, delivery model, status, phases, sprint plans, architecture, repository structure, ADRs, draft specs, risks, open questions, checkouts, measurements and research |
+| `docs/` | Maintained project documentation: memory map, overview, vision, ecosystem, hardware matrix, transport audit, raylib-psp promise, delivery model, status, phases, sprint plans, architecture, repository structure, ADRs, specs and their v0 review, risks, open questions, checkouts, measurements and research |
 | `ai-memory.db`, `ai-memory.db-shm`, `ai-memory.db-wal`, `ai-memory.db.deferred-audit.journal` | Local state of the `ai-memory` MCP server; not project source |
 
-The product is early: only the headless version skeleton and one test exist. Measurement, transport, recorder, UI and target-agent features are still proposals. Read `docs/memory-map.md`, the relevant document, and check the tree before acting.
+The product is early: only the headless version skeleton, the CLI argument contract and the test suite exist. Measurement, transport, recorder, UI and target-agent features are still proposals. Read `docs/memory-map.md`, the relevant document, and check the tree before acting.
 
 The maintained source-of-truth order is: accepted ADRs under `docs/decisions/`, then accepted specs under `docs/specs/`, then the project documents under `docs/`, then the original memo. The index is `docs/memory-map.md`.
 

@@ -77,6 +77,10 @@ Size limits:
 
 A receiver that sees a length above its class limit treats the frame as corrupt and resynchronizes.
 
+### Compression
+
+v0 has exactly one codec: zstd. A frame with `flags` bit 3 set begins its payload with a little-endian `u32 uncompressed_len`, which the receiver validates against the class limit before decompressing. Any other leading byte pattern is `ERROR(BAD_FRAME)`. Control frames are never compressed; a future codec requires a new flag bit and a minor-version bump. Compression runs on the host in v0 — see [`protocol-trace-v0-review.md`](protocol-trace-v0-review.md) §4.
+
 ## 6. Frame types
 
 | Value | Name | Class | Purpose |
@@ -133,6 +137,8 @@ Rules:
 - The host must not send `START` before `CONFIG` is acknowledged.
 - `RESET` may be sent by either side at any time. It discards the session; the host reconnects.
 - `CLOSE` finalizes the session gracefully; the device must stop streaming before acknowledging.
+- `ACK` is addressed by the pair (`stream_id`, `seq`); control frames use `stream_id = 0`. An `ACK` for an unknown `stream_id` is `ERROR(BAD_CONFIG)`.
+- `HEARTBEAT` carries `t1_host_send_us` (u64). `HEARTBEAT_ACK` echoes `t1_host_send_us` and adds `t2_device_recv_us` and `t3_device_send_us` (u64 each). The host pairs the echo with its own `t4_host_recv_us` and stores the clock offset in session metadata. Without the echo the sample is unusable and no offset may be invented.
 
 ## 8. Version negotiation and capabilities
 
@@ -261,11 +267,19 @@ Recovery:
 
 ## 13. Open questions
 
-- Exact constraints of the PSPLink Next device API (packet size, blocking behaviour, buffer ownership).
-- Whether transport-level retransmission is available or whether loss must be tolerated end to end.
-- Whether zstd is practical on the PSP for bulk chunks or only on the host.
-- Multi-device sessions: one stream namespace per device or a global one.
-- Whether `EVENT` and `TELEMETRY` should share sequence space.
-- How the Vita target agent authenticates or pairs with the host (Phase 9).
-- Whether metric IDs are globally unique or namespaced per device type.
-- Conformance test vectors and a reference decoder.
+Resolved in [`protocol-trace-v0-review.md`](protocol-trace-v0-review.md); do not reopen them here.
+
+| Question | Resolution |
+|---|---|
+| Compression on the device | Host-side only in v0 (ADR-0002); zstd is the sole codec |
+| Metric ID namespacing | Target-scoped pair `(device_type, metric_id)`, §8 |
+| `EVENT` and `TELEMETRY` sequence space | Per `stream_id`; events use an event stream |
+| Multi-device sessions | Out of scope for v1; one session = one device |
+| Transport-level retransmission | Assume it does not exist; bounded ACK/retry for control (ADR-0012) |
+| Vita pairing and authentication | Phase 9; `device_type = 2` reserved |
+
+Still open, owned by hardware evidence:
+
+- Exact PSPLink/USBHostFS device API constraints (packet size, blocking behaviour, buffer ownership) — [Sprint 1](../sprints/sprint-01-usb-baseline.md).
+- Whether credit-based flow control is needed for a 60 Hz telemetry load or is over-engineering — [Sprint 1](../sprints/sprint-01-usb-baseline.md).
+- Conformance test vectors and a reference decoder — committed in [Sprint 2](../sprints/sprint-02-protocol-trace-v0.md).

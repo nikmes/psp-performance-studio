@@ -1,6 +1,6 @@
 # PSP Performance Studio
 
-> **Status:** Sprint 0 in progress. The headless CMake skeleton, `psp-studio-cli --version`, one doctest test and the CI workflow exist. Measurement features are not implemented yet.
+> **Status:** Sprint 1 in progress. Sprint 0 closed. The headless CMake build, `psp-studio-cli --version`, a doctest suite, a local CI script and the `usbmark` argument contract exist. No measurement has been taken yet.
 
 PSP Performance Studio is a planned native development environment for PlayStation Portable (PSP) homebrew. It combines hardware telemetry, CPU/GPU profiling, USB diagnostics, flight recording and reproducible performance benchmarking in one application, connected to physical PSP hardware through PSPLink Next / USBHostFS Next.
 
@@ -94,6 +94,12 @@ psp-performance-studio/
 ├── mkdocs.yml                                     # Documentation site configuration
 ├── requirements-docs.txt                          # Documentation tooling versions
 ├── scripts/serve-docs.sh                          # Always-on docs server (0.0.0.0:9001)
+├── scripts/ci-local.sh                            # Interim CI: build, test, docs, toolchains
+├── core/                                          # Platform-independent C++20 core
+├── tools/cli/                                     # psp-studio-cli
+├── tools/usbmark/                                 # USB baseline harness (Sprint 1)
+├── tests/                                         # doctest suite
+├── target/psp/, target/vita/                      # Device-side backends
 ├── psp-performance-studio-full-architecture.md   # Original design memo
 ├── psp-development-chat.md                        # Reconstructed discussion export (source material)
 ├── psp-development-chat-image.png                 # Screenshot referenced by the chat export
@@ -101,7 +107,7 @@ psp-performance-studio/
 └── ai-memory.db*                                  # Local MCP server state; not source
 ```
 
-There is no product build system and no test suite yet. The intended stack, source layout and phased plan are documented under [`docs/`](docs/index.md).
+The build system, tests and documentation site are real and runnable. The measurement features they will carry are not implemented; the intended stack, source layout and phased plan are documented under [`docs/`](docs/index.md).
 
 ## Building and testing
 
@@ -110,7 +116,16 @@ cmake --preset host-debug
 cmake --build --preset host-debug
 ctest --preset host-debug --output-on-failure
 build/host-debug/tools/cli/psp-studio-cli --version
+build/host-debug/tools/usbmark/usbmark --device psp-street --block 64K
 ```
+
+One command runs everything CI checks:
+
+```bash
+./scripts/ci-local.sh   # host debug+release, both test suites, strict docs, toolchains
+```
+
+The hosted GitHub Actions workflow exists but is disabled until the account's billing is resolved; `ci-local.sh` is the interim gate and runs the same checks.
 
 Cross-target core builds:
 
@@ -126,4 +141,4 @@ cmake --preset vita-debug
 cmake --build --preset vita-debug
 ```
 
-The product is still early: the CLI only reports its version. Measurement, transport, recorder and UI features are not implemented.
+The product is still early: the CLI reports its version, and `usbmark` validates and echoes a measurement plan without issuing a transfer. Measurement, transport, recorder and UI features are not implemented.

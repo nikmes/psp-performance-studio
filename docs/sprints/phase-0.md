@@ -21,8 +21,8 @@ The three sprint files contain the task-level acceptance criteria, implementatio
 
 | Sprint | Goal | Status |
 |---|---|---|
-| [0 — Kickoff](sprint-00-kickoff.md) | Repository bootstrap, checkouts, hardware and contract review | In progress |
-| [1 — USB baseline](sprint-01-usb-baseline.md) | Measure throughput and latency through PSPLink/USBHostFS on both PSPs | Ready after Sprint 0 |
+| [0 — Kickoff](sprint-00-kickoff.md) | Repository bootstrap, checkouts, hardware and contract review | **Done** |
+| [1 — USB baseline](sprint-01-usb-baseline.md) | Measure throughput and latency through PSPLink/USBHostFS on both PSPs | **In progress** |
 | [2 — Protocol and trace v0](sprint-02-protocol-trace-v0.md) | Freeze the minimum contracts and prove the headless pipeline | Ready after Sprint 1 |
 
 ## Phase gate

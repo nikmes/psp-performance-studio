@@ -2,7 +2,7 @@
 
 > **Status:** Living · **Last updated:** 2026-11-24
 
-The repository has a headless CMake skeleton and one test. Measurement features are still in design. This document covers how the written memory is maintained; C++ formatting is configured in `.clang-format`.
+The repository has a headless CMake build and a doctest suite. Measurement features are still in design. This document covers how the written memory is maintained; C++ formatting is configured in `.clang-format`, and `./scripts/ci-local.sh` is the check to run before a push.
 
 ## 1. Before you write
 
@@ -39,6 +39,8 @@ Use the status vocabulary from [`memory-map.md`](memory-map.md). Do not mark a d
 | A verified code checkout | `checkouts.md` |
 | A technique observed in a reference implementation | `analysis/`, using the template in `analysis/README.md` |
 | A sprint plan, task list or retrospective | `sprints/`, from `sprints/template.md` |
+| A protocol or trace review outcome | `specs/protocol-trace-v0-review.md`, with the draft edited to match |
+| How the host reaches the consoles, and its quirks | `transport-audit.md` |
 | A measured baseline or measurement report | `measurements/` |
 | Repository layout or commands | `AGENTS.md` and `memory-map.md` |
 

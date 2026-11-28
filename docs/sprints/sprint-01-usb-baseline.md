@@ -1,6 +1,6 @@
 # Sprint 1 — USB Baseline
 
-> **Status:** Ready (after Sprint 0) · **Phase:** 0 · **Dates:** TBD (one week)
+> **Status:** In progress · **Phase:** 0 · **Dates:** started 2026-11-28 (one week)
 > **Previous:** [Sprint 0 — Kickoff](sprint-00-kickoff.md) · **Next:** [Sprint 2 — Protocol and trace v0](sprint-02-protocol-trace-v0.md)
 
 ## Goal
@@ -16,6 +16,8 @@ Measure what the PSP USB link actually delivers through the same PSPLink/USBHost
 - Both `usbhostfs_pc` bridges are already running. Do not start a second bridge for the same PID.
 - Phase 0 measures **through PSPLink/USBHostFS**, not raw USB. The target is to characterise the transport the product will actually use.
 - Agent privilege is already decided: user-mode first, optional kernel PRX ([ADR-0008](../decisions/0008-target-agent-privilege.md)).
+- Sprint 0 closed: protocol/trace v0 is reviewed and frozen where it must be ([`../specs/protocol-trace-v0-review.md`](../specs/protocol-trace-v0-review.md)), and the transport is audited ([`../transport-audit.md`](../transport-audit.md)).
+- `usbmark` parses and validates the contract command today; `usbmark --device psp-street --port 10000 --direction read --block 64K --duration 30s --repeats 3` exits 0 and echoes the resolved plan. No transfer is issued yet.
 
 ## Demo
 
@@ -66,7 +68,7 @@ Bridge rules:
 
 | ID | Task | Owner | Size | State | Acceptance |
 |---|---|---|---|---|---|
-| S1-01 | Implement `tools/usbmark` host CLI | psp | M | Ready | Contract above; machine-readable JSON summary |
+| S1-01 | Implement `tools/usbmark` host CLI | psp | M | In progress | Argument contract implemented and tested; transfer engine and JSON summary outstanding |
 | S1-02 | Build the device-side probe | psp | M | Ready | Runs through PSPLink on ports 10000/11000; known pattern; sequence gaps reported |
 | S1-03 | Measure the packet-size matrix | psp | M | Ready | Both PSPs; 1/4/16/64 KiB read, up to 1 MiB write, 4 MiB aggregate; 3 repeats |
 | S1-04 | Measure control responsiveness under load | psp | M | Ready | Control ping p50/p95 recorded while bulk runs; labelled as control-plane latency |

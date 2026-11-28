@@ -43,6 +43,7 @@ add_subdirectory(core)
 
 if(NOT CMAKE_CROSSCOMPILING)
   add_subdirectory(tools/cli)
+  add_subdirectory(tools/usbmark)
 
   include(CTest)
   if(BUILD_TESTING)

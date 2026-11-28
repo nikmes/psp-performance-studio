@@ -98,6 +98,7 @@ nav:
       - Specifications:
           - Overview: specs/README.md
           - Protocol: specs/protocol.md
+          - Protocol and trace v0 review: specs/protocol-trace-v0-review.md
           - Measurement methods: specs/measurement-methods.md
           - Trace format: specs/trace-format.md
           - Target runtime: specs/target-runtime.md
@@ -107,7 +108,9 @@ nav:
           - Overview: analysis/README.md
           - PSP neural networks: analysis/psp-neural-networks.md
           - Graphics libraries: analysis/graphics-libraries.md
+          - raylib-psp method study: analysis/raylib-psp.md
       - Checkout matrix: checkouts.md
+      - Transport audit: transport-audit.md
       - External references: references.md
   - Project health:
       - Testing strategy: testing-strategy.md

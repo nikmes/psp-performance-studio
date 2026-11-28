@@ -51,7 +51,15 @@ All integers are little-endian. Offsets are absolute byte offsets unless stated.
 
 ### 3.2 Metadata block
 
-A sequence of typed records:
+The metadata block is prefixed by a 12-byte header so that a reader can find chunk 0 without scanning:
+
+| Field | Type | Notes |
+|---|---|---|
+| `magic` | 4 bytes | ASCII `META`. |
+| `metadata_len` | u32 | Bytes of metadata records that follow. |
+| `metadata_crc32c` | u32 | Over the metadata records. |
+
+The first chunk begins at `header_len + 12 + metadata_len`. The records are a sequence of typed records:
 
 - device model, firmware version, CFW/HEN identity;
 - CPU/GPU clock configuration;
@@ -120,15 +128,19 @@ The index is written at finalization. If it is missing or corrupt, the reader re
 
 ### 3.6 Footer
 
+The footer is a fixed **32 bytes at the end of the file**, so a reader can locate the index with one tail read.
+
 | Field | Type | Notes |
 |---|---|---|
+| `magic` | 4 bytes | ASCII `FTR!`. |
 | `index_offset` | u64 | |
 | `chunk_count` | u32 | |
 | `duration_us` | u64 | |
 | `partial` | u8 | 1 if the session ended abnormally. |
-| `footer_crc32c` | u32 | |
+| `reserved` | 3 bytes | Must be zero. |
+| `footer_crc32c` | u32 | Over the preceding 28 bytes. |
 
-A file without a footer is a partial recording. Readers must still open it and mark it partial.
+A reader that finds `FTR!` in the last 32 bytes and validates the CRC has a finalized file. A file without a footer is a partial recording. Readers must still open it and mark it partial.
 
 ## 4. Compression
 
@@ -198,8 +210,14 @@ The native container is the custom PSPTRACE format; Perfetto, Chrome trace JSON 
 
 ## 10. Open questions
 
-- Is a custom format worth it versus an existing trace ecosystem (for example Perfetto or Chrome trace JSON) with a custom binary core?
-- Should raw protocol frames be stored alongside normalized records for protocol debugging?
-- What chunk size balances compression with seek latency?
-- Should the catalog also store derived summaries to speed up listing?
-- How are multi-device recordings represented: one file per device or one session file with device namespaces?
+Resolved in [`protocol-trace-v0-review.md`](protocol-trace-v0-review.md); do not reopen them here.
+
+| Question | Resolution |
+|---|---|
+| Custom format versus Perfetto or Chrome trace JSON | Custom `PSPTRACE` container; those are export adapters (ADR-0011) |
+| Raw protocol frames beside normalized records | No; capture-side debug logging is a separate file |
+| Chunk size versus seek latency | Provisional 256 KiB uncompressed per chunk, validated in Sprint 2/3 |
+| Derived summaries in the catalog | No; the catalog is a rebuildable index |
+| Multi-device recordings | One file per device; out of scope for v1 |
+
+Still open: whether a zstd dictionary is worth generating per project, and the measured cost of a chunk decode on the target host. Both need real recordings.

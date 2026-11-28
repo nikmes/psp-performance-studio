@@ -11,11 +11,11 @@ Nothing here is a dependency of the documentation site. Checkouts stay outside t
 | Project | Role | Location | Status |
 |---|---|---|---|
 | **PSPSDK** | SDK and hardware access | [`pspdev/pspsdk`](https://github.com/pspdev/pspsdk) | Public; verified 2026-11-24 |
-| **PSPLink Next / USBHostFS Next** | USB transport and remote loader | Closest public upstream: [`pspdev/psplinkusb`](https://github.com/pspdev/psplinkusb) | Public upstream verified; no public "PSPLink Next" repository found — confirm the local fork before Sprint 1 |
-| **raylib-psp** | Graphics and game development | Local checkout `/home/psp/raylib-psp` (sibling `../raylib-psp`); upstream lineage [`raylib4Consoles/raylib4Psp`](https://github.com/raylib4Consoles/raylib4Psp) | Local checkout exists; upstream public |
+| **PSPLink Next / USBHostFS Next** | USB transport and remote loader | Closest public upstream: [`pspdev/psplinkusb`](https://github.com/pspdev/psplinkusb); installed from PSPDEV at `bae0ac40` | Public upstream verified; **no "PSPLink Next" fork exists on this machine**, and the installed PSPLink v3.2.1 is the PSPDEV `psplinkusb` build. Phase 0 uses it as-is |
+| **raylib-psp** | Graphics and game development | Local checkout `/home/psp/raylib-psp` (sibling `../raylib-psp`) at `d1a9ccd7`; lineage [`raysan5/raylib`](https://github.com/raysan5/raylib) via [`raylib4Consoles/raylib4Psp`](https://github.com/raylib4Consoles/raylib4Psp) | Local checkout exists, builds, and is installed into the PSPDEV prefix |
 | **VitaSDK** | PS Vita toolchain | `/home/psp/toolchains/vitasdk`; upstream [`vitasdk/vdpm`](https://github.com/vitasdk/vdpm) | Installed and readable by `psp`; verified 2026-11-28. The original `/home/psvita` copy remains for that account |
-| **PSPProfiler** | On-device performance instrumentation | No public repository found | Confirm the local/private location and owner |
-| **PSP-GPLab** | Graphics and hardware benchmarks | No public repository found | Confirm the local/private location and owner |
+| **PSPProfiler** | On-device performance instrumentation | No checkout on this machine; no public repository found | Treated as local/private with an unconfirmed path; nothing in Phase 0 depends on it |
+| **PSP-GPLab** | Graphics and hardware benchmarks | No checkout on this machine; no public repository found | Treated as local/private with an unconfirmed path; the Sprint 0 graphics-lab stubs are in-repo |
 | **PPSSPP** | Emulator and practical reference | [`hrydgard/ppsspp`](https://github.com/hrydgard/ppsspp) | Public; reference only |
 | **uOFW** | PSP firmware reverse engineering | [`uofw/uofw`](https://github.com/uofw/uofw) | Public; reference only |
 | **PSP Ghidra scripts** | Reversing tooling | [`pspdev/psp-ghidra-scripts`](https://github.com/pspdev/psp-ghidra-scripts) | Public; reference only |
@@ -26,7 +26,32 @@ The absence of a public repository is not a blocker. It means the project is loc
 
 The first graphics comparison set is native GU/GUM, `raylib-psp` at `/home/psp/raylib-psp`, PSPGL, OSLib MODv2 and openTRI. The full library matrix, benchmark suite B01–B30 and experiments EXP001–EXP020 are in [`analysis/graphics-libraries.md`](analysis/graphics-libraries.md). The product promise and acceptance criteria are in [`raylib-psp.md`](raylib-psp.md). URLs from the discussion must be verified before pinning.
 
-## 2. Suggested sibling layout
+## 2. Pinned revisions on this workstation
+
+Verified 2026-11-28. A measurement is only reproducible if these exact revisions are recorded with it.
+
+| Component | Revision | Where it is recorded |
+|---|---|---|
+| `raylib-psp` | `d1a9ccd7374ae520145fb7ab9d05111d7f54cf78` (branch `master`, `6.2-431-gd1a9ccd7`, 2026-11-28) | `/home/psp/raylib-psp`; origin `nikmes/raylib.git`, upstream `raysan5/raylib.git` |
+| `raylib4Psp` upstream reference | `4fb1edb8fcabf82b5706245d6b9e2ba69af76f84` | `/home/psp/raylib4Psp` (read-only reference) |
+| PSPSDK | `c3da4314d783ac26323e5cdaf8163ac369c2089d` (2026-10-29) | `/home/psp/pspdev/build.txt` |
+| psplinkusb | `bae0ac40b2b52eb5762ecb52df4e7bb8e6c7ad5f` (2026-10-28) | `/home/psp/pspdev/build.txt`; installed as PSPLink v3.2.1 |
+| binutils (Allegrex 2.44) | `a8b53fe2b5825fa86337623c743d21a19aeb0daf` | `/home/psp/pspdev/build.txt` |
+| gcc | `1a33997924916ff5a6f61b64179ff9c8921f46c6` (reports 15.2.0) | `/home/psp/pspdev/build.txt` |
+| newlib | `09d1adaf18bdac953fc401deb3c04e41ae9ee510` | `/home/psp/pspdev/build.txt` |
+| VitaSDK | version `0.1.3`, source `b9f96d43e9a67f5b8a8b5543b858d05d6bb6b5e6` | `/home/psp/toolchains/vitasdk/share/vdpm/release-info.txt` |
+
+`/home/psp/pspdev/build.txt` is the authoritative record of the installed PSPDEV; quote its lines rather than remembering versions. Neither SDK is a git checkout, so the recorded revision is the only provenance available.
+
+### Known gaps
+
+- `PSPLink Next / USBHostFS Next`: no local fork or repository exists on this machine. The running PSPLink is the pspdev-shipped `psplinkusb` revision above, version 3.2.1 on both consoles. A future fork must be recorded here before a sprint depends on it.
+- `PSPProfiler`: no checkout found anywhere under `/home/psp`. Status: local/private, path unconfirmed.
+- `PSP-GPLab`: no checkout found anywhere under `/home/psp`. Status: local/private, path unconfirmed.
+- `/home/psp/psplink-pkg` is an installed package directory, not a git checkout; it is not provenance.
+- `/home/psp/psp_sdk_660` is a Sony SDK installer tree and is **not** used as a build input; the open PSPDEV toolchain is the only SDK this project builds against.
+
+## 3. Suggested sibling layout
 
 The consolidated structure at all four levels is in [`repository-structure.md`](repository-structure.md). Keep checkouts next to this repository, never inside it:
 
@@ -50,7 +75,7 @@ One developer account (`psp`) owns the workspace. Select one SDK per shell with 
 
 Inspect existing checkouts before cloning. The current environment already contains the PSPDEV toolchain, the project checkout `/home/psp/raylib-psp`, and an upstream `~/raylib4Psp` reference. Use `/home/psp/raylib-psp` for project work.
 
-## 3. Clone commands
+## 4. Clone commands
 
 Only run these if the checkout is not already present:
 
@@ -65,13 +90,13 @@ git clone https://github.com/pspdev/psp-ghidra-scripts.git ../psp-ghidra-scripts
 
 Do not clone directly into `psp-performance-studio/`. A checkout inside the project tree contaminates search, indexing and packaging.
 
-## 4. What to study
+## 5. What to study
 
 Use [`analysis/README.md`](analysis/README.md) as the study plan. It maps each checkout to the techniques to examine: GE submission and batching in raylib-psp and PSPSDK, VFPU and scratchpad use, memory pools, instrumentation overhead in PSPProfiler, benchmark scenes in PSP-GPLab, GE semantics in PPSSPP, kernel behaviour in uOFW, and symbolization in the Ghidra scripts.
 
 Record findings as `analysis/<repository>.md`; do not leave them in chat.
 
-## 5. Reproducibility rules
+## 6. Reproducibility rules
 
 - Record repository URL and **commit hash** for every checkout used in a measurement.
 - Pin the PSPDEV and VitaSDK versions; record the selected toolchain in every build.
@@ -81,22 +106,24 @@ Record findings as `analysis/<repository>.md`; do not leave them in chat.
 - Source one SDK environment per shell; never source `env-psp.sh` and `env-vita.sh` together.
 - Treat the local/private PSPProfiler and PSP-GPLab locations as part of the build environment, not as public dependencies.
 
-## 6. Sprint 0 verification checklist
+## 7. Sprint 0 verification checklist
 
-- [ ] `psp-gcc --version` and `psp-config --version` work.
-- [ ] `/home/psp/toolchains/pspdev` exists and is selected by `scripts/env-psp.sh`.
-- [ ] VitaSDK is readable by `psp` and lives at `/home/psp/toolchains/vitasdk`.
-- [ ] `arm-vita-eabi-gcc --version` works when `scripts/env-vita.sh` is active.
-- [ ] `scripts/check-toolchains.sh` reports both targets.
-- [ ] PSPSDK source path is known, or the toolchain installation is sufficient.
-- [ ] PSPLink Next / USBHostFS Next path is confirmed.
-- [ ] `../raylib-psp` exists and its build status is known.
-- [ ] PSPProfiler location and owner are confirmed.
-- [ ] PSP-GPLab location and owner are confirmed.
-- [ ] Optional reference checkouts are located or explicitly skipped.
-- [ ] Commit hashes are recorded for Sprint 1 measurements.
+Verified 2026-11-28 unless noted.
 
-## 7. Related documents
+- [x] `psp-gcc --version` works (`15.2.0`) and `psp-config --psp-prefix` reports `/home/psp/pspdev/psp`. Note: `psp-config` has no `--version` option; use `--psp-prefix` to prove it runs.
+- [x] `/home/psp/toolchains/pspdev` exists and is selected by `scripts/env-psp.sh` (`PSPDEV=/home/psp/pspdev`).
+- [x] VitaSDK is readable by `psp` and lives at `/home/psp/toolchains/vitasdk`.
+- [x] `arm-vita-eabi-gcc --version` works when `scripts/env-vita.sh` is active (`15.2.0`).
+- [x] `scripts/check-toolchains.sh` reports both targets (all checks PASS).
+- [x] PSPSDK source path is known: the installed SDK at `/home/psp/toolchains/pspdev/psp/sdk` is sufficient; no separate source checkout is required.
+- [x] PSPLink Next / USBHostFS Next path is resolved for Phase 0: no fork exists on this machine, the installed PSPLink is pspdev `psplinkusb` `bae0ac40`, version 3.2.1 on both consoles. A fork, if ever created, must be recorded here first.
+- [x] `../raylib-psp` exists and its build status is known: built and installed into the PSPDEV prefix as `libraylib.a` (1.9 MB, 2026-11-28) with headers at `include/raylib.h`.
+- [x] PSPProfiler location confirmed as **absent** from this machine; treated as local/private with an unconfirmed path.
+- [x] PSP-GPLab location confirmed as **absent** from this machine; treated as local/private with an unconfirmed path.
+- [x] Optional reference checkouts: `../raylib4Psp` present at `4fb1edb8`; PPSSPP, uOFW and the Ghidra scripts are explicitly not checked out and are not required for Phase 0.
+- [x] Commit hashes are recorded for Sprint 1 measurements (see §2).
+
+## 8. Related documents
 
 - [`sprints/sprint-00-kickoff.md`](sprints/sprint-00-kickoff.md) — the sprint that performs this verification.
 - [ADR-0006](decisions/0006-dual-target-and-toolchains.md) — dual-target strategy and shared toolchain root.
