@@ -57,7 +57,7 @@ When documents disagree, the higher entry wins:
 | [`analysis/graphics-libraries.md`](analysis/graphics-libraries.md) | Graphics library research matrix, raylib-psp subsystem mapping, B01–B30 benchmarks and EXP001–EXP020 | Proposed backlog |
 | [`measurements/README.md`](measurements/README.md) | Measured evidence policy, environment header and measurement template | Living |
 | [`sprints/README.md`](sprints/README.md) | Sprint cadence, phase-to-sprint map, Definition of Ready/Done | Proposed |
-| [`sprints/phase-0.md`](sprints/phase-0.md) … [`sprints/phase-8.md`](sprints/phase-8.md) | Per-phase sprint indexes and planned sprint sequences | Living |
+| [`sprints/phase-0.md`](sprints/phase-0.md) … [`sprints/phase-9.md`](sprints/phase-9.md) | Per-phase sprint indexes and planned sprint sequences | Living |
 | [`sprints/template.md`](sprints/template.md) | Copyable sprint plan template | Living |
 | [`sprints/sprint-00-kickoff.md`](sprints/sprint-00-kickoff.md) | Sprint 0 — repository bootstrap, checkouts, hardware and contract review | Planned |
 | [`sprints/sprint-01-usb-baseline.md`](sprints/sprint-01-usb-baseline.md) | Sprint 1 — USB throughput and latency baseline | Planned |
@@ -68,6 +68,7 @@ When documents disagree, the higher entry wins:
 | [`decisions/0003-windows-first-native-ui.md`](decisions/0003-windows-first-native-ui.md) | Windows-first native UI; portable core; other front ends deferred | Proposed |
 | [`decisions/0004-measurement-provenance.md`](decisions/0004-measurement-provenance.md) | Provenance is part of every metric sample | Accepted |
 | [`decisions/0005-usb-link-qos.md`](decisions/0005-usb-link-qos.md) | The shared USB link is scheduled with priority classes | Proposed |
+| [`decisions/0006-dual-target-and-toolchains.md`](decisions/0006-dual-target-and-toolchains.md) | Design for PSP and Vita; PSP first; one account and shared toolchain root | Accepted |
 | [`specs/README.md`](specs/README.md) | Specification index, status and writing rules | Living |
 | [`specs/protocol.md`](specs/protocol.md) | Host↔device framing, session lifecycle, telemetry schema, flow control | Draft |
 | [`specs/measurement-methods.md`](specs/measurement-methods.md) | How each metric is obtained, its overhead, fidelity and fallback | Draft |

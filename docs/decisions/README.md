@@ -13,6 +13,7 @@ An Architecture Decision Record (ADR) captures one decision, the context that fo
 | [0003](0003-windows-first-native-ui.md) | Windows-first native UI with a portable core | Proposed |
 | [0004](0004-measurement-provenance.md) | Provenance is part of every metric sample | Accepted |
 | [0005](0005-usb-link-qos.md) | The shared USB link is scheduled with priority classes | Proposed |
+| [0006](0006-dual-target-and-toolchains.md) | Design for PSP and Vita; PSP first; one account and shared toolchain root | Accepted |
 
 ## Status values
 

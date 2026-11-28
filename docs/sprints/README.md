@@ -34,6 +34,8 @@ These are planning estimates, not calendar commitments. Re-plan at every phase g
 
 These sprints cover the **Studio workstream**. The program-level roadmap in [`../ecosystem.md`](../ecosystem.md) spans PSPSDK, raylib-psp, PSPLink, PSPProfiler and PSP-GPLab as well.
 
+PSP is the v1 reference target. PS Vita is a planned second target backend in Phase 9; the toolchain and abstractions are prepared from Sprint 0. See [ADR-0006](../decisions/0006-dual-target-and-toolchains.md).
+
 | Phase | Indicative sprints | Sprint focus |
 |---|---|---|
 | **[0 — Research and foundations](phase-0.md)** | 0–2 | Repos pinned, USB baseline, protocol/trace v0, headless synthetic pipeline, graphics-lab stubs |
@@ -45,6 +47,7 @@ These sprints cover the **Studio workstream**. The program-level roadmap in [`..
 | **[6 — Windows UI v1](phase-6.md)** | 17–22 | Direct2D shell, views, widgets, recorder controls, accessibility |
 | **[7 — Platforms and extensions](phase-7.md)** | 23–26 | C ABI, Linux Qt, macOS, plugin API, Remote Screen, release |
 | **[8 — Optimization and ecosystem evolution](phase-8.md)** | 27+ | PSPSDK/raylib-psp improvements, engine features, optimization catalog |
+| **[9 — PS Vita target backend](phase-9.md)** | 31+ | Vita toolchain, target agent, transport, device-aware protocol/UI |
 
 Sprint 0–2 are specified in detail:
 

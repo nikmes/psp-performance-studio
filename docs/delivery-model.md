@@ -44,6 +44,7 @@ The program roadmap puts a “Studio MVP” at program phase 4. The maintained S
 | 6 | **Studio UI v1** | 17–22 | Native Direct2D shell, views, widgets, recorder controls, accessibility | **M6:** UI parity with the CLI |
 | 7 | **Platforms and extensions** | 23–26 | C ABI, Linux Qt, macOS, plugin API, Remote Screen under QoS | **M7:** second front end |
 | 8 | **Optimization and ecosystem evolution** | 27+ | Verified techniques into PSPSDK and raylib-psp, raylib-psp promise acceptance, engine features, optimization catalog | **M8:** measured wins shipped |
+| 9 | **PS Vita target backend** | 31+ | Vita toolchain, target agent, transport, device-aware protocol/UI, benchmark adapter | **M9:** Vita capture/replay through the shared core |
 
 These are planning estimates, not calendar commitments. Re-plan at every phase gate.
 
@@ -90,6 +91,7 @@ This gives an earlier, testable proof and avoids building a UI over an unstable 
 - One PSP model and one CFW/HEN baseline, expanded after proof.
 - One workload family first, then a small benchmark set.
 - No Remote Screen, plugin API or macOS in v1.
+- PS Vita is post-v1; the toolchains and abstractions are prepared from Sprint 0.
 - Linux and macOS deferred to Phase 7.
 - Emulator allowed for functional checks only.
 
@@ -107,6 +109,7 @@ This gives an earlier, testable proof and avoids building a UI over an unstable 
 - [`ecosystem.md`](ecosystem.md) — program roadmap and workstreams.
 - [`repository-structure.md`](repository-structure.md) — program, Studio, Sprint 0 and sibling layouts.
 - [`raylib-psp.md`](raylib-psp.md) — raylib-psp promise and acceptance criteria.
+- [ADR-0006](decisions/0006-dual-target-and-toolchains.md) — dual-target strategy and toolchain layout.
 - [`phases.md`](phases.md) — Studio phase definitions.
 - [`sprints/README.md`](sprints/README.md) — sprint process and phase-to-sprint map.
 - [`status.md`](status.md) — current state.

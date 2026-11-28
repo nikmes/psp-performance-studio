@@ -97,6 +97,7 @@ These let the team build and test the entire pipeline before Phase 1 hardware wo
 | 6 | UI parity, keyboard, DPI, provenance rendering, UIA |
 | 7 | ABI compatibility, second front end, release artifacts |
 | 8 | Before/after optimization evidence, catalog accuracy, regression baselines |
+| 9 | Vita toolchain/build, device identity, capture/replay parity, no PSP regression |
 
 ## 11. Not covered yet
 

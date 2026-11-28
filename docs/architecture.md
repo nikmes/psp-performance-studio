@@ -46,6 +46,7 @@ Studio is the desktop front end of the broader ecosystem described in [`ecosyste
 | Component | Responsibility | Notes |
 |---|---|---|
 | **Device / session** | Enumerate devices, connect, handshake, attach, configure, disconnect, reconnect | Added to the memo's component list; needed for multi-device and recovery. |
+| **Target backend** | Device-specific collection and transport for PSP or Vita | Selected at session start; the core must not depend on it. |
 | **Telemetry** | Live health and performance streams | Every stream carries rate and drop counts. |
 | **CPU profiler** | Sampling/instrumentation, threads, hotpaths, code footprint | Method choice is open; a profiler block at `0xBC400000` is reported but unverified. |
 | **GE analyzer** | Draw calls, GE lists, synchronization, frame time | Full command capture is opt-in and bandwidth-bounded. |
@@ -166,6 +167,18 @@ Phase 0 must measure real throughput and latency before capture sizes or streami
 - An out-of-process service is a possible later boundary; it improves crash isolation and allows multiple front ends, at the cost of IPC and lifecycle complexity. This is an open question.
 - ABI/API compatibility policy is required before Phase 7.
 
+### 9.1 Target backends (PSP, Vita)
+
+The core is device-agnostic. Device-specific code lives in `target/psp/` and `target/vita/`:
+
+- the target backend implements discovery, transport, collection and capability reporting;
+- the session carries a `device_type` (`1` = PSP, `2` = Vita);
+- metric IDs are target-scoped; the host must not merge or compare them without matching definitions;
+- the core is selected at session start, never through target-specific `#ifdef`s;
+- PSP is the v1 reference backend; Vita is Phase 9.
+
+See [ADR-0006](decisions/0006-dual-target-and-toolchains.md) and [`specs/protocol.md`](specs/protocol.md).
+
 ## 10. Persistence
 
 - Recordings are immutable trace files; see [`specs/trace-format.md`](specs/trace-format.md).
@@ -211,7 +224,9 @@ psp-performance-studio/
 │   ├── windows/         # win32/, direct2d/, directwrite/, composition/, widgets/
 │   ├── linux/
 │   └── macos/
-├── target/              # PSP-side: pspprofiler/, psplink-extensions/
+├── target/              # device backends:
+│                        #   psp/{profiler,plink-extensions}
+│                        #   vita/{profiler,transport} (Phase 9)
 ├── tools/               # cli/, usbmark/, trace-analyzer/, simulator/
 ├── third_party/
 ├── tests/
@@ -223,6 +238,7 @@ psp-performance-studio/
 - The proposed first production front end is Windows: Win32 + Direct2D + DirectWrite + DirectComposition.
 - The core is portable C++20 from the first commit.
 - Linux Qt 6 and macOS Swift/AppKit are deferred until the core and Windows front end are proven.
+- PS Vita is a second target backend, not a host platform; full support is Phase 9.
 - Dear ImGui remains available for internal diagnostics and prototyping; it is not the production UI.
 - See [ADR-0003](decisions/0003-windows-first-native-ui.md) for the trade-off and the revisit trigger.
 

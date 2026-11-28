@@ -23,6 +23,8 @@ Each question names the phase that needs an answer. A question is closed by an A
 | Q-15 | What are the default retention and disk-pressure policies? | Time window, size cap, manual | Time window plus hard size cap; never delete crash evidence silently. | Phase 1 |
 | Q-16 | What does the reported profiler block at `0xBC400000` expose, and at what privilege? | Read-only counters, configurable counters, unavailable | Probe on hardware in Phase 0; if usable, prefer it to sampling for CPU/stall counters. | Phase 0 |
 | Q-17 | Which VFPU workload should be the canonical microbenchmark? | 4×4 matmul, vector ops, mixed workload | Start with 4×4 matmul (scalar vs VFPU, transpose cost separate), then add a representative vector workload. | Phase 2 |
+| Q-18 | What is the Vita transport and privilege model? | VitaShell/udcd, taiHEN plugin, custom agent | Run a feasibility spike before Phase 9; no v1 commitment. | Phase 9 |
+| Q-19 | Are metric IDs global or namespaced per target? | Global IDs, per-device namespace | Namespace per `device_type`; the same numeric ID does not imply the same metric. | Phase 0 |
 
 ## How to close a question
 

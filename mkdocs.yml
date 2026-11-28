@@ -68,6 +68,8 @@ nav:
           - Overview: sprints/phase-7.md
       - Optimization:
           - Overview: sprints/phase-8.md
+      - Vita:
+          - Overview: sprints/phase-9.md
       - Template: sprints/template.md
       - Measurements and evidence: measurements/README.md
   - Architecture:
@@ -81,6 +83,7 @@ nav:
           - ADR-0003 — Windows-first UI: decisions/0003-windows-first-native-ui.md
           - ADR-0004 — Measurement provenance: decisions/0004-measurement-provenance.md
           - ADR-0005 — USB link QoS: decisions/0005-usb-link-qos.md
+          - ADR-0006 — Dual target and toolchains: decisions/0006-dual-target-and-toolchains.md
       - Specifications:
           - Overview: specs/README.md
           - Protocol: specs/protocol.md

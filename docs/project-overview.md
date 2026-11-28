@@ -49,9 +49,10 @@ The result is that a frame-rate drop can cost hours to explain because CPU, GE, 
 - Host capture, long-running flight recording, replay and offline analysis.
 - Cross-library benchmark harness and regression comparison.
 - Windows as the first production front end; portability of the core from day one.
+- PS Vita as a second target backend after v1, using the same core, protocol and trace container.
 - Headless CLI and CI operation.
 
-**V1 boundary:** Windows-only production UI; one supported PSP model and CFW/HEN baseline; one workload family first; no Remote Screen, plugin API or Linux/macOS production front end. Those are Phase 7 or later. See [`delivery-model.md`](delivery-model.md).
+**V1 boundary:** Windows-only production UI; PSP only; one supported PSP model and CFW/HEN baseline; one workload family first; no Remote Screen, plugin API, PS Vita implementation or Linux/macOS production front end. Vita toolchains and abstractions are prepared in Sprint 0; full Vita support is Phase 9. See [`delivery-model.md`](delivery-model.md) and [ADR-0006](decisions/0006-dual-target-and-toolchains.md).
 
 ### Out of scope for v1
 

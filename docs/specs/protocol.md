@@ -109,7 +109,7 @@ sequenceDiagram
     participant H as Host
     participant D as Device
     H->>D: HELLO (version, nonce)
-    D->>H: HELLO_ACK (version, device info)
+    D->>H: HELLO_ACK (version, device type, device info)
     H->>D: CAPS? (or device sends CAPS)
     D->>H: CAPS (features, limits)
     H->>D: CONFIG (streams, rates)
@@ -142,6 +142,25 @@ Rules:
 - Feature bits cover: streaming telemetry, events, bulk objects, compression, crash flush, Memory Stick fallback, per-stream configurable rates, kernel-assisted collection.
 - The metric registry is versioned separately from the protocol. A host that does not know a metric ID may record it as opaque bytes but must not invent semantics.
 
+### Device identity and target scope
+
+`HELLO_ACK` carries:
+
+| Field | Type | Notes |
+|---|---|---|
+| `device_type` | u16 | `1` = PSP, `2` = PS Vita, `0` = unknown. |
+| `device_model` | string | Human-readable model or motherboard revision; not used for identity. |
+| `firmware` | string | Firmware/CFW/HEN identity. |
+| `backend_version` | u32 | Target-agent or backend version. |
+
+Rules:
+
+- `device_type` is session metadata. The host stores it in the trace, UI and benchmark manifest.
+- Metric IDs are **target-scoped**: the pair `(device_type, metric_id)` identifies semantics. The same numeric ID on PSP and Vita does not imply the same metric.
+- The host must not merge or compare samples across device types unless `method_id` and the metric definition match.
+- A device type may advertise only a subset of the capability bitmap.
+- The Vita transport and privilege model are defined in Phase 9; until then, `device_type=2` is reserved but not implemented.
+
 ## 9. Telemetry schema
 
 ### Stream registration
@@ -151,7 +170,7 @@ Rules:
 | Field | Type | Notes |
 |---|---|---|
 | `stream_id` | u16 | Non-zero, unique per session. |
-| `metric_id` | u32 | Registry identifier. |
+| `metric_id` | u32 | Registry identifier, interpreted within the session `device_type`. |
 | `source_id` | u16 | CPU, GE, ME, memory, USB, or subsystem-specific. |
 | `unit` | u8 | Registry code (percent, nanoseconds, bytes, count, …). |
 | `value_type` | u8 | `u8/u16/u32/u64/f32/f64/TLV`. |
@@ -233,4 +252,6 @@ Recovery:
 - Whether zstd is practical on the PSP for bulk chunks or only on the host.
 - Multi-device sessions: one stream namespace per device or a global one.
 - Whether `EVENT` and `TELEMETRY` should share sequence space.
+- How the Vita target agent authenticates or pairs with the host (Phase 9).
+- Whether metric IDs are globally unique or namespaced per device type.
 - Conformance test vectors and a reference decoder.

@@ -10,12 +10,13 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 |---|---|
 | Project state | **Design-only**; no product source code, build system or tests |
 | Version control | Git initialized; documentation committed |
+| Toolchains | PSP verified (`psp-gcc 15.2.0`); Vita pending relocation to `/home/psp/toolchains/vitasdk` |
 | Current phase | **Phase 0 — Research and foundations** (planned, not started) |
 | Active sprint | **None**; next is [Sprint 0 — Kickoff](sprints/sprint-00-kickoff.md) |
 | Next gate | Phase 0 gate after Sprint 2 |
 | Documentation site | Running at `0.0.0.0:9001`; `mkdocs build --strict` passes |
 | Latest measured baseline | None yet; first is the Sprint 1 USB baseline |
-| V1 boundary | Windows-only UI, one PSP model/CFW baseline, one workload family, no Remote Screen/plugin API/macOS |
+| V1 boundary | Windows-only UI, PSP only, one model/CFW baseline, one workload family, no Remote Screen/plugin API/macOS |
 
 ## Phase status
 
@@ -30,6 +31,7 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 | 6 | Studio UI v1 | Planned |
 | 7 | Platforms and extensions | Planned |
 | 8 | Optimization and ecosystem evolution | Planned |
+| 9 | PS Vita target backend | Planned |
 
 ## Blockers and unknowns
 
@@ -38,6 +40,7 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 | Hardware and CFW/HEN baseline | Blocks Phase 0 hardware work | Confirm model, motherboard revision, firmware and PSPLink connection | TBD |
 | PSPLink Next / USBHostFS fork path | Blocks Sprint 1 and transport work | Confirm local/private location in Sprint 0 | TBD |
 | PSPProfiler and PSP-GPLab locations | Blocks target-agent and benchmark work | Confirm paths and owners in Sprint 0 | TBD |
+| VitaSDK under `/home/psvita` is not readable by `psp` | Blocks Vita toolchain verification | Move or reinstall into `/home/psp/toolchains/vitasdk` | TBD |
 | Test framework choice | Blocks the first test skeleton | Choose Catch2, doctest or GoogleTest in Sprint 0 | TBD |
 | Target-agent privilege | Blocks the instrumented path | Record an ADR after the Sprint 1 probe | TBD |
 | Profiler block at `0xBC400000` | Unknown capability | Probe access and semantics in Phase 0/2 | TBD |
@@ -52,13 +55,15 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 | Trace compression default | Sprint 2 | Open |
 | Profiler-block usefulness | Phase 2 | Open |
 | VFPU canonical microbenchmark | Phase 2 | Open |
+| Vita transport and privilege model | Phase 9 | Open; feasibility spike in Sprint 1/Phase 9 |
 
 ## Next actions
 
-1. Execute [Sprint 0 — Kickoff](sprints/sprint-00-kickoff.md): repository, checkouts, hardware, protocol/trace review and reference study.
-2. Run [Sprint 1 — USB baseline](sprints/sprint-01-usb-baseline.md).
-3. Run [Sprint 2 — Protocol and trace v0](sprints/sprint-02-protocol-trace-v0.md).
-4. Hold the Phase 0 gate review and update this page.
+1. Execute [Sprint 0 — Kickoff](sprints/sprint-00-kickoff.md): repository, toolchains, checkouts, hardware, protocol/trace review and reference study.
+2. Run `./scripts/check-toolchains.sh`; relocate VitaSDK to `/home/psp/toolchains/vitasdk`.
+3. Run [Sprint 1 — USB baseline](sprints/sprint-01-usb-baseline.md).
+4. Run [Sprint 2 — Protocol and trace v0](sprints/sprint-02-protocol-trace-v0.md).
+5. Hold the Phase 0 gate review and update this page.
 
 ## Links
 

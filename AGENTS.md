@@ -14,6 +14,7 @@ This repository currently contains **no source code, build system or tests**. Th
 |---|---|
 | `README.md` | Project entry point |
 | `.gitignore` | Excludes build output, local tool state, traces and checkouts |
+| `cmake/toolchains/`, `scripts/env-*.sh`, `target/{psp,vita}/` | Per-target toolchain selection and device backend scaffolding |
 | `mkdocs.yml`, `requirements-docs.txt` | Documentation site configuration and pinned tooling |
 | `psp-performance-studio-full-architecture.md` | Original design memo, retained for rationale |
 | `psp-development-chat.md`, `psp-development-chat-image.png` | Reconstructed discussion export and its screenshot; source material for the broader ecosystem aim and graphics research, not verified data |
@@ -64,10 +65,12 @@ The maintained architecture adds **device/session** (discovery, attach, reconnec
 
 ### Proposed source layout
 
-The design document proposes this organization. None of it exists yet:
+The design document proposes this organization. Product code does not exist yet; the toolchain and device scaffolding is present.
 
 ```text
 psp-performance-studio/
+├── cmake/
+│   └── toolchains/       # psp.cmake, vita.cmake
 ├── core/
 │   ├── device/           # discovery, session, reconnection
 │   ├── telemetry/
@@ -90,8 +93,11 @@ psp-performance-studio/
 │   ├── windows/          # win32/, direct2d/, directwrite/, composition/, widgets/
 │   ├── linux/
 │   └── macos/
-├── target/               # PSP-side code: pspprofiler/, psplink-extensions/
+├── target/
+│   ├── psp/              # profiler/, plink-extensions/
+│   └── vita/             # Phase 9: profiler/, transport/
 ├── tools/                # cli/, usbmark/, trace-analyzer/, simulator/
+├── scripts/              # env-psp.sh, env-vita.sh, check-toolchains.sh, serve-docs.sh
 ├── third_party/
 ├── tests/
 └── docs/
@@ -153,6 +159,18 @@ The maintained ADRs refine these decisions:
 ## Build and test commands
 
 The product has **no build or test commands**, because no source code or product build files exist yet.
+
+### Toolchains
+
+The SDKs live outside the repository under `/home/psp/toolchains`. Select one target per shell:
+
+```bash
+source scripts/env-psp.sh       # PSPDEV
+source scripts/env-vita.sh      # VitaSDK, in a different shell
+./scripts/check-toolchains.sh   # verify both without changing the environment
+```
+
+Never source both environment scripts in one shell. CMake toolchain files are under `cmake/toolchains/`.
 
 The documentation site is the only runnable artifact. It uses MkDocs with the Material theme:
 
@@ -223,6 +241,7 @@ USB communication depends on PSPLink Next / USBHostFS Next being available on th
 10. Treat `psp-development-chat.md` as source material, not verified measurement. Raylib references mean the local checkout at `/home/psp/raylib-psp`.
 11. Keep `docs/status.md` current at every sprint review and phase gate, and keep the program, phase and sprint plans consistent with `docs/delivery-model.md`.
 12. Keep `docs/repository-structure.md` in sync with any directory or layout change, and update `docs/architecture.md` and this file in the same change.
+13. Keep device-specific code in `target/psp/` or `target/vita/`; the core stays device-agnostic. Source at most one SDK environment per shell, and keep SDKs under `/home/psp/toolchains`.
 
 ## Visual identity (planned UI)
 

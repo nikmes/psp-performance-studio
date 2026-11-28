@@ -63,6 +63,27 @@ pip install -r requirements-docs.txt
 
 The launcher always binds `0.0.0.0:9001` and restarts the server if it exits. For a local-only preview, use `mkdocs serve` (defaults to `127.0.0.1:8000`). Validate the site with `mkdocs build --strict`.
 
+## Toolchains
+
+SDKs live outside the repository, under `/home/psp/toolchains`:
+
+```text
+/home/psp/toolchains/
+├── pspdev/     # PSPDEV
+└── vitasdk/    # VitaSDK
+```
+
+Select one target per shell:
+
+```bash
+source scripts/env-psp.sh
+# or, in a different shell:
+source scripts/env-vita.sh
+./scripts/check-toolchains.sh
+```
+
+Never source both environment scripts in one shell. CMake toolchain files are under `cmake/toolchains/`.
+
 ## Repository layout
 
 ```text

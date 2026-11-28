@@ -28,6 +28,8 @@ Impact and likelihood are **H**igh, **M**edium or **L**ow. Status is **Open**, *
 | R-20 | The reported `0xBC400000` profiler block is inaccessible, undocumented or not emulated, making a low-overhead counter path unavailable. | H | M | Probe it on hardware in Phase 0; verify privilege and semantics; fall back to sampling; never treat PPSSPP behavior as evidence. | Open |
 | R-21 | USB throughput assumptions come from one setup and do not generalize. | M | M | Run the Sprint 1 matrix across packet sizes, directions and concurrency; record host, cable, device and firmware. | Open |
 | R-22 | VFPU throughput claims are workload-specific and get mistaken for peak performance. | M | M | Report FLOP/s with the workload and transpose cost; compare like-for-like; keep theoretical peak separate. | Mitigating |
+| R-23 | Vita toolchain, transport and privilege model are unproven. | H | M | Run a feasibility spike before Phase 9; keep Vita out of v1; keep the core device-agnostic. | Open |
+| R-24 | Dual-target scope creep delays PSP v1. | M | M | PSP-first gate; Vita gets toolchain, stub and protocol identity only until Phase 9. | Mitigating |
 
 ## Review questions
 

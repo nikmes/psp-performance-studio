@@ -6,6 +6,8 @@ This spec defines how each metric is obtained, how expensive it is, how trustwor
 
 Nothing here is implemented. Hardware statements marked **verify** are project assumptions, not confirmed facts.
 
+Metrics are **target-specific**. PSP and PS Vita have different CPUs, GPUs, memory and transports; a metric definition and method are only comparable within the same device type. Vita methods are defined in Phase 9 after a feasibility spike. Do not compare a PSP percentage with a Vita percentage.
+
 ## 1. Rules
 
 1. No metric exists without a method, a default provenance, an overhead estimate and a fallback.
@@ -176,6 +178,7 @@ Two targets — vertex arena exhaustion and cache writeback spikes — are not b
 - ME utilization inferred from CPU behaviour.
 - A benchmark result without device, firmware, clocks and storage.
 - Any synthetic or replayed value as hardware measurement.
+- A PSP/Vita comparison without matching metric definitions and workload conditions.
 
 ## 7. Open questions
 

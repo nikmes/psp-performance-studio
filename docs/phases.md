@@ -8,6 +8,8 @@ The model that relates the program roadmap, these Studio phases and the sprints 
 
 These phases cover the **Studio workstream**. The broader program-level aim and the ecosystem roadmap spanning PSPSDK, raylib-psp, PSPLink, PSPProfiler and PSP-GPLab are in [`ecosystem.md`](ecosystem.md).
 
+The architecture is designed for **two target backends**: PSP is the v1 reference target; PS Vita is planned as Phase 9 after a feasibility spike. The core stays device-agnostic, device-specific code lives in `target/psp/` and `target/vita/`, and the protocol carries a device type. See [ADR-0006](decisions/0006-dual-target-and-toolchains.md).
+
 This plan sequences the work so that measurement truth comes first, the headless engine comes before any UI, and the Windows interface ships only when it can be a pure consumer of a proven core.
 
 ## Phase map
@@ -38,6 +40,9 @@ Phase 7  Platforms and extensions
    │
    ▼
 Phase 8  Optimization and ecosystem evolution
+   │
+   ▼
+Phase 9  PS Vita target backend
 ```
 
 Phases are sequential gates, not calendar promises. A phase may run some work in parallel with the previous one only when the dependency is genuinely absent; the exit criteria still gate the milestone.
@@ -55,6 +60,7 @@ Phases are sequential gates, not calendar promises. A phase may run some work in
 | 6 | Windows UI v1 | Native Direct2D front end consuming the core | Not started |
 | 7 | Platforms and extensions | Linux/macOS front ends, plugin API, remote execution | Not started |
 | 8 | Optimization and ecosystem evolution | Verified techniques shipped into PSPSDK and raylib-psp | Not started |
+| 9 | PS Vita target backend | Vita capture, analysis and device-aware UI without forking the core | Not started |
 
 ---
 
@@ -67,6 +73,8 @@ Phases are sequential gates, not calendar promises. A phase may run some work in
 - CMake workspace with a headless core target and a CLI target; no GUI dependencies.
 - Core skeleton: metric identity, provenance, time types, bounded ring buffer, error model.
 - Pinned research workspace: checkouts, commit hashes, licenses and build status in [`checkouts.md`](checkouts.md).
+- Shared toolchain root: `/home/psp/toolchains/pspdev` and `/home/psp/toolchains/vitasdk`, with one SDK per shell and per-target CMake toolchain files.
+- Device type in the session protocol, so the host can distinguish PSP and Vita from the first capture.
 - PSPLink Next / USBHostFS audit: capabilities, channels, transfer limits and known Windows/Linux quirks.
 - Graphics-lab skeleton with at least native GU and raylib-psp adapter stubs.
 - `usbmark` harness and a written throughput/latency baseline for at least one PSP model.
@@ -85,6 +93,8 @@ Phases are sequential gates, not calendar promises. A phase may run some work in
 - Overhead budgets are measured, not guessed.
 - The supported PSP model/firmware matrix is known, including whether PSPLink works on each candidate.
 - The checkout matrix is complete and pinned.
+- Both toolchains are verified by `scripts/check-toolchains.sh`, and a trivial target configures with each CMake toolchain file.
+- The session protocol carries a device type and target-scoped metric identity.
 
 **Primary risks:** hardware availability; firmware/CFW restrictions; USB throughput lower than expected.
 
@@ -297,6 +307,31 @@ The harness and the first two adapters (native GU and raylib-psp) start in Phase
 
 ---
 
+## Phase 9 — PS Vita target backend
+
+**Goal:** add PS Vita as a second target backend without forking the core, after the PSP measurement path is proven.
+
+**Deliverables**
+
+- Vita toolchain and build integration through `cmake/toolchains/vita.cmake`.
+- Vita target agent and transport bridge; privilege model documented.
+- Device type and capability negotiation for PSP and Vita sessions.
+- Host UI device switch and target-scoped metric views.
+- Vita capture, recording and replay through the same core and trace container.
+- A Vita benchmark adapter or feasibility report for the graphics lab.
+- No PSP regression in the shared core.
+
+**Exit criteria**
+
+- A Vita session is captured, recorded and replayed through the same core.
+- Device-specific code is confined to `target/vita/`; the core has no Vita dependency.
+- The host clearly identifies the target and never compares PSP/Vita metrics without matching definitions.
+- PSP tests and benchmarks still pass.
+
+**Primary risks:** Vita transport and privilege model; GPU API differences; toolchain relocation; second-target scope creep before v1.
+
+---
+
 ## Phase gate checklist
 
 Before marking a phase complete:
@@ -317,5 +352,6 @@ Before marking a phase complete:
 - Do not claim CPU or GE analysis before the SDK instrumentation exists.
 - Do not run the full graphics-lab suite before transport can carry the data; start with native GU and raylib-psp adapters.
 - Do not promise Remote Screen or full GE tracing before Phase 0 measures the link.
+- Do not implement Vita measurement before the PSP v1 path is proven; prepare the abstractions and toolchains now.
 - Do not start Linux/macOS front ends before the core API is proven by the Windows front end.
 - Do not add a database, plugin system or network service without a phase that needs it.

@@ -1,6 +1,6 @@
 # Repository Structure
 
-> **Status:** Living · **Last updated:** 2026-11-25
+> **Status:** Living · **Last updated:** 2026-11-28
 
 The project has structure at four different levels. They are related but not interchangeable:
 
@@ -52,6 +52,21 @@ PSP-Development/
 
 This tree is intentionally coarser than the Studio source layout. The `psp-performance-studio/` entry expands in section 2.
 
+### Developer host layout
+
+One developer account (`psp`) owns the workspace and both toolchains. The SDKs live outside the repository:
+
+```text
+/home/psp/
+├── psp-performance-studio/
+├── pspdev/ -> toolchains/pspdev     # compatibility symlink
+└── toolchains/
+    ├── pspdev/
+    └── vitasdk/
+```
+
+Use `scripts/env-psp.sh` or `scripts/env-vita.sh`; never source both in one shell. See [ADR-0006](decisions/0006-dual-target-and-toolchains.md).
+
 ## 2. Studio source layout
 
 This is the authoritative layout for this repository. It is proposed in [`architecture.md`](architecture.md) and repeated in `AGENTS.md` at the repository root.
@@ -80,9 +95,13 @@ psp-performance-studio/
 │   ├── windows/                # win32/, direct2d/, directwrite/, composition/, widgets/
 │   ├── linux/
 │   └── macos/
-├── target/                     # PSP-side code
-│   ├── pspprofiler/
-│   └── psplink-extensions/
+├── target/                     # device-specific code
+│   ├── psp/
+│   │   ├── profiler/
+│   │   └── plink-extensions/
+│   └── vita/                   # Phase 9
+│       ├── profiler/
+│       └── transport/
 ├── tools/                      # host-side developer utilities
 │   ├── cli/
 │   ├── usbmark/
@@ -100,9 +119,14 @@ psp-performance-studio/
 ├── CMakeLists.txt
 ├── CMakePresets.json
 ├── cmake/
+│   └── toolchains/             # psp.cmake, vita.cmake
 ├── mkdocs.yml
 ├── requirements-docs.txt
-├── scripts/serve-docs.sh
+├── scripts/
+│   ├── env-psp.sh
+│   ├── env-vita.sh
+│   ├── check-toolchains.sh
+│   └── serve-docs.sh
 ├── README.md
 ├── AGENTS.md
 ├── psp-performance-studio-full-architecture.md
@@ -122,17 +146,25 @@ psp-performance-studio/
 ├── CMakeLists.txt
 ├── CMakePresets.json
 ├── cmake/
+│   └── toolchains/             # psp.cmake, vita.cmake
 ├── core/
 │   ├── CMakeLists.txt
 │   ├── include/pspstudio/
 │   └── src/
+├── target/
+│   ├── psp/                    # first target backend
+│   └── vita/                   # Phase 9 stub
 ├── tools/
 │   └── cli/
 │       ├── CMakeLists.txt
 │       └── main.cpp
 ├── tests/
 │   └── CMakeLists.txt
-├── scripts/                    # serve-docs.sh and future utilities
+├── scripts/
+│   ├── env-psp.sh
+│   ├── env-vita.sh
+│   ├── check-toolchains.sh
+│   └── serve-docs.sh
 └── docs/
 ```
 
@@ -164,23 +196,27 @@ The exact paths are environment-specific. Record them, with commit hashes, in [`
 | `CMakeLists.txt`, `cmake/`, `core/app/`, `tools/cli/`, `tests/` | Phase 0 | Headless skeleton and first test |
 | `core/protocol/`, `core/time/`, `core/quality/` | Phase 0 | Protocol/trace v0, time model, provenance |
 | `tools/simulator/` | Phase 0 | Synthetic capture/replay |
-| `target/pspprofiler/`, `tools/usbmark/` | Phase 0–1 | Target agent and USB baseline |
+| `cmake/toolchains/`, `scripts/env-*.sh`, `scripts/check-toolchains.sh` | Phase 0 | PSP and Vita toolchain selection |
+| `target/psp/`, `tools/usbmark/` | Phase 0–1 | PSP target agent and USB baseline |
 | `core/telemetry/`, `core/transport/`, `core/device/`, `core/recorder/`, `core/replay/`, `tools/trace-analyzer/` | Phase 1 | Transport, capture, recorder, replay |
-| `target/psplink-extensions/` | Phase 1 | Transport extensions if needed |
+| `target/psp/plink-extensions/` | Phase 1 | Transport extensions if needed |
 | `core/profiler/`, `core/symbols/` | Phase 2 | SDK instrumentation, CPU, symbols |
 | `core/ge/` | Phase 3 | GE counters and frame timeline |
 | `core/memory/`, `core/vfpu/`, `core/media/`, `core/cache/` | Phase 4 | Remaining subsystems |
 | `core/benchmarks/` | Phase 5 | Studio-side benchmark integration |
 | `platform/windows/` | Phase 6 | Production Windows UI |
 | `platform/linux/`, `platform/macos/` | Phase 7 | Additional front ends |
+| `target/vita/` | Phase 9 | Vita backend and transport |
 | `third_party/` | First external dependency | Pinned, licensed, no build outputs |
 
 ## 6. Rules
 
 - One project per repository; do not turn this repository into a monorepo of checkouts.
-- `core/` stays portable and has no GUI, platform UI or PSP-side dependency.
+- `core/` stays portable and has no GUI, platform UI or device-specific dependency.
 - `platform/` consumes the core; it does not own measurement logic.
-- `target/` is PSP-side only; `tools/` is host-side.
+- `target/` is device-specific: `target/psp` or `target/vita`; `tools/` is host-side.
+- Source at most one SDK environment per shell: `env-psp.sh` or `env-vita.sh`, never both.
+- Keep SDKs under `/home/psp/toolchains`; never inside the repository.
 - `third_party/` contains pinned source and licenses, never build outputs or SDK binaries.
 - Do not commit `build/`, `site/`, traces, logs, `ai-memory.db*` or checkouts.
 - Create directories when their phase starts; do not scaffold speculative empty trees.
@@ -190,6 +226,7 @@ The exact paths are environment-specific. Record them, with commit hashes, in [`
 ## 7. Links
 
 - [`ecosystem.md`](ecosystem.md) — program workspace and workstreams.
+- [ADR-0006](decisions/0006-dual-target-and-toolchains.md) — dual-target strategy and shared toolchain root.
 - [`architecture.md`](architecture.md) — Studio components and source layout.
 - [`checkouts.md`](checkouts.md) — verified repositories and sibling layout.
 - [`sprints/sprint-00-kickoff.md`](sprints/sprint-00-kickoff.md) — minimal Sprint 0 tree.
