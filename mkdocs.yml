@@ -105,6 +105,7 @@ nav:
           - ADR-0014 — Shared target instrumentation: decisions/0014-shared-target-instrumentation.md
           - ADR-0015 — VFPU canonical benchmark: decisions/0015-vfpu-canonical-benchmark.md
           - ADR-0016 — Distribution and licensing gate: decisions/0016-distribution-and-licensing-gate.md
+          - ADR-0017 — Flow control on a file channel: decisions/0017-flow-control-on-file-channel.md
       - Specifications:
           - Overview: specs/README.md
           - Protocol: specs/protocol.md

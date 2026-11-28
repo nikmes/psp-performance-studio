@@ -33,7 +33,7 @@ Phase 1's remaining deliverables are the rolling host buffer, the device safety 
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S4-01 | Decide flow control for the file channel | psp | S | — | Ready | ADR-0017 accepted: credits are deferred because the channel has no backpressure; protocol §10 amended to say so and to mark `CREDIT` unused in v1.1; `CAPS` claims no credit capability, so no peer can be misled |
+| S4-01 | Decide flow control for the file channel | psp | S | — | Done | [ADR-0017](../decisions/0017-flow-control-on-file-channel.md) accepted; protocol §6 and §10 amended: drop-and-report is the only flow control, `CREDIT` is unused in v1.1 and must be ignored by a receiver, and no capability bit claims credits |
 | S4-02 | Session-scoped output, markers and reconnect | psp | M | S4-01 | Ready | Agent reads `hello_nonce` from the control file, writes to `out/s<nonce>/`, and echoes the nonce in `HELLO_ACK`; a marker record (payload defined here) is written on each `HELLO_ACK` and on a sequence jump; killing and restarting the agent mid-capture yields **two directories, two markers, zero reused filenames** |
 | S4-03 | Rolling retention in the recorder | psp | M | — | Ready | `capture --retain <size|time>` deletes oldest **finalized** traces first; `<trace>.pin` and `*.partial` are never deleted; `--pin` writes the sidecar; an offline test fills the window and checks what survived |
 | S4-04 | Crash-safe device path | psp | M | S4-02 | Ready | Loss from a mid-run session kill is **bounded and visible**: at most the ring plus the current file, reported as a gap with a marker. A torn or garbage frame file is renamed `<name>.bad`, marked, and the capture **continues** — it must not abort a long session |
@@ -90,7 +90,7 @@ sprint can add kinds without a version bump.
 
 ## Definition of Done
 
-- [ ] Flow-control ADR accepted; protocol note updated.
+- [x] Flow-control ADR accepted ([0017](../decisions/0017-flow-control-on-file-channel.md)); protocol §6 and §10 updated.
 - [ ] Session markers implemented with a defined payload; restart produces two separated sessions with no reused filenames.
 - [ ] Retention deletes only finalized, unpinned traces, oldest first; `<trace>.pin` protects a trace.
 - [ ] A killed session leaves a partial with a marker, and loss is bounded by the ring plus one file.

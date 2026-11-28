@@ -113,7 +113,7 @@ v0 has exactly one codec: zstd. A frame with `flags` bit 3 set begins its payloa
 | `0x06` | `STOP` | Control | End capture. |
 | `0x07` | `HEARTBEAT` | Control | Host liveness and clock sample. |
 | `0x08` | `HEARTBEAT_ACK` | Control | Device clock sample. |
-| `0x09` | `CREDIT` | Control | Host grants class credits. |
+| `0x09` | `CREDIT` | Control | **Unused in v1.1** — reserved for a transport with backpressure. See [ADR-0017](../decisions/0017-flow-control-on-file-channel.md). |
 | `0x0A` | `CLOSE` | Control | Graceful shutdown. |
 | `0x0B` | `STREAM_INFO` | Control | Describes a metric stream. |
 | `0x0E` | `ACK` | Control | Acknowledges a specific `seq`, carries a status code. |
@@ -240,12 +240,25 @@ A producer that drops samples must send `DROP_REPORT` with `stream_id`, `first_m
 
 ## 10. Flow control and QoS
 
-- The host grants byte credits per class. The device tracks remaining credit.
-- **Control** has reserved credit and is never blocked by telemetry or bulk.
-- **Telemetry** is best effort. On overflow the device drops the oldest samples, increments its drop counter, and reports the gap.
-- **Bulk** only transmits when bulk credit is available. A bulk object that cannot complete before credit exhaustion is delayed, not truncated mid-object.
-- Device-side queues are bounded and preallocated. The device never blocks the application for USB.
-- The host may reduce credit to rebalance the link; it may not revoke credit already granted.
+**In v1.1, flow control is drop-and-report only.** The transport in use — one
+file per frame on `host0:` — applies no backpressure, so a credit grant could
+neither be honoured nor refused. Credits are kept in the protocol for a future
+transport that can act on them; see [ADR-0017](../decisions/0017-flow-control-on-file-channel.md).
+
+- **`CREDIT` is unused in v1.1.** A sender must not emit it; a receiver that
+  meets one ignores it and continues.
+- **Telemetry** is best effort. When the device ring is full it drops the oldest
+  sample, increments its counter, and reports the gap once as `DROP_REPORT`.
+- **Control** traffic is small and never queued behind telemetry: it is written
+  by the agent as its own frame, and the host never waits on bulk data to send
+  a command.
+- **Bulk** objects are bounded by a published rate budget. A feature that would
+  exceed the measured budget is refused or reduced by the recorder, not silently
+  degraded.
+- Device-side queues are bounded and preallocated. The device never blocks the
+  application for the host.
+- When a transport with backpressure arrives, credits become meaningful and
+  this section is amended by a new ADR rather than reinterpreted.
 
 ### Reliability rules
 
