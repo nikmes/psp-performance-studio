@@ -28,10 +28,12 @@ bool is_frame_name(const std::string& name) {
 }  // namespace
 
 LiveImporter::LiveImporter(std::string directory, std::string trace_path,
-                           std::vector<std::byte> metadata, bool delete_consumed)
+                           std::vector<std::byte> metadata, bool delete_consumed,
+                           std::chrono::milliseconds quarantine_after)
     : directory_(std::move(directory)),
       writer_(std::move(trace_path), std::move(metadata), 0, 0, 64 * 1024),
-      delete_consumed_(delete_consumed) {}
+      delete_consumed_(delete_consumed),
+      quarantine_after_(quarantine_after) {}
 
 bool LiveImporter::open(std::string& error) { return writer_.open(error); }
 
@@ -88,14 +90,40 @@ LiveImporter::Poll LiveImporter::poll() {
     records.clear();
     std::string error;
     if (!records_from_frames(data, records, error, &state_)) {
-      /* Truncation means the frame is not ready yet; anything else is real. */
-      if (error.rfind("truncated", 0) == 0) {
-        continue;
+      /* A torn file is not ready yet — until it stops changing. Anything else
+       * is a bad file, and one bad file must not end a long capture. */
+      const bool truncated = error.rfind("truncated", 0) == 0;
+      if (truncated) {
+        const auto now = std::chrono::steady_clock::now();
+        const auto it = pending_since_.find(name);
+        if (it == pending_since_.end()) {
+          pending_since_[name] = now;
+          continue;
+        }
+        if (now - it->second < quarantine_after_) {
+          continue;
+        }
       }
-      result.ok = false;
-      result.error = name + ": " + error;
-      return result;
+
+      /* Quarantine: rename, mark, keep going. */
+      const std::string bad_path = path.string() + ".bad";
+      std::error_code rename_ec;
+      std::filesystem::rename(path, bad_path, rename_ec);
+      consumed_.insert(name);
+      pending_since_.erase(name);
+      ++quarantined_;
+      auto marker = make_marker(MarkerKind::quarantined_file, state_.nonce,
+                                static_cast<std::uint32_t>(size));
+      if (!writer_.add(marker, error)) {
+        result.ok = false;
+        result.error = error;
+        return result;
+      }
+      result.records += 1;
+      records_ += 1;
+      continue;
     }
+    pending_since_.erase(name);
     for (const auto& record : records) {
       if (!writer_.add(record, error)) {
         result.ok = false;

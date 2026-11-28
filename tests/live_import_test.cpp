@@ -259,7 +259,7 @@ TEST_CASE("a killed capture leaves a partial trace with a readable prefix") {
   CHECK(summary.records == 8);
 }
 
-TEST_CASE("a frame file that is not a frame is reported, not swallowed") {
+TEST_CASE("a bad frame file is quarantined and the capture continues") {
   const auto dir = fresh_dir("garbage");
   const auto trace = dir / "garbage.psptrace";
 
@@ -267,11 +267,59 @@ TEST_CASE("a frame file that is not a frame is reported, not swallowed") {
     std::ofstream out(dir / "f-000001.bin", std::ios::binary);
     out << "not a PSP1 frame, just text long enough to fail a decode";
   }
+  write_frame_file(dir, 2, FrameType::telemetry, 1, telemetry_payload(1, 2));
 
   LiveImporter importer(dir.string(), trace.string(), {});
   std::string error;
   REQUIRE(importer.open(error));
+
   const auto poll = importer.poll();
-  CHECK_FALSE(poll.ok);
-  CHECK(poll.error.find("f-000001.bin") != std::string::npos);
+  CHECK(poll.ok);  // one bad file must not end a long capture
+  CHECK(importer.total_quarantined() == 1);
+  CHECK(poll.records == 3);  // marker + two samples
+  CHECK(fs::exists(dir / "f-000001.bin.bad"));
+  CHECK_FALSE(fs::exists(dir / "f-000001.bin"));
+
+  REQUIRE(importer.finish(error));
+  const auto records = read_all(trace.string());
+  std::size_t quarantine_markers = 0;
+  for (const auto& record : records) {
+    if (record.type == pspstudio::trace::RecordType::marker &&
+        static_cast<int>(record.payload[0]) == 3) {
+      ++quarantine_markers;
+    }
+  }
+  CHECK(quarantine_markers == 1);
+}
+
+TEST_CASE("a file that never becomes a valid frame is quarantined after the deadline") {
+  const auto dir = fresh_dir("torn");
+  const auto trace = dir / "torn.psptrace";
+
+  auto full = pspstudio::protocol::encode(
+      [] {
+        FrameHeader header;
+        header.type = FrameType::telemetry;
+        header.stream_id = 1;
+        return header;
+      }(),
+      telemetry_payload(1, 2));
+  {
+    std::ofstream out(dir / "f-000001.bin", std::ios::binary);
+    out.write(reinterpret_cast<const char*>(full.data()),
+              static_cast<std::streamsize>(full.size() - 5));  // torn tail
+  }
+
+  LiveImporter importer(dir.string(), trace.string(), {}, true, std::chrono::milliseconds(0));
+  std::string error;
+  REQUIRE(importer.open(error));
+
+  const auto first = importer.poll();
+  CHECK(first.ok);
+  CHECK(importer.total_quarantined() == 0);  // first sighting only records it
+
+  const auto second = importer.poll();
+  CHECK(second.ok);
+  CHECK(importer.total_quarantined() == 1);
+  CHECK(fs::exists(dir / "f-000001.bin.bad"));
 }
