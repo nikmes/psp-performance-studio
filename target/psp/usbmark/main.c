@@ -156,10 +156,10 @@ int main(void) {
     return 1;
   }
 
-  /* The block buffer comes from partition 2 (PSP_MEMORY_PARTITION_USER), the
-   * large application partition. PSPLink loads this module into partition 1,
-   * which is a few megabytes; allocating there would fail for reasons that
-   * have nothing to do with the link. */
+  /* Measured: requesting PSP_MEMORY_PARTITION_USER still allocates from the
+   * calling partition, which holds only a few hundred kilobytes once PSPLink
+   * is loaded. That is the real block-size ceiling (512 KiB works, 1 MiB does
+   * not), not the USB stack. */
   SceUID block_id =
       sceKernelAllocPartitionMemory(PSP_MEMORY_PARTITION_USER, "usbmark-buf",
                                     PSP_SMEM_Low, req.block_bytes, NULL);
@@ -209,8 +209,10 @@ int main(void) {
   const long long loop_start = sceKernelGetSystemTimeWide();
 
   int recorded = 0;
+  int warm_blocks = 0;
   int blocks = 0;
   long long bytes = 0;
+  long long bytes_all = 0;
   int errors = 0;
   int gaps = 0;
   int short_ios = 0;
@@ -254,20 +256,29 @@ int main(void) {
     }
 
     int warming = blocks < warmup_cap_blocks && (t0 - loop_start) < warmup_us;
-    if (!warming) {
-      if (recorded < MAX_SAMPLES) {
-        latencies[recorded] = (unsigned int)(t1 - t0);
-      }
-      recorded++;
+    if (recorded < MAX_SAMPLES) {
+      latencies[recorded] = (unsigned int)(t1 - t0);
+    }
+    recorded++;
+    if (warming) {
+      warm_blocks = recorded;
+    } else {
       if (first_start == 0) {
         first_start = t0;
       }
       last_end = t1;
       bytes += moved;
     }
+    bytes_all += moved;
 
     blocks++;
     if (moved == 0) {
+      /* A duration-bound read wraps to the start of the source so the load
+       * lasts the requested window instead of ending at EOF. That EOF read is
+       * not a short transfer and must not be counted as one. */
+      if (req.total_bytes <= 0 && !is_write && sceIoLseek(fd, 0, PSP_SEEK_SET) >= 0) {
+        continue;
+      }
       short_ios++;
       break;
     }
@@ -278,7 +289,19 @@ int main(void) {
   sceIoClose(fd);
 
   int stored = recorded < MAX_SAMPLES ? recorded : MAX_SAMPLES;
-  qsort(latencies, (size_t)stored, sizeof(unsigned int), compare_uint);
+  int warmup_applied = 1;
+  if (warm_blocks >= stored) {
+    /* The run finished inside the warm-up window. Report every block and say
+     * so, rather than returning an empty result. */
+    warm_blocks = 0;
+    warmup_applied = 0;
+    bytes = bytes_all;
+    first_start = loop_start;
+    last_end = sceKernelGetSystemTimeWide();
+  }
+  int valid = stored - warm_blocks;
+  unsigned int *samples = latencies + warm_blocks;
+  qsort(samples, (size_t)valid, sizeof(unsigned int), compare_uint);
   long long elapsed = last_end > first_start ? (last_end - first_start) : 0;
   double mib_per_s = elapsed > 0 ? ((double)bytes / 1048576.0) / ((double)elapsed / 1000000.0) : 0.0;
 
@@ -297,12 +320,13 @@ int main(void) {
         "result=ok\ndirection=%s\nblock_bytes=%d\ntotal_bytes=%d\nbytes_moved=%lld\n"
         "blocks=%d\nsamples=%d\nelapsed_us=%lld\nmib_per_s=%.3f\nmin_us=%u\np50_us=%u\n"
         "p95_us=%u\np99_us=%u\nmax_us=%u\nerrors=%d\nsequence_gaps=%d\nshort_ios=%d\n"
-        "mismatch_bytes=%d\nwarmup_ms=%d\nverify=%d\nfree_mem_start=%d\nbuffer_bytes=%d\n"
+        "warmup_applied=%d\nmismatch_bytes=%d\nwarmup_ms=%d\nverify=%d\nfree_mem_start=%d\n"
+        "buffer_bytes=%d\n"
         "done=1\n",
-        req.direction, req.block_bytes, req.total_bytes, bytes, blocks, stored, elapsed,
-        mib_per_s, percentile(latencies, stored, 0), percentile(latencies, stored, 50),
-        percentile(latencies, stored, 95), percentile(latencies, stored, 99),
-        stored > 0 ? latencies[stored - 1] : 0, errors, gaps, short_ios, mismatches,
+        req.direction, req.block_bytes, req.total_bytes, bytes, blocks, valid, elapsed,
+        mib_per_s, percentile(samples, valid, 0), percentile(samples, valid, 50),
+        percentile(samples, valid, 95), percentile(samples, valid, 99),
+        valid > 0 ? samples[valid - 1] : 0, errors, gaps, short_ios, warmup_applied, mismatches,
         req.warmup_ms, req.verify, free_start, req.block_bytes);
   }
   (void)body_len;

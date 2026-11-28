@@ -42,19 +42,35 @@ Throughput, median of five runs, 4 MiB per run:
 
 Errors, short reads and sequence gaps: **zero at every point**.
 
-### Ceilings
+### Block sizes beyond 64 KiB
 
-| Single call | Result |
-|---|---|
-| Read 64 KiB | Works |
-| Read 128 KiB | **Destroys the link**; console re-enumerates, bridge must be restarted |
-| Read 256 KiB, 1 MiB | Same as 128 KiB |
-| Write 128 KiB | Works, 11.59 MiB/s |
-| Write 256 KiB | Works, 11.56 MiB/s |
-| Write 512 KiB | Works, 11.70 MiB/s |
-| Write 1 MiB | Fails to allocate, `0x800200D9`, with ~55 MiB free in partition 2 |
+Measured after the matrix, with a corrected probe and a clean console:
 
-The 1 MiB write failure is an allocation-policy limit, not a USB limit: 512 KiB allocates and completes, 1 MiB does not, on the same console in the same session.
+| Block | Read MiB/s | Write MiB/s | State |
+|---|---|---|---|
+| 128 KiB | 30.55 | 11.59 | works |
+| 256 KiB | 25.72 | 11.56 | works |
+| 512 KiB | 31.39 | 11.70 | works |
+| 1 MiB | — | — | allocation fails, `SCE_KERNEL_ERROR_MEMBLOCK_ALLOC_FAILED` |
+
+**Correction to an earlier finding.** This file first recorded 128 KiB and larger reads as fatal to the link. That was wrong: the failures were observed while the console was recovering from a failed 1 MiB attempt and from `resetonexit=1` shell restarts. Re-run on a clean console, 128–512 KiB reads work repeatably. The 1 MiB result is an allocation limit: the probe's buffer comes from the calling partition, which has ~700 KiB free, so 1 MiB never reaches the transport.
+
+A 512 KiB read at 31.4 MiB/s is the fastest point observed; block size past 128 KiB buys little because the transfer is already latency-amortised.
+
+### Control plane under load
+
+A 15 s duration-bound 64 KiB read was left running while `pspsh -p 10000 -e "echo ping"` was issued from the host. The number is the host process round trip, which is ~5 ms even when the console is idle, so the delta is the signal, not the absolute value.
+
+| Condition | Samples | Result |
+|---|---|---|
+| Idle | 5 | 5, 5, 5, 5, 5 ms |
+| Bulk read saturating the link | 6 | 14, 13, 7, 9, 6, 7 ms |
+
+The load itself held 25.92 MiB/s for 14 measured seconds (6330 blocks, 380 MB moved), p50 2381 µs, p99 2859 µs, zero errors. Two concurrent `pspsh` sessions against one bridge **do** work: a control command issued while another shell was streaming did not disturb the stream, and the stream did not block the control command for longer than ~14 ms.
+
+This is control-plane responsiveness, not link round-trip time: it includes process startup, USB enumeration of a second shell and the bridge's own scheduling.
+
+The control run used a later probe build (`d2d6906a`), which adds an EOF wrap for duration-bound reads and a warm-up fallback. Neither changes the timed matrix points, which all used a byte total and a warm-up shorter than the run.
 
 ### Session drift
 
@@ -62,7 +78,7 @@ The same 64 KiB read point measured **30.2 MiB/s** in one session (5 runs, 29.6�
 
 ## Interpretation
 
-- **The link is latency-bound.** 1 KiB costs 181 µs and yields 5.2 MiB/s; 64 KiB costs 2317 µs and yields 27 MiB/s. Throughput is roughly `block / (fixed + block/bandwidth)`. Batching is the only lever that matters until the 64 KiB ceiling.
+- **The link is latency-bound.** 1 KiB costs 181 µs and yields 5.2 MiB/s; 64 KiB costs 2317 µs and yields 27 MiB/s; 512 KiB yields 31.4 MiB/s. Throughput is roughly `block / (fixed + block/bandwidth)`, and the curve flattens after 128 KiB, so batching past that buys little.
 - **Read is about 2.5× write** at 64 KiB. A telemetry design that assumes symmetrical bandwidth is wrong.
 - **Integrity checking is not free.** With per-byte verification enabled, the same 4 MiB read measured 12.4 MiB/s instead of 30.7 — verification cost more than the transfer. Any checksum in the hot path must be budgeted, and end-to-end integrity should be sampled or done outside the timed region.
 - **The 5 % publishability rule is too strict for session drift.** It holds within a session (most points 1–3 %) but not across sessions (~10 %). A baseline needs a control point re-measured each session.

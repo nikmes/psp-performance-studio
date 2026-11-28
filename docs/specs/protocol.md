@@ -37,8 +37,8 @@ Does not cover:
 - Throughput and latency are unknown until measured in Phase 0.
 - The device is the data producer for telemetry; the host is the consumer and credit grantor.
 - Compression may be applied to bulk payloads, not to control frames.
-- **A single read over USBHostFS must not exceed 64 KiB.** Measured in Sprint 1: a 128 KiB or larger read does not return a short count or an error — it destroys the link and the console re-enumerates. Writes were measured to work at 512 KiB; a 1 MiB write failed to allocate, not to transfer. See [`../measurements/2026-11-28-usb-baseline-psp-street.md`](../measurements/2026-11-28-usb-baseline-psp-street.md).
-- The target agent must clamp every transport request to 64 KiB regardless of what a higher layer asks for. Caller-supplied block sizes are untrusted.
+- Single transfers of 128–512 KiB were measured working on both consoles; a 1 MiB request fails at allocation (`SCE_KERNEL_ERROR_MEMBLOCK_ALLOC_FAILED`) because a PSPLink module allocates from a partition with only a few hundred kilobytes free. See [`../transport-audit.md`](../transport-audit.md).
+- The target agent must clamp every transport request to a configured maximum (v0: 64 KiB, a deliberate safety margin, not a hardware limit) and must treat a caller-supplied block size as untrusted. Raising the clamp is a per-feature decision backed by a measurement.
 - The hostfs driver writes back the data cache (`sceKernelDcacheWritebackRange`) before DMA. The target agent must do the same before handing buffers to USB.
 
 ## 4. Primitives
@@ -78,7 +78,7 @@ Size limits:
 
 A receiver that sees a length above its class limit treats the frame as corrupt and resynchronizes.
 
-The telemetry limit is not a design preference: 64 KiB is the largest single `sceIoRead` the transport survives (Sprint 1, measured). A telemetry frame including its header must therefore stay within 64 KiB, and a bulk object must be chunked below that by the agent even though the frame type allows 1 MiB.
+The telemetry limit is a chosen safety margin. Sprint 1 measured 128–512 KiB transfers working on both consoles, so 64 KiB is comfortably inside verified territory; it also keeps a frame inside one host buffer and one device ring slot. A bulk object must still be chunked by the agent, because the frame type allows 1 MiB but no allocation of that size exists on the consoles tested.
 
 ### Compression
 

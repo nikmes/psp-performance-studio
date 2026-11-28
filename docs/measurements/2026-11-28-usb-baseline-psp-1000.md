@@ -40,6 +40,17 @@ Throughput, median of five runs, 4 MiB per run:
 
 Errors, short reads and sequence gaps: **zero at every point**.
 
+### Block sizes beyond 64 KiB
+
+| Block | Read MiB/s | Write MiB/s | State |
+|---|---|---|---|
+| 128 KiB | 25.56 | — | works |
+| 256 KiB | 24.36 | — | works |
+| 512 KiB | 25.84 | 10.59 | works |
+| 1 MiB | — | — | allocation fails |
+
+Read throughput does not improve past 64 KiB on this console (23.0 at 64 KiB, 24–26 at 128–512 KiB), which is consistent with its lower CPU clock making per-call overhead dominate for longer.
+
 ### Comparison with the Street
 
 | Point | Street (333/166 MHz) | PSP-1000 (222/111 MHz) | Difference |

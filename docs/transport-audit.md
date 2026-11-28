@@ -54,22 +54,21 @@ Consequence: any new tool on this host writes only inside its own subdirectory o
 
 `usbmark` moved 4 MiB per point on both consoles. Throughput figures are in the measurement files; what belongs here is the transport **behaviour**, because it constrains the protocol.
 
-### 64 KiB is a hard read ceiling, and exceeding it is fatal
+### Block-size ceiling: 512 KiB verified, 1 MiB blocked by allocation
 
-| Single `sceIoRead` size | Result |
-|---|---|
-| 64 KiB | works, repeatable |
-| 128 KiB | kills the link; the console re-enumerates as a new USB device |
-| 256 KiB | same |
-| 1 MiB | same |
+| Single `sceIoRead` | Street | PSP-1000 |
+|---|---|---|
+| 1, 4, 16, 64 KiB | works | works |
+| 128 KiB | works, 30.5 MiB/s | works, 25.6 MiB/s |
+| 256 KiB | works, 25.7 MiB/s | works, 24.4 MiB/s |
+| 512 KiB | works, 31.4 MiB/s | works, 25.8 MiB/s |
+| 1 MiB | not testable: allocation fails | not testable: allocation fails |
 
-This is not a short read or an error code the agent can handle: the PSPLink/USBHostFS path drops out and the bridge must be restarted on the host. The 64 KiB figure in [`specs/protocol.md`](specs/protocol.md) was labelled "reported"; it is now measured, and it is a hard boundary rather than a performance hint.
+A 1 MiB block cannot be allocated by the probe at all: `sceKernelAllocPartitionMemory` returns `0x800200D9`, which the console names `SCE_KERNEL_ERROR_MEMBLOCK_ALLOC_FAILED`. The limit is memory, not USB.
 
-Consequences:
+**Retraction.** An earlier version of this document stated that 64 KiB was a hard read ceiling and that 128 KiB was fatal. Both statements were wrong. The failures were observed while the console was recovering from a failed 1 MiB attempt and a `resetonexit=1` shell restart; the same 128–512 KiB reads succeed repeatably once the console is clean (verified on both consoles). The lesson is methodological: a transport limit must not be concluded from failures observed while the link is re-establishing.
 
-- The telemetry class limit of 64 KiB per frame is the maximum a single transfer can carry, with no headroom for a header.
-- Any bulk transfer must be chunked by the target agent at 64 KiB or less, regardless of what a higher layer asks for.
-- A probe or agent that trusts a caller's block size will take the link down. The block size must be clamped by the transport, not by the caller.
+What remains true: a caller-supplied block size larger than the available memory block fails, and the probe's buffer is allocated from the **calling partition**, which for a PSPLink module is partition 1 (~700 KiB free on the Street, ~330 KiB on the PSP-1000). That, not the USB stack, is why 512 KiB works and 1 MiB does not.
 
 ### The link is latency-bound, not bandwidth-bound
 
@@ -90,7 +89,7 @@ Write throughput is roughly a third of read at 64 KiB on the Street. Writes also
 | 1 | 3 MiB | ~750 KiB | ~330 KiB | PSPLink modules live here |
 | 2 | 55 MiB / 24 MiB | ~55 MiB | ~24 MiB | Application memory |
 
-`hardware.md` quoted "~51 MiB free" for the Street, which is partition 2 when idle. A PSPLink-loaded module actually runs in **partition 1**, where only a few hundred kilobytes are free. The block buffer must therefore be allocated from partition 2 (`PSP_MEMORY_PARTITION_USER`); allocating from the calling partition caps block size at a few hundred kilobytes for reasons unrelated to USB.
+`hardware.md` quoted "~51 MiB free" for the Street, which is partition 2 when idle. A PSPLink-loaded module actually runs in **partition 1**, and its allocations come from there: requesting `PSP_MEMORY_PARTITION_USER` did not move the buffer to partition 2 in practice, as the free-memory drop and the 512 KiB ceiling show. Any block-size plan must be built around a few hundred kilobytes, not tens of megabytes.
 
 A game left running on the PSP-1000 held partition 2 down to 258 KiB and made module load fail with `0x80020190`. Reset PSPLink before measuring, and check `meminfo` before believing any allocation failure.
 
@@ -118,8 +117,8 @@ These are supported by observation and are safe to build on:
 | ~~Latency distribution (idle link)~~ | **Measured.** p50 181–2317 µs read by block size; p95 within 20 % of p50 | Closed |
 | Whether a transfer is blocking, interruptible and time-bounded | Decides whether the target agent needs its own transfer thread; every call blocked for its full duration in our runs, but no cancellation path was tested | Sprint 1, S1-02 follow-up |
 | Buffer ownership and cache rules for DMA | Decides where `sceKernelDcacheWritebackRange` must be called | Phase 1 |
-| Latency **under load**, and stall behaviour | Heartbeat timeout and resync thresholds | Sprint 1, S1-05 |
-| Whether two `pspsh` sessions can share one bridge concurrently | Decides how control responsiveness is measured | Sprint 1, S1-05 |
+| ~~Latency under load~~ | **Measured.** A control ping took 6–14 ms while a 64 KiB read saturated the link, against 5 ms idle; the stream itself held its throughput | Closed |
+| ~~Two `pspsh` sessions on one bridge~~ | **Measured.** They coexist: a control command during a streaming read neither broke the stream nor blocked for more than ~14 ms | Closed |
 
 The three closed rows were closed by measurement, not by argument. The protocol was written so that none of them changes the frame layout; the 64 KiB find does change one limit, and [`specs/protocol.md`](specs/protocol.md) now carries it as a hard constraint rather than a hint.
 

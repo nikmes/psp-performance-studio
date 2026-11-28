@@ -161,11 +161,11 @@ Rules: `elapsed_us` and the latency fields come from the device clock. `bytes_mo
 |---|---|---|---|---|---|---|
 | S1-01 | Implement the host orchestrator and result writer | psp | M | — | Partial | Copies and launches the probe over the existing bridge; reads `result.json`; aggregates repeats; writes the schema above; refuses a run without `--host-root`; on failure reports which step failed and does not write a partial result |
 | S1-02 | Build the device probe | psp | M | S1-01 | Done | `usbmark.prx` builds with `psp-gcc`; moves a verifiable pattern over `host0:`; timestamps each block on the device clock; writes `result.json`; prints one `RESULT` line; free memory at start recorded; allocation failure reported, not swallowed |
-| S1-03 | Discover the block ceiling | psp | S | S1-02 | Done | Doubling sweep 1K→1M per direction on both consoles; first failing size and its failure mode (short read, timeout, reset) recorded; ceiling documented before the matrix runs |
+| S1-03 | Discover the block ceiling | psp | S | S1-02 | Done | Swept 1K→1M on both consoles. Reads and writes work to 512 KiB; 1 MiB fails at allocation (`SCE_KERNEL_ERROR_MEMBLOCK_ALLOC_FAILED`) because the buffer comes from the PSPLink partition. An earlier claim that 128 KiB was fatal was retracted after re-testing on a clean console |
 | S1-04 | Measure the throughput matrix | psp | L | S1-03 | Done | Both consoles; read and write at 1K/4K/16K/64K plus any size the ceiling allows; 4 MiB total; 3 repeats interleaved A-B-A; every point has within-run p50/p95/p99 and a repeat spread |
-| S1-05 | Measure control responsiveness under load | psp | M | S1-02 | Ready | Control probe issued while a 64K read saturates; p50/p95 recorded; labelled control-plane responsiveness, never link RTT; method and any concurrency limits stated |
+| S1-05 | Measure control responsiveness under load | psp | M | S1-02 | Done | Control probe issued while a 64K read saturates; p50/p95 recorded; labelled control-plane responsiveness, never link RTT; method and any concurrency limits stated |
 | S1-06 | Validate the user-mode probe path | psp | M | S1-02 | Done | Probe runs with only `PSPLINK`/`USBHostFS` loaded; privileges actually used are listed; if a kernel PRX proves necessary, an ADR is written before any kernel code is added |
-| S1-07 | Record the baseline | psp | M | S1-04, S1-05 | Partial | `docs/measurements/YYYY-MM-DD-usb-baseline-<device>.md` per console with the required header, matrix, spread, raw artifact path and sha256; every figure labelled Measured |
+| S1-07 | Record the baseline | psp | M | S1-04, S1-05 | Done | `docs/measurements/YYYY-MM-DD-usb-baseline-<device>.md` per console with the required header, matrix, spread, raw artifact path and sha256; every figure labelled Measured |
 | S1-08 | Revise protocol limits with measured values | psp | S | S1-07 | Done | Protocol §10 defaults and the class-limit table updated from evidence; `transport-audit.md` §4 "reported, not measured" rows replaced with findings; the 256 KiB chunk target confirmed or changed |
 | S1-09 | Groom Sprint 2 | psp | S | S1-08 | Ready | Sprint 2 backlog is Ready per the Definition of Ready; its freeze checklist points at the review document |
 
@@ -264,7 +264,7 @@ Every row filled before S1-07 closes:
 - [ ] The block ceiling is known per console per direction. **Street:** read 64 KiB (128 KiB fatal), write 512 KiB (1 MiB alloc-limited). **PSP-1000:** throughput measured, ceiling sweep not yet run.
 - [x] Read and write throughput recorded for both consoles, every point with within-run percentiles and a repeat spread.
 - [x] No point is published without its spread, and every noisy point says why.
-- [ ] Control responsiveness measured under load and labelled as control-plane, not RTT.
+- [x] Control responsiveness measured under load and labelled as control-plane, not RTT: 5 ms idle, 6–14 ms under a saturating read.
 - [x] User-mode sufficiency stated explicitly: the probe ran as a user module on both consoles with no kernel PRX.
 - [x] Both measurement files exist with the required header and name their artifacts and probe hash.
 - [x] Protocol §10 and the transport audit are updated from evidence.
