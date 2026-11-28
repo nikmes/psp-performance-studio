@@ -72,7 +72,10 @@ nav:
       - Vita:
           - Overview: sprints/phase-9.md
       - Template: sprints/template.md
-      - Measurements and evidence: measurements/README.md
+      - Measurements and evidence:
+          - Overview: measurements/README.md
+          - 2026-11-28 USB baseline, Street: measurements/2026-11-28-usb-baseline-psp-street.md
+          - 2026-11-28 USB baseline, PSP-1000: measurements/2026-11-28-usb-baseline-psp-1000.md
   - Architecture:
       - System architecture: architecture.md
       - Repository structure: repository-structure.md

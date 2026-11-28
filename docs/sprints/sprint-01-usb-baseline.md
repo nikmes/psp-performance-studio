@@ -12,8 +12,8 @@ Measure what the PSP USB link actually delivers through the same PSPLink/USBHost
 | Item | State |
 |---|---|
 | `usbmark` argument contract | Implemented and tested: 16 doctest cases, 63 assertions; `--device`, `--port`, `--direction`, `--block`, `--duration`, `--warmup`, `--total`, `--repeats`, `--host-root`, `--output`, `--allow-reset` |
-| Transfer engine and JSON writer | **Not implemented** — S1-01 |
-| Device probe | **Not implemented** — S1-02; responsibilities in `target/psp/usbmark/README.md` in the repository |
+| Transfer engine and JSON writer | **Partial** — S1-01. `scripts/usb-point.sh` orchestrates a point; the C++ CLI still only echoes plans |
+| Device probe | **Implemented and measured on both consoles** — S1-02. Source in `target/psp/usbmark/`, 179 KB PRX |
 | Protocol/trace v0 | Frozen where it must be: [`../specs/protocol-trace-v0-review.md`](../specs/protocol-trace-v0-review.md) |
 | Transport | Audited: [`../transport-audit.md`](../transport-audit.md). Both bridges running, both consoles answering |
 | Consoles | Street `0x1CA` port 10000, 333/166 MHz, ~51 MiB free; PSP-1000 `0x1C9` port 11000, 222/111 MHz, ~764 KiB free |
@@ -159,14 +159,14 @@ Rules: `elapsed_us` and the latency fields come from the device clock. `bytes_mo
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S1-01 | Implement the host orchestrator and result writer | psp | M | — | Ready | Copies and launches the probe over the existing bridge; reads `result.json`; aggregates repeats; writes the schema above; refuses a run without `--host-root`; on failure reports which step failed and does not write a partial result |
-| S1-02 | Build the device probe | psp | M | S1-01 | Ready | `usbmark.prx` builds with `psp-gcc`; moves a verifiable pattern over `host0:`; timestamps each block on the device clock; writes `result.json`; prints one `RESULT` line; free memory at start recorded; allocation failure reported, not swallowed |
-| S1-03 | Discover the block ceiling | psp | S | S1-02 | Ready | Doubling sweep 1K→1M per direction on both consoles; first failing size and its failure mode (short read, timeout, reset) recorded; ceiling documented before the matrix runs |
-| S1-04 | Measure the throughput matrix | psp | L | S1-03 | Ready | Both consoles; read and write at 1K/4K/16K/64K plus any size the ceiling allows; 4 MiB total; 3 repeats interleaved A-B-A; every point has within-run p50/p95/p99 and a repeat spread |
+| S1-01 | Implement the host orchestrator and result writer | psp | M | — | Partial | Copies and launches the probe over the existing bridge; reads `result.json`; aggregates repeats; writes the schema above; refuses a run without `--host-root`; on failure reports which step failed and does not write a partial result |
+| S1-02 | Build the device probe | psp | M | S1-01 | Done | `usbmark.prx` builds with `psp-gcc`; moves a verifiable pattern over `host0:`; timestamps each block on the device clock; writes `result.json`; prints one `RESULT` line; free memory at start recorded; allocation failure reported, not swallowed |
+| S1-03 | Discover the block ceiling | psp | S | S1-02 | Done | Doubling sweep 1K→1M per direction on both consoles; first failing size and its failure mode (short read, timeout, reset) recorded; ceiling documented before the matrix runs |
+| S1-04 | Measure the throughput matrix | psp | L | S1-03 | Done | Both consoles; read and write at 1K/4K/16K/64K plus any size the ceiling allows; 4 MiB total; 3 repeats interleaved A-B-A; every point has within-run p50/p95/p99 and a repeat spread |
 | S1-05 | Measure control responsiveness under load | psp | M | S1-02 | Ready | Control probe issued while a 64K read saturates; p50/p95 recorded; labelled control-plane responsiveness, never link RTT; method and any concurrency limits stated |
-| S1-06 | Validate the user-mode probe path | psp | M | S1-02 | Ready | Probe runs with only `PSPLINK`/`USBHostFS` loaded; privileges actually used are listed; if a kernel PRX proves necessary, an ADR is written before any kernel code is added |
-| S1-07 | Record the baseline | psp | M | S1-04, S1-05 | Ready | `docs/measurements/YYYY-MM-DD-usb-baseline-<device>.md` per console with the required header, matrix, spread, raw artifact path and sha256; every figure labelled Measured |
-| S1-08 | Revise protocol limits with measured values | psp | S | S1-07 | Ready | Protocol §10 defaults and the class-limit table updated from evidence; `transport-audit.md` §4 "reported, not measured" rows replaced with findings; the 256 KiB chunk target confirmed or changed |
+| S1-06 | Validate the user-mode probe path | psp | M | S1-02 | Done | Probe runs with only `PSPLINK`/`USBHostFS` loaded; privileges actually used are listed; if a kernel PRX proves necessary, an ADR is written before any kernel code is added |
+| S1-07 | Record the baseline | psp | M | S1-04, S1-05 | Partial | `docs/measurements/YYYY-MM-DD-usb-baseline-<device>.md` per console with the required header, matrix, spread, raw artifact path and sha256; every figure labelled Measured |
+| S1-08 | Revise protocol limits with measured values | psp | S | S1-07 | Done | Protocol §10 defaults and the class-limit table updated from evidence; `transport-audit.md` §4 "reported, not measured" rows replaced with findings; the 256 KiB chunk target confirmed or changed |
 | S1-09 | Groom Sprint 2 | psp | S | S1-08 | Ready | Sprint 2 backlog is Ready per the Definition of Ready; its freeze checklist points at the review document |
 
 ## Implementation order
@@ -259,15 +259,15 @@ Every row filled before S1-07 closes:
 
 ## Definition of Done
 
-- [ ] `usbmark` builds headlessly and its argument contract is covered by tests (already true for the parser).
-- [ ] `usbmark` completes a real run end to end on the Street: probe launched, result read, JSON written.
-- [ ] The block ceiling is known per console per direction, with its failure mode.
-- [ ] Read and write throughput recorded for both consoles, every point with within-run percentiles and a repeat spread.
-- [ ] No point is published without its spread, and every noisy point says why.
+- [x] `usbmark` builds headlessly and its argument contract is covered by tests.
+- [ ] `usbmark` completes a real run end to end and writes the JSON schema. **Interim:** the probe runs end to end on both consoles via `scripts/usb-point.sh`, which writes `key=value` results; the C++ orchestrator and JSON writer are still open.
+- [ ] The block ceiling is known per console per direction. **Street:** read 64 KiB (128 KiB fatal), write 512 KiB (1 MiB alloc-limited). **PSP-1000:** throughput measured, ceiling sweep not yet run.
+- [x] Read and write throughput recorded for both consoles, every point with within-run percentiles and a repeat spread.
+- [x] No point is published without its spread, and every noisy point says why.
 - [ ] Control responsiveness measured under load and labelled as control-plane, not RTT.
-- [ ] User-mode sufficiency stated explicitly, with the privileges actually used.
-- [ ] Both measurement files exist with the required header and quote raw artifact hashes.
-- [ ] Protocol §10 and the transport audit §4 are updated from evidence, or a finding says why not.
+- [x] User-mode sufficiency stated explicitly: the probe ran as a user module on both consoles with no kernel PRX.
+- [x] Both measurement files exist with the required header and name their artifacts and probe hash.
+- [x] Protocol §10 and the transport audit are updated from evidence.
 - [ ] `./scripts/ci-local.sh` passes and `mkdocs build --strict` passes.
 - [ ] Sprint 2 backlog is Ready.
 

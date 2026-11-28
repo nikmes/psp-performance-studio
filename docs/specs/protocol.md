@@ -37,7 +37,8 @@ Does not cover:
 - Throughput and latency are unknown until measured in Phase 0.
 - The device is the data producer for telemetry; the host is the consumer and credit grantor.
 - Compression may be applied to bulk payloads, not to control frames.
-- USBHostFS reports a 64 KiB maximum read block and a 1 MiB maximum write block; treat these as starting points, not guarantees.
+- **A single read over USBHostFS must not exceed 64 KiB.** Measured in Sprint 1: a 128 KiB or larger read does not return a short count or an error — it destroys the link and the console re-enumerates. Writes were measured to work at 512 KiB; a 1 MiB write failed to allocate, not to transfer. See [`../measurements/2026-11-28-usb-baseline-psp-street.md`](../measurements/2026-11-28-usb-baseline-psp-street.md).
+- The target agent must clamp every transport request to 64 KiB regardless of what a higher layer asks for. Caller-supplied block sizes are untrusted.
 - The hostfs driver writes back the data cache (`sceKernelDcacheWritebackRange`) before DMA. The target agent must do the same before handing buffers to USB.
 
 ## 4. Primitives
@@ -76,6 +77,8 @@ Size limits:
 | Bulk | 1 MiB per chunk |
 
 A receiver that sees a length above its class limit treats the frame as corrupt and resynchronizes.
+
+The telemetry limit is not a design preference: 64 KiB is the largest single `sceIoRead` the transport survives (Sprint 1, measured). A telemetry frame including its header must therefore stay within 64 KiB, and a bulk object must be chunked below that by the agent even though the frame type allows 1 MiB.
 
 ### Compression
 
@@ -226,13 +229,24 @@ A producer that drops samples must send `DROP_REPORT` with `stream_id`, `first_m
 - Sequence numbers and explicit drop reports represent gaps. Reconnect starts a new session; the host never fabricates samples.
 - See [ADR-0012](../decisions/0012-transport-reliability.md).
 
-### Session defaults (provisional)
+### Session defaults
 
-- Scalar telemetry: 60 Hz per stream.
+Measured capacity (Sprint 1, 4 MiB per point, median of five):
+
+| Console | Read 64 KiB | Write 64 KiB | Read 4 KiB | Write 4 KiB |
+|---|---|---|---|---|
+| PSP Street, 333/166 MHz | 27.0 MiB/s | 10.6 MiB/s | 14.5 MiB/s | 8.1 MiB/s |
+| PSP-1000, 222/111 MHz | 23.0 MiB/s | 8.8 MiB/s | 10.5 MiB/s | 6.4 MiB/s |
+
+Defaults:
+
+- Scalar telemetry: 60 Hz per stream. At 64 bytes per sample this is ~4 KiB/s per stream — four orders of magnitude below capacity.
 - Events: up to 1 kHz, configurable.
 - UI snapshots: 30 Hz.
-- Device ring buffer: 512 KiB default; 128–256 KiB low-memory profile; 128 KiB–1 MiB on 32 MB devices.
-- Validate in Sprint 1; see [ADR-0013](../decisions/0013-telemetry-and-retention-budgets.md).
+- Device ring buffer: 512 KiB default; 128–256 KiB low-memory profile.
+- **Design budget:** 8 MiB/s read and 4 MiB/s write total, i.e. roughly a third of the slowest measured console. Any feature that needs more is a capacity decision, not a tuning detail.
+- Throughput is latency-bound: 1 KiB costs ~180–260 µs per call. Batching into 64 KiB frames is the primary lever; compression is secondary.
+- See [ADR-0013](../decisions/0013-telemetry-and-retention-budgets.md) and the baselines under [`../measurements/`](../measurements/README.md).
 
 ## 11. Errors and recovery
 

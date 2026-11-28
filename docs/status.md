@@ -8,7 +8,7 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 
 | Field | Value |
 |---|---|
-| Project state | **Sprint 1 implementation**; Sprint 0 closed. Headless CLI, local CI, protocol/trace review and transport audit exist; `usbmark` skeleton started; no measurement results yet |
+| Project state | **Sprint 1 implementation**; Sprint 0 closed. The probe runs on both consoles and the USB baseline is measured; the C++ orchestrator and control-under-load measurement are open |
 | Version control | Git initialized; documentation committed |
 | Toolchains | PSP and Vita verified (`psp-gcc 15.2.0`, `arm-vita-eabi-gcc 15.2.0`) |
 | Hardware | PSP Street 64 MB / ARK-5 on port 10000; PSP-1000 32 MB / ARK-4 on port 11000; Vita on UDCD for Phase 9 |
@@ -18,7 +18,7 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 | Next gate | Phase 0 gate after Sprint 2 |
 | Documentation site | Running at `0.0.0.0:9001`; `mkdocs build --strict` passes |
 | Sprint 0 | **Closed** — all tasks done; CI exception recorded |
-| Latest measured baseline | None yet; first is the Sprint 1 USB baseline |
+| Latest measured baseline | USB baseline 2026-11-28: Street read 27.0 / write 10.6 MiB/s at 64 KiB; PSP-1000 23.0 / 8.8 |
 | CI | `scripts/ci-local.sh` passes; hosted GitHub Actions disabled pending billing |
 | V1 boundary | Windows-only UI, PSP only, one model/CFW baseline, one workload family, no Remote Screen/plugin API/macOS |
 

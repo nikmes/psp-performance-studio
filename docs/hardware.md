@@ -8,8 +8,8 @@ This page records the physical devices, how the host reaches them, and the role 
 
 | Role | Device | USB PID | PSPLink port | Firmware | CFW | RAM | CPU / bus | Free user RAM | Notes |
 |---|---|---|---|---|---|---|---|---|---|
-| **Primary** | PSP Street (user: 1002) | `054c:01ca` | 10000 | 6.60 `0x06060010` | ARK-5 | 64 MB | 333 / 166 MHz | ~51 MiB free, ~51 MiB max block | `ARKCompatLayer`, `PSPLINK`, `USBHostFS` loaded; external power 4.150 V; `psplink.ini` `pid=0x1CA`, `resetonexit=1` |
-| **Compatibility** | PSP-1000 | `054c:01c9` | 11000 | 6.60 `0x06060010` | ARK-4 (reported) | 32 MB | 222 / 111 MHz | ~764 KiB free, 512 KiB max block | 24 MB user partition; `PSPLINK` and `USBHostFS` loaded; external power 4.130 V; low-memory profile |
+| **Primary** | PSP Street (user: 1002) | `054c:01ca` | 10000 | 6.60 `0x06060010` | ARK-5 | 64 MB | 333 / 166 MHz | part. 1 (PSPLink modules) ~750 KiB free; part. 2 ~55 MiB free when idle | `ARKCompatLayer`, `PSPLINK`, `USBHostFS` loaded; external power 4.150 V; `psplink.ini` `pid=0x1CA`, `resetonexit=0` (changed 2026-11-28) |
+| **Compatibility** | PSP-1000 | `054c:01c9` | 11000 | 6.60 `0x06060010` | ARK-4 (reported) | 32 MB | 222 / 111 MHz | part. 1 (PSPLink modules) ~330 KiB free; part. 2 ~24 MiB free when idle | 24 MB user partition; `PSPLINK` and `USBHostFS` loaded; external power 4.130 V; low-memory profile |
 | **Vita / Phase 9** | PS Vita | `054c:1337` | n/a | TBD | VitaCompanion + tools | TBD | TBD | TBD | UDCD UVC; not a v1 target |
 
 Measured with `pspsh` on 2026-11-28:
@@ -19,6 +19,10 @@ Measured with `pspsh` on 2026-11-28:
 - the PSP-1000 reports **222 MHz CPU / 111 MHz bus**, external power, a 24 MB user partition and a 512 KiB maximum free block;
 - `usbstat` reports the link activated, cable connected and connection established on both consoles;
 - the Vita enumerates as `PS-Vita` with serial `UDCD UVC` (VitaCompanion path).
+
+Free memory depends on which partition is meant: PSPLink loads modules into **partition 1** (3 MiB), while the application owns **partition 2** (55 MiB on the Street, 24 MiB on the PSP-1000). A number quoted without its partition is meaningless here; see [`transport-audit.md`](transport-audit.md) §3.
+
+On 2026-11-28 the Street's `psplink.ini` was changed from `resetonexit=1` to `0`, so a module that exits no longer resets the PSPLink shell between measurement points. The original file is kept at `host0:/usbmark/psplink-street.orig.ini` (i.e. `/home/psp/galaga-host/a/usbmark/psplink-street.orig.ini`). The PSP-1000 already had `resetonexit=0`.
 
 The Street's `power` output reports `Battery Temp: -2147483644 deg C` — the sensor is absent on this model (the PSP-1000 reports `26 deg C`). Battery temperature is therefore not a measurable metric on the primary console.
 
