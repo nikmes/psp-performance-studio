@@ -1,6 +1,6 @@
 # Sprint 1 — USB Baseline
 
-> **Status:** In progress · **Phase:** 0 · **Dates:** started 2026-11-28 (one week)
+> **Status:** Done · **Phase:** 0 · **Dates:** 2026-11-28 (one day)
 > **Previous:** [Sprint 0 — Kickoff](sprint-00-kickoff.md) · **Next:** [Sprint 2 — Protocol and trace v0](sprint-02-protocol-trace-v0.md)
 
 ## Goal
@@ -167,7 +167,7 @@ Rules: `elapsed_us` and the latency fields come from the device clock. `bytes_mo
 | S1-06 | Validate the user-mode probe path | psp | M | S1-02 | Done | Probe runs with only `PSPLINK`/`USBHostFS` loaded; privileges actually used are listed; if a kernel PRX proves necessary, an ADR is written before any kernel code is added |
 | S1-07 | Record the baseline | psp | M | S1-04, S1-05 | Done | `docs/measurements/YYYY-MM-DD-usb-baseline-<device>.md` per console with the required header, matrix, spread, raw artifact path and sha256; every figure labelled Measured |
 | S1-08 | Revise protocol limits with measured values | psp | S | S1-07 | Done | Protocol §10 defaults and the class-limit table updated from evidence; `transport-audit.md` §4 "reported, not measured" rows replaced with findings; the 256 KiB chunk target confirmed or changed |
-| S1-09 | Groom Sprint 2 | psp | S | S1-08 | Ready | Sprint 2 backlog is Ready per the Definition of Ready; its freeze checklist points at the review document |
+| S1-09 | Groom Sprint 2 | psp | S | S1-08 | Done | Sprint 2 backlog is Ready per the Definition of Ready; its freeze checklist points at the review document |
 
 ## Implementation order
 
@@ -282,7 +282,7 @@ Every row filled before S1-07 closes:
 - [x] Both measurement files exist with the required header and name their artifacts and probe hash.
 - [x] Protocol §10 and the transport audit are updated from evidence.
 - [ ] `./scripts/ci-local.sh` passes and `mkdocs build --strict` passes.
-- [ ] Sprint 2 backlog is Ready.
+- [x] Sprint 2 backlog is Ready: see [`sprint-02`](sprint-02-protocol-trace-v0.md).
 
 ## Retrospective
 

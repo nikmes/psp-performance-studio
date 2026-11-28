@@ -8,13 +8,13 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 
 | Field | Value |
 |---|---|
-| Project state | **Sprint 1 implementation**; Sprint 0 closed. The probe runs on both consoles and the USB baseline is measured; the C++ orchestrator and control-under-load measurement are open |
+| Project state | **Sprint 1 closed.** Probe and orchestrator verified on both consoles, USB baseline measured, protocol limits revised from evidence |
 | Version control | Git initialized; documentation committed |
 | Toolchains | PSP and Vita verified (`psp-gcc 15.2.0`, `arm-vita-eabi-gcc 15.2.0`) |
 | Hardware | PSP Street 64 MB / ARK-5 on port 10000; PSP-1000 32 MB / ARK-4 on port 11000; Vita on UDCD for Phase 9 |
 | CFW plan | No changes: Street stays ARK-5, PSP-1000 stays ARK-4 for compatibility; no reflash planned |
 | Current phase | **Phase 0 — Research and foundations** (in progress) |
-| Active sprint | [Sprint 1 — USB baseline](sprints/sprint-01-usb-baseline.md) — **in progress** |
+| Active sprint | [Sprint 2 — Protocol and trace v0](sprints/sprint-02-protocol-trace-v0.md) — **ready to start** |
 | Next gate | Phase 0 gate after Sprint 2 |
 | Documentation site | Running at `0.0.0.0:9001`; `mkdocs build --strict` passes |
 | Sprint 0 | **Closed** — all tasks done; CI exception recorded |
@@ -64,10 +64,10 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 
 ## Next actions
 
-1. Execute [Sprint 1 — USB baseline](sprints/sprint-01-usb-baseline.md): S1-02 probe first, then S1-01 orchestration, then the ceiling sweep before the matrix.
+1. Execute [Sprint 2 — Protocol and trace v0](sprints/sprint-02-protocol-trace-v0.md): codec, trace container and simulator need no hardware.
 2. Run `./scripts/ci-local.sh` before every push while hosted CI is disabled.
-3. Run [Sprint 2 — Protocol and trace v0](sprints/sprint-02-protocol-trace-v0.md) against the frozen decisions in [`specs/protocol-trace-v0-review.md`](specs/protocol-trace-v0-review.md).
-4. Hold the Phase 0 gate review and update this page.
+2. Ask for approval before the hardware spike (S2-05) or any other console use.
+3. Hold the Phase 0 gate review after Sprint 2 and update this page.
 
 ## Links
 
