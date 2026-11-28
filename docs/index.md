@@ -1,6 +1,6 @@
 # PSP Performance Studio
 
-> **Status:** Design-only. No source code, build system or tests exist yet. The Git repository is initialized.
+> **Status:** Sprint 0 in progress. The headless CMake skeleton, CLI, one test and CI exist; measurement features are not implemented.
 
 PSP Performance Studio is a planned native development environment for PlayStation Portable (PSP) homebrew. It brings hardware telemetry, CPU/GPU profiling, USB diagnostics, flight recording and reproducible performance benchmarking into one application, connected to physical PSP hardware through PSPLink Next / USBHostFS Next.
 

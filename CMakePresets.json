@@ -1,0 +1,92 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 20,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "host-debug",
+      "displayName": "Host Debug",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/host-debug",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "BUILD_TESTING": "ON",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+      }
+    },
+    {
+      "name": "host-release",
+      "displayName": "Host Release",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/host-release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "BUILD_TESTING": "ON",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+      }
+    },
+    {
+      "name": "psp-debug",
+      "displayName": "PSP Debug",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/psp-debug",
+      "toolchainFile": "${sourceDir}/cmake/toolchains/psp.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "psp-release",
+      "displayName": "PSP Release",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/psp-release",
+      "toolchainFile": "${sourceDir}/cmake/toolchains/psp.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "vita-debug",
+      "displayName": "Vita Debug",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/vita-debug",
+      "toolchainFile": "${sourceDir}/cmake/toolchains/vita.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "vita-release",
+      "displayName": "Vita Release",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/vita-release",
+      "toolchainFile": "${sourceDir}/cmake/toolchains/vita.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    }
+  ],
+  "buildPresets": [
+    { "name": "host-debug", "configurePreset": "host-debug" },
+    { "name": "host-release", "configurePreset": "host-release" },
+    { "name": "psp-debug", "configurePreset": "psp-debug" },
+    { "name": "psp-release", "configurePreset": "psp-release" },
+    { "name": "vita-debug", "configurePreset": "vita-debug" },
+    { "name": "vita-release", "configurePreset": "vita-release" }
+  ],
+  "testPresets": [
+    {
+      "name": "host-debug",
+      "configurePreset": "host-debug",
+      "output": { "outputOnFailure": true }
+    },
+    {
+      "name": "host-release",
+      "configurePreset": "host-release",
+      "output": { "outputOnFailure": true }
+    }
+  ]
+}

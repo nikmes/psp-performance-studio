@@ -6,14 +6,17 @@ PSP Performance Studio is a planned desktop development environment for PlayStat
 
 The architecture is inspired by TMOG and separates the measurement engine from the presentation layer: a platform-independent C++ core does all measurement and is consumed by native front ends on Windows, Linux and macOS, as well as by command-line tools and CI.
 
-### Current state: design-only
+### Current state: Sprint 0 in progress
 
-This repository currently contains **no source code, build system or tests**. The Git repository is initialized. The tree contains:
+The repository contains the **headless CMake skeleton, `psp-studio-cli --version`, one doctest test and the CI workflow**. Measurement features, target agents and the UI are not implemented. The Git repository is initialized. The tree contains:
 
 | Path | Purpose |
 |---|---|
 | `README.md` | Project entry point |
-| `.gitignore` | Excludes build output, local tool state, traces and checkouts |
+| `.gitignore`, `.clang-format` | Repository hygiene and C++ formatting |
+| `CMakeLists.txt`, `CMakePresets.json`, `core/`, `tools/cli/`, `tests/` | Headless build, CLI and first test |
+| `.github/workflows/ci.yml` | Host build/test and strict docs CI |
+| `third_party/doctest/` | Vendored doctest v2.5.3 (MIT) |
 | `cmake/toolchains/`, `scripts/env-*.sh`, `target/{psp,vita}/` | Per-target toolchain selection and device backend scaffolding |
 | `mkdocs.yml`, `requirements-docs.txt` | Documentation site configuration and pinned tooling |
 | `psp-performance-studio-full-architecture.md` | Original design memo, retained for rationale |
@@ -21,7 +24,7 @@ This repository currently contains **no source code, build system or tests**. Th
 | `docs/` | Maintained project documentation: memory map, overview, vision, ecosystem, hardware matrix, raylib-psp promise, delivery model, status, phases, sprint plans, architecture, repository structure, ADRs, draft specs, risks, open questions, checkouts, measurements and research |
 | `ai-memory.db`, `ai-memory.db-shm`, `ai-memory.db-wal`, `ai-memory.db.deferred-audit.journal` | Local state of the `ai-memory` MCP server; not project source |
 
-There is no `CMakeLists.txt`, `package.json`, `pyproject.toml`, `Cargo.toml`, `Makefile` or `meson.build`. Everything described below as architecture, stack or layout is a **proposal** from the design memo and the maintained docs, not implemented behavior. Do not assume files or features exist; read `docs/memory-map.md`, the relevant document, and check the tree before acting.
+The product is early: only the headless version skeleton and one test exist. Measurement, transport, recorder, UI and target-agent features are still proposals. Read `docs/memory-map.md`, the relevant document, and check the tree before acting.
 
 The maintained source-of-truth order is: accepted ADRs under `docs/decisions/`, then accepted specs under `docs/specs/`, then the project documents under `docs/`, then the original memo. The index is `docs/memory-map.md`.
 
@@ -65,7 +68,7 @@ The maintained architecture adds **device/session** (discovery, attach, reconnec
 
 ### Proposed source layout
 
-The design document proposes this organization. Product code does not exist yet; the toolchain and device scaffolding is present.
+The design document proposes this organization. Only the headless version skeleton exists; the rest is proposed.
 
 ```text
 psp-performance-studio/
@@ -158,7 +161,29 @@ The maintained ADRs refine these decisions:
 
 ## Build and test commands
 
-The product has **no build or test commands**, because no source code or product build files exist yet.
+### Host build and test
+
+```bash
+cmake --preset host-debug
+cmake --build --preset host-debug
+ctest --preset host-debug --output-on-failure
+```
+
+### Cross-target build
+
+```bash
+source scripts/env-psp.sh
+cmake --preset psp-debug
+cmake --build --preset psp-debug
+
+# In a clean shell:
+unset PSPDEV
+source scripts/env-vita.sh
+cmake --preset vita-debug
+cmake --build --preset vita-debug
+```
+
+Cross-target presets build the core only; host tools and tests are host-only.
 
 ### Toolchains
 
@@ -190,7 +215,7 @@ Rules:
 - Skills are installed outside the repository; do not commit them.
 - Both SDKs live under `/home/psp/toolchains`; source one environment per shell.
 
-The documentation site is the only runnable artifact. It uses MkDocs with the Material theme:
+The CLI and the documentation site are runnable. The docs site uses MkDocs with the Material theme:
 
 ```bash
 pip install -r requirements-docs.txt
@@ -205,20 +230,22 @@ ls -la
 find . -maxdepth 3 -type f -name 'CMakeLists.txt'
 ```
 
-When implementation starts, the design document specifies **CMake** as the build system and Visual Studio as the Windows development environment. Keep platform front ends buildable independently from the shared core, and keep the core buildable headless for CLI and CI use. Update this section with real, working product commands once a build system lands.
+CMake is the build system; Visual Studio remains the Windows development environment. Keep platform front ends buildable independently from the shared core, and keep the core buildable headless for CLI and CI use. Update this section when build commands change.
 
 ## Code style guidelines
 
-No code style configuration exists yet. The intended language is C++20/23. The design document consistently uses:
+The language is C++20. `.clang-format` uses a Google base with a 100-column limit and 2-space indentation. C++ sources use `.cc`/`.cpp` and headers use `.hpp` for public core headers.
+
+The design document consistently uses:
 
 - lowercase kebab-case for markdown and proposed directory names (e.g. `trace-analyzer`, `psplink-extensions`),
 - lower-case component names within `core/` (e.g. `telemetry`, `recorder`).
 
-Do not invent a style guide before code exists. If you introduce C++ sources, add the corresponding formatter/linter configuration in the same change and document it here.
+Add or update formatter/linter configuration when the code style changes.
 
 ## Testing strategy
 
-No tests exist. The design document specifies these intended verification approaches:
+One doctest test runs under CTest for the version skeleton. The suite is expanding toward these verification approaches:
 
 - The shared core should be testable without any GUI, including through command-line tools.
 - Automated CI benchmarking should exercise the core.

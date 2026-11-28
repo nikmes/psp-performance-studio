@@ -1,6 +1,6 @@
 # PSP Performance Studio
 
-> **Status:** Design-only. No source code, build system or tests exist yet. The Git repository is initialized.
+> **Status:** Sprint 0 in progress. The headless CMake skeleton, `psp-studio-cli --version`, one doctest test and the CI workflow exist. Measurement features are not implemented yet.
 
 PSP Performance Studio is a planned native development environment for PlayStation Portable (PSP) homebrew. It combines hardware telemetry, CPU/GPU profiling, USB diagnostics, flight recording and reproducible performance benchmarking in one application, connected to physical PSP hardware through PSPLink Next / USBHostFS Next.
 
@@ -105,4 +105,25 @@ There is no product build system and no test suite yet. The intended stack, sour
 
 ## Building and testing
 
-Nothing can be built or tested yet. When the first build system lands, this section will contain the real, verified commands. The plan is a headless core built with CMake, a CLI harness and CI that runs without hardware; see [`docs/phases.md`](docs/phases.md) and [`docs/testing-strategy.md`](docs/testing-strategy.md).
+```bash
+cmake --preset host-debug
+cmake --build --preset host-debug
+ctest --preset host-debug --output-on-failure
+build/host-debug/tools/cli/psp-studio-cli --version
+```
+
+Cross-target core builds:
+
+```bash
+source scripts/env-psp.sh
+cmake --preset psp-debug
+cmake --build --preset psp-debug
+
+# In a clean shell:
+unset PSPDEV
+source scripts/env-vita.sh
+cmake --preset vita-debug
+cmake --build --preset vita-debug
+```
+
+The product is still early: the CLI only reports its version. Measurement, transport, recorder and UI features are not implemented.
