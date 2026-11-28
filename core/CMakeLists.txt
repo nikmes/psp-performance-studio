@@ -1,4 +1,10 @@
-add_library(pspstudio_core STATIC src/version.cpp)
+add_library(
+  pspstudio_core
+  STATIC
+    src/version.cpp
+    src/protocol/crc32c.cpp
+    src/protocol/frame.cpp
+)
 
 add_library(pspstudio::core ALIAS pspstudio_core)
 

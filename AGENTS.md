@@ -6,16 +6,18 @@ PSP Performance Studio is a planned desktop development environment for PlayStat
 
 The architecture is inspired by TMOG and separates the measurement engine from the presentation layer: a platform-independent C++ core does all measurement and is consumed by native front ends on Windows, Linux and macOS, as well as by command-line tools and CI.
 
-### Current state: Sprint 1 in progress
+### Current state: Sprint 2 in progress
 
-Sprint 0 is closed. The repository contains a **headless CMake build, `psp-studio-cli --version`, a doctest suite, a local CI script, and the `usbmark` argument contract**. No measurement has been taken, and target agents and the UI are not implemented. The tree contains:
+Sprints 0 and 1 are closed. The repository contains a **headless CMake build, a doctest suite (41 cases), local CI, a measured USB baseline, a working device probe and a protocol frame codec**. The trace container, simulator and telemetry agent are not implemented. The tree contains:
 
 | Path | Purpose |
 |---|---|
 | `README.md` | Project entry point |
 | `.gitignore`, `.clang-format` | Repository hygiene and C++ formatting |
 | `CMakeLists.txt`, `CMakePresets.json`, `core/`, `tools/cli/`, `tests/` | Headless build, CLI and doctest suite |
-| `tools/usbmark/`, `target/psp/usbmark/` | USB baseline harness: host argument contract (implemented) and device probe contract (not implemented) |
+| `core/protocol/` | Frame envelope: 36-byte header, CRC-32C, class limits, resync; conformance vectors in `tests/` |
+| `tools/usbmark/`, `target/psp/usbmark/` | USB baseline harness: host orchestrator and device probe, both verified on hardware |
+| `target/psp/memprobe/` | Allocation ladder: what a PSPLink-loaded module can allocate |
 | `scripts/ci-local.sh` | **Interim CI**: host debug+release builds, tests, strict docs, toolchain check |
 | `.github/workflows/ci.yml` | Hosted CI, **disabled** until GitHub Actions billing is resolved; do not enable without instruction |
 | `third_party/doctest/` | Vendored doctest v2.5.3 (MIT) |
@@ -26,7 +28,7 @@ Sprint 0 is closed. The repository contains a **headless CMake build, `psp-studi
 | `docs/` | Maintained project documentation: memory map, overview, vision, ecosystem, hardware matrix, transport audit, raylib-psp promise, delivery model, status, phases, sprint plans, architecture, repository structure, ADRs, specs and their v0 review, risks, open questions, checkouts, measurements and research |
 | `ai-memory.db`, `ai-memory.db-shm`, `ai-memory.db-wal`, `ai-memory.db.deferred-audit.journal` | Local state of the `ai-memory` MCP server; not project source |
 
-The product is early: only the headless version skeleton, the CLI argument contract and the test suite exist. Measurement, transport, recorder, UI and target-agent features are still proposals. Read `docs/memory-map.md`, the relevant document, and check the tree before acting.
+The product is early: the frame codec, the USB harness and the test suite are real and measured; the trace container, simulator, agent and UI are not. Measurement, transport, recorder, UI and target-agent features are still proposals. Read `docs/memory-map.md`, the relevant document, and check the tree before acting.
 
 The maintained source-of-truth order is: accepted ADRs under `docs/decisions/`, then accepted specs under `docs/specs/`, then the project documents under `docs/`, then the original memo. The index is `docs/memory-map.md`.
 

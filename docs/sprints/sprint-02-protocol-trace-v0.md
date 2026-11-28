@@ -1,6 +1,6 @@
 # Sprint 2 — Protocol and Trace v0
 
-> **Status:** Ready · **Phase:** 0 · **Dates:** TBD (one week)
+> **Status:** In progress · **Phase:** 0 · **Dates:** started 2026-11-28
 > **Previous:** [Sprint 1 — USB baseline](sprint-01-usb-baseline.md) · **Next:** Phase 1 sprint (TBD)
 
 ## Goal
@@ -55,6 +55,36 @@ If the target probe is ready, the same pipeline runs against a minimal telemetry
 | `psp-studio-cli --version` | Prints version and target information |
 
 The exact flag spelling may change during implementation, but the four operations above are the contract.
+
+## S2-01 codec contract
+
+Scope is the envelope, not the payload semantics. Payload codecs for the data path (`STREAM_INFO`, `TELEMETRY`, `DROP_REPORT`) land with the code that produces them; the session handshake (`HELLO`, `CAPS`, `CONFIG`) lands in S2-05 where both sides exist.
+
+Delivered in `core/protocol/`:
+
+| Element | Rule |
+|---|---|
+| Header | 36 bytes, little-endian, explicit field serialisation — never a packed struct |
+| CRC-32C | Reflected `0x82F63B78`, init and final XOR `0xFFFFFFFF`; check value `0xE3069283` for `123456789` |
+| Header CRC | Over bytes 0–27, excluding both CRC fields |
+| Payload CRC | Over the payload; a zero-length payload stores `0` |
+| Class limit | Control 4 KiB, telemetry 64 KiB, bulk 1 MiB, applied before allocation |
+| Class resolution | By type range, including `0x70`–`0x7F` as control |
+| Reserved flag bits | Sender zeroes, receiver ignores |
+| `header_len` | ≥ 36 accepted with extension bytes skipped; < 36 is `BAD_FRAME` |
+| Unknown control type | `UNKNOWN_TYPE`, not a skipped frame |
+| Unknown data type | Skipped by length, reported as skipped |
+| Truncated input | `NEED_MORE`, with no allocation and no partial state |
+| Resync | Scan for `PSP1` with a valid header and valid lengths; never assume the first match |
+
+Conformance vectors, committed in `tests/` with the codec: empty payload round-trip, full payload round-trip, `header_len` 36 and 40, reserved bits set, bad magic, header CRC corrupted by one bit, payload CRC corrupted by one bit, telemetry payload one byte over the limit, unknown control type `0x0C`, unknown telemetry type `0x1F`, truncated header, truncated payload, and garbage followed by a valid frame.
+
+### Definition of Ready check
+
+- Goal and acceptance written: yes, above.
+- Dependencies: protocol §4, §5, §6, §8, §11 and the [review](../specs/protocol-trace-v0-review.md); no device, no approval.
+- Evidence named: conformance vectors in `tests/`, plus the spec updated if a rule proves wrong.
+- Owner and size: psp, M.
 
 ## S2-05 spike contract
 
@@ -117,7 +147,7 @@ Kernel counters, GE, Media Engine, application instrumentation, the real USB dev
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S2-01 | Implement frame encode/decode | psp | M | — | Ready | Magic, version, lengths, CRC-32C and class limits enforced; round-trip tests plus malformed input: bad magic, bad header CRC, oversize length, unknown control type, truncated frame |
+| S2-01 | Implement frame encode/decode | psp | M | — | Done | Envelope per the contract below, in `core/protocol/`: 40+ test cases covering every conformance vector listed; core cross-compiles for PSP and Vita |
 | S2-02 | Implement trace writer/reader v0 | psp | M | S2-01 | Ready | Chunks, both CRCs, index and the fixed 32-byte footer; `META` prefix honoured; a file truncated mid-chunk opens as partial with a gap |
 | S2-03 | Add the simulator source | psp | S | S2-01 | Ready | Seeded deterministic streams with provenance marks, explicit drops and gaps; the same seed replays identically |
 | S2-04 | Implement CLI capture and replay | psp | M | S2-02, S2-03 | Ready | All four operations work headlessly; replay reproduces the capture summary bit for bit |
@@ -149,8 +179,8 @@ The review document already answers the first seven. The checklist tracks only w
 - [x] Trace chunks, index and footer are specified.
 - [x] Partial files are recoverable and marked partial.
 - [x] Compression decision is recorded.
-- [ ] Conformance test vectors exist for every implemented frame type — delivered by S2-01.
-- [ ] Unknown major versions fail clearly — tested in S2-01.
+- [x] Conformance test vectors exist for every implemented frame type — `tests/protocol_frame_test.cpp`.
+- [x] Unknown major versions fail clearly — `bad_version` in S2-01's tests.
 - [ ] The simulator exercises drops, gaps and malformed input — delivered by S2-03.
 
 ## Stretch
@@ -209,7 +239,7 @@ Every row filled before S2-08:
 
 ## Definition of Done
 
-- [ ] Frame codec implemented; round-trip, malformed-input and conformance vectors pass.
+- [x] Frame codec implemented; round-trip, malformed-input and conformance vectors pass.
 - [ ] Trace writer/reader implemented; a truncated file opens as partial with a gap.
 - [ ] Replay reproduces a capture summary exactly, twice, on the same input.
 - [ ] CLI capture and replay work headlessly with the simulator.

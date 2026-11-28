@@ -46,7 +46,7 @@ Does not cover:
 - Little-endian.
 - Unsigned integers only unless stated.
 - `u8`, `u16`, `u32`, `u64` are fixed-width.
-- CRC is CRC-32C (Castagnoli), stored little-endian.
+- CRC is CRC-32C (Castagnoli), stored little-endian. Parameters: reflected polynomial `0x82F63B78`, initial value `0xFFFFFFFF`, final XOR `0xFFFFFFFF`. Check value: the ASCII string `123456789` hashes to `0xE3069283`. An empty input hashes to `0x00000000`.
 - Timestamps are microseconds. Device timestamps use the device monotonic clock; the method is recorded in the session metadata.
 
 ## 5. Frame format
@@ -59,8 +59,8 @@ Every frame begins with a fixed 36-byte header.
 | `version_major` | u8 | Incompatible changes. |
 | `version_minor` | u8 | Additive changes. |
 | `type` | u8 | See frame types. |
-| `flags` | u8 | Bit 0 ACK requested, bit 1 response, bit 2 drop report follows, bit 3 compressed payload; rest reserved, must be zero. |
-| `header_len` | u16 | 36 for v0. |
+| `flags` | u8 | Bit 0 ACK requested, bit 1 response, bit 2 drop report follows, bit 3 compressed payload. Bits 4–7 are reserved: a sender must zero them, and a receiver **ignores** them so that a future minor version can use one without breaking an older peer. |
+| `header_len` | u16 | 36 in v0. A receiver accepts any value ≥ 36 and skips `header_len − 36` extension bytes; a smaller value is `ERROR(BAD_FRAME)`. |
 | `stream_id` | u16 | 0 for control frames. |
 | `seq` | u32 | Per stream; wraps. |
 | `device_ts_us` | u64 | Device monotonic time at send. |
@@ -77,6 +77,23 @@ Size limits:
 | Bulk | 1 MiB per chunk |
 
 A receiver that sees a length above its class limit treats the frame as corrupt and resynchronizes.
+
+### Frame class resolution
+
+A receiver needs the class before it can apply a limit, including for types it does not know:
+
+| Type range | Class |
+|---|---|
+| `0x00`–`0x0F` | Control |
+| `0x10`–`0x1F` | Telemetry |
+| `0x20`–`0x2F` | Bulk |
+| `0x70`–`0x7F` | Control |
+
+An unknown type inside a control range produces `ERROR(UNKNOWN_TYPE)`; an unknown type inside a data class is skipped by its length. `0x7E` and `0x7F` are control frames despite their range, and the table above places the whole `0x70`–`0x7F` block in control for that reason.
+
+### Resynchronisation
+
+After a corrupt header, a receiver scans forward for the next occurrence of `PSP1` whose header CRC validates, and resumes there. It must not accept a candidate whose `header_len`, `payload_len` or class limit fails validation, because a payload can contain the magic by chance.
 
 The telemetry limit is a chosen safety margin. Sprint 1 measured 128–512 KiB transfers working on both consoles, so 64 KiB is comfortably inside verified territory; it also keeps a frame inside one host buffer and one device ring slot. A bulk object must still be chunked by the agent, because the frame type allows 1 MiB but no allocation of that size exists on the consoles tested.
 

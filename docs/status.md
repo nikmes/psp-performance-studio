@@ -8,13 +8,13 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 
 | Field | Value |
 |---|---|
-| Project state | **Sprint 1 closed.** Probe and orchestrator verified on both consoles, USB baseline measured, protocol limits revised from evidence |
+| Project state | **Sprint 2 implementation.** Sprint 1 closed. Frame codec and CRC-32C exist in `core/protocol/`; trace container next |
 | Version control | Git initialized; documentation committed |
 | Toolchains | PSP and Vita verified (`psp-gcc 15.2.0`, `arm-vita-eabi-gcc 15.2.0`) |
 | Hardware | PSP Street 64 MB / ARK-5 on port 10000; PSP-1000 32 MB / ARK-4 on port 11000; Vita on UDCD for Phase 9 |
 | CFW plan | No changes: Street stays ARK-5, PSP-1000 stays ARK-4 for compatibility; no reflash planned |
 | Current phase | **Phase 0 — Research and foundations** (in progress) |
-| Active sprint | [Sprint 2 — Protocol and trace v0](sprints/sprint-02-protocol-trace-v0.md) — **ready to start** |
+| Active sprint | [Sprint 2 — Protocol and trace v0](sprints/sprint-02-protocol-trace-v0.md) — **in progress** |
 | Next gate | Phase 0 gate after Sprint 2 |
 | Documentation site | Running at `0.0.0.0:9001`; `mkdocs build --strict` passes |
 | Sprint 0 | **Closed** — all tasks done; CI exception recorded |
