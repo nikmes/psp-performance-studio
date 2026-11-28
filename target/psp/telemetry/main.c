@@ -40,6 +40,9 @@ typedef struct {
   int duration_ms;
   int batch_samples;
   int stop;
+  /* Fault injection: emulates a slow medium so the drop path can be tested.
+   * Zero in every normal run; recorded as injected in the measurement. */
+  int write_delay_us;
 } Config;
 
 typedef struct {
@@ -67,6 +70,7 @@ typedef struct {
 static unsigned char g_frame[MAX_FRAME_PAYLOAD + 64];
 static unsigned int g_frame_files;
 static unsigned long long g_write_us;
+static int g_write_delay_us;
 
 static unsigned int crc_table[256];
 static int g_crc_ready;
@@ -144,6 +148,9 @@ static int write_frame(unsigned char type, unsigned short stream_id, unsigned in
   }
   sceIoClose(fd);
   g_write_us += (unsigned long long)(sceKernelGetSystemTimeWide() - t0);
+  if (g_write_delay_us > 0) {
+    sceKernelDelayThread((SceUInt)g_write_delay_us);
+  }
   return ok ? 0 : -1;
 }
 
@@ -292,6 +299,8 @@ static int read_control(Config *config, char *raw, size_t raw_size) {
         config->batch_samples = atoi(value);
       } else if (strcmp(line, "duration_ms") == 0) {
         config->duration_ms = atoi(value);
+      } else if (strcmp(line, "write_delay_us") == 0) {
+        config->write_delay_us = atoi(value);
       } else if (strcmp(line, "command") == 0 && strcmp(value, "stop") == 0) {
         config->stop = 1;
       }
@@ -302,7 +311,7 @@ static int read_control(Config *config, char *raw, size_t raw_size) {
 }
 
 int main(void) {
-  Config config = {60, 20000, 60, 0};
+  Config config = {60, 20000, 60, 0, 0};
   char raw[256];
   char previous[256] = "";
   int have_config = read_control(&config, raw, sizeof(raw)) == 0;
@@ -313,6 +322,7 @@ int main(void) {
     printf("TELEMETRY fail reason=no_control\n");
     return 1;
   }
+  g_write_delay_us = config.write_delay_us;
 
   sceIoMkdir(OUT_DIR, 0777);
 

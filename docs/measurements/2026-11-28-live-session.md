@@ -53,6 +53,38 @@ What is bounded is disk, and what can be reported is a slow write path. Real
 backpressure requires credits or a blocking send — which is why credit-based
 flow control belongs to Sprint 4, not this one.
 
+## PSP-1000
+
+Same harness, port 11000, 8 s:
+
+| Metric | PSP-1000 | Street (10 s) |
+|---|---|---|
+| Ticks at 60 Hz | 487 | 607 |
+| Frames | 24 | 28 |
+| Records imported | 498 (496 samples) | 620 |
+| Drops | 0 | 0 |
+| Device write time | 47 724 µs = **0.60 % of wall** | 0.35 % |
+| Stop latency | **90 ms** | 105 ms |
+
+The second console behaves the same; its write share is roughly double, which
+is consistent with half the CPU clock.
+
+### A wedged hostfs, and how it was cleared
+
+The first PSP-1000 attempts loaded the module (a UID was assigned) and then
+did nothing at all — no file, no output. `ls host0:` and `cp` from the shell
+worked normally at the same moment, so the link was healthy while module-side
+file operations were not.
+
+`pspsh -e reset` cleared it, and the same binary then ran correctly. Two
+things follow:
+
+- **A hung module is indistinguishable from a slow one from the host's side**
+  unless something is written early. The agent's identity frames serve that
+  purpose; a probe without them leaves no trace at all.
+- **Shell-side success does not prove module-side I/O works.** Establish the
+  link with a module that writes, not with `ls`.
+
 ## Interpretation
 
 - The live path works: start, configure, stream, stop, all from the host.

@@ -97,6 +97,17 @@ Consequence: a PSPLink-loaded agent has one 512 KiB block to share between its c
 
 A game left running on the PSP-1000 held partition 2 down to 258 KiB and made module load fail with `0x80020190`. Reset PSPLink before measuring, and check `meminfo` before believing any allocation failure.
 
+### Module-side file I/O can hang while the shell still works
+
+On the PSP-1000, a freshly loaded module reached `main` and then never wrote a
+byte, with no error and no output, while `ls host0:` and `cp` from the shell
+succeeded at the same moment. `pspsh -e reset` cleared it and the same binary
+ran correctly.
+
+Consequence: verifying the link with `ls` proves nothing about whether a
+module can do I/O. Use a module that writes a marker at start, and treat
+"loaded but silent" as a wedged hostfs rather than a slow agent.
+
 ### A failed module load can leave a module resident
 
 On the PSP-1000, three attempts that failed with `0x80020190` (`SCE_KERNEL_ERROR_NO_MEMORY`) still left three `USBMark` module UIDs in the module list, and they consumed enough of the 330 KiB partition that every later load failed the same way. One `pspsh -e reset` cleared them.

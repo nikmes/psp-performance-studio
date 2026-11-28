@@ -15,6 +15,7 @@ duration=60
 run_for=20
 rate=60
 batch=60
+write_delay=0
 out="/tmp/live-frames.bin"
 prx="target/psp/telemetry/telemetry.prx"
 
@@ -26,6 +27,7 @@ while [ $# -gt 0 ]; do
     --run-for) run_for=$2; shift 2 ;;
     --rate) rate=$2; shift 2 ;;
     --batch) batch=$2; shift 2 ;;
+    --write-delay) write_delay=$2; shift 2 ;;
     --out) out=$2; shift 2 ;;
     --prx) prx=$2; shift 2 ;;
     *) echo "usage: $0 --port N --root DIR [--duration S] [--rate HZ] [--batch N] [--out FILE]" >&2; exit 2 ;;
@@ -43,6 +45,7 @@ command=config
 rate_hz=$rate
 batch_samples=$batch
 duration_ms=$((duration * 1000))
+write_delay_us=$write_delay
 CONF
 
 fifo=$(mktemp -u /tmp/live-fifo.XXXXXX)
@@ -71,6 +74,7 @@ cat > "$dir/control.txt" <<CONF
 command=stop
 rate_hz=$rate
 batch_samples=$batch
+write_delay_us=$write_delay
 CONF
 t_stop=$(date +%s%N)
 waited=0
