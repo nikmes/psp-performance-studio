@@ -67,7 +67,7 @@ nav:
           - 8 Aggregation and gate: sprints/sprint-08-aggregation-and-gate.md
       - Graphics:
           - Overview: sprints/phase-3.md
-          - 9 GE frame time: sprints/sprint-09-ge-frame-time.md
+          - 9 GE per-iteration time: sprints/sprint-09-ge-frame-time.md
       - Memory:
           - Overview: sprints/phase-4.md
       - Benchmarks:

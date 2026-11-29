@@ -1,49 +1,71 @@
-# Sprint 9 — GE counters, frame time and draw calls
+# Sprint 9 — GE counters, per-iteration time and draw calls
 
 > **Status:** Ready · **Phase:** 3 · **Dates:** after Sprint 8
 > **Previous:** [Sprint 8 — Aggregation and gate](sprint-08-aggregation-and-gate.md) · **Next:** Sprint 10 — Triggered GE list capture
 
 ## Goal
 
-Put the counter picture on a frame boundary: how long each frame takes, what it
-drew, and whether the two agree across runs.
+Put the counter picture on an iteration boundary: how long each iteration of the
+scene takes, what it drew, and whether the two agree across runs.
+
+## Naming
+
+`gu-scene` renders offscreen and never calls `sceGuSwapBuffers` or touches the
+display. Its 200 loop bodies are **iterations**, not displayed frames, so this
+sprint says iteration everywhere and reserves "frame" for Sprint 11, where the
+timeline includes the display. Calling them frames would invite a vsync
+question this scene cannot answer.
+
+## Demo
+
+On lane B: `iterations.txt` with 200 lines whose durations sum to `result.txt`'s
+elapsed within 2 %; every line reading `10 draws / 30 vertices / 1 teximage`;
+`capture --frame-times iterations.txt` producing a trace that `verify` accepts;
+`trace-analyzer frames` printing count, p50, p99 and the slowest iteration.
 
 ## Readiness
 
-- `target/psp/gu-scene/` runs 200 iterations of 10 draws; plain and `--wrap`
-  instrumented builds both exist, and the counters are exact (2 000 draws,
-  6 000 vertices).
-- Instrumentation costs +7.6 % on this scene, three runs, spread under 2 %.
-- The trace has `event` records and the recorder replays deterministically.
-- USB read is 27.0 MiB/s at 64 KiB on lane B, so a frame record per iteration is
-  not a bandwidth question.
-- Phase 2 closed with cost-ranked hotpaths; CPU and GE are now measured by
-  different instruments, which this sprint starts to join.
+- `target/psp/gu-scene/` runs 200 × 10 draws; plain and `--wrap` instrumented
+  builds both exist and the counters are exact (2 000 draws, 6 000 vertices,
+  201 texture images including setup).
+- The wrapped counters are run totals written once at the end; this sprint adds
+  a take-and-reset accessor so they can be read per iteration.
+- `capture` already has a `--frames` option that imports files of **PSP1
+  protocol frames**; this sprint therefore uses `--frame-times` and does not
+  touch that path.
+- The trace has an `event` record type with kinds 1 (sample) and 2 (module);
+  kind 3 is unassigned and is claimed here.
+- 200 iterations × 5 integers × 4 bytes = 4 KB of RAM to buffer, so the file is
+  written once at the end rather than per iteration.
+- Instrumentation costs +7.6 % on this scene over three runs.
 
 ## How it will work
 
 | Concern | Decision |
 |---|---|
-| Frame boundary | `sceGuSync(PSP_GU_SYNC_FINISH, 0)` ends a frame; time it with `sceKernelGetSystemTimeLow` on both sides |
-| Frame record | one line per frame in `host0:/gu-scene/frames.txt`: `index elapsed_us draws vertices teximages` |
-| Draw counts | the existing `--wrap` counters are reset per frame, so the record is per frame, not per run |
-| Frame count | 200, the scene's existing iteration count; no new knob |
-| Host ingestion | `capture --frames <file>` writes one `event` record per frame (index, duration, draws); no new container type |
-| Summary | `trace-analyzer frames <trace>` prints count, p50, p99 and the draw total, with the slowest frame identified |
-| Missing data | a frame with no counters (plain build) records `draws=-1` and the summary reports how many |
-| Clock source | `sceKernelGetSystemTimeLow`, the same clock as every earlier measurement |
+| Iteration boundary | `t0` before `sceGuStart`, `t1` after `sceGuSync(GU_SYNC_FINISH, GU_SYNC_WHAT_DONE)`; the interval is CPU submission plus the wait |
+| Buffer | five `unsigned int` per iteration in a static array — index, elapsed_us, draws, vertices, teximages |
+| Counter access | `instruments_take(unsigned int *draws, unsigned int *vertices, unsigned int *teximages)` returns the deltas since the previous call and resets; the plain build fills `0xFFFFFFFF` so the record can say "not instrumented" |
+| Device file | `host0:/gu-scene/iterations.txt`: a `#` comment line, then 200 lines `index elapsed_us draws vertices teximages` |
+| Formatting cost | integers are formatted once at the end; `snprintf` inside the loop would put itself in the measurement |
+| Host option | `capture --frame-times <file>` — a new option; `--frames` stays the PSP1 packet importer |
+| Trace record | `event`, kind 3, payload `u32 index, u32 elapsed_us, u32 draws, u32 vertices, u32 teximages` (21 bytes), provenance measured |
+| Analysis | `trace-analyzer frames <trace>` prints count, p50 and p99 by nearest rank, total draws, and the slowest index; records whose payload is not 21 bytes are counted as malformed |
+| Missing counters | `draws = 0xFFFFFFFF` is reported as `uninstrumented`, counted, never averaged with real values |
 
 ## Committed scope
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S9-01 | Per-frame timing in `gu-scene` | psp | M | S8-03 | Ready | `frames.txt` has 200 lines; each `elapsed_us` is the measured `sceGuSync` window; p50 and spread reported over three runs |
-| S9-02 | Per-frame draw counts | psp | M | S9-01 | Ready | Every line reports exactly 10 draws, 30 vertices and 1 teximage except the setup frame; totals match the run-level counters from Sprint 6 |
-| S9-03 | Host ingestion and summary | host | M | S9-02 | Ready | `capture --frames` produces a trace that `verify` accepts and `replay --summary` reports on; `frames` prints count, p50, p99 and total draws; a malformed line is counted, not dropped |
+| S9-01 | Per-iteration timing in `gu-scene` | psp | M | S8-03 | Ready | `iterations.txt` has 200 lines; their sum equals `result.txt`'s `elapsed_us` within 2 %; p50 reported over three runs with the spread |
+| S9-02 | Per-iteration draw counts | psp | M | S9-01 | Ready | Every line reads 10 draws, 30 vertices, 1 teximage; window totals are 2 000 / 6 000 / 200, and the run total is 201 teximages once setup is included; the plain build writes `0xFFFFFFFF` on every line |
+| S9-03 | Host ingestion and summary | host | M | S9-02 | Ready | `capture --frame-times` writes 200 kind-3 events; `verify` accepts; `replay --summary` reports them; `frames` prints count, p50, p99, total draws and the slowest index; a malformed line is counted and the import still succeeds |
 | S9-04 | Groom Sprint 10 | psp | S | S9-03 | Ready | `sprint-10-*.md` is Ready: triggered capture, bounded window, buffer sizing |
 
 ## Out of scope
 
+- Displayed frames and vsync. `gu-scene` has no display; that arrives with the
+  timeline in Sprint 11.
 - Triggered GE list capture and list inspection. That is Sprint 10.
 - The unified CPU/GE/USB timeline. That is Sprint 11.
 - Remote Screen and any frame-debugger UI.
@@ -52,24 +74,27 @@ drew, and whether the two agree across runs.
 
 | Question | How |
 |---|---|
-| Is frame time stable? | 200 frames × 3 runs; report p50, p99 and the spread of p50 |
-| Do per-frame counts match the scene? | Compare each line with the scene's arithmetic; compare totals with the Sprint 6 counters |
-| Does the trace round-trip? | `verify` after `capture --frames`; replay hash compared with the recorder's |
-| What does per-frame recording cost? | Instrumented run with and without `frames.txt` writes, three runs each |
+| Is per-iteration time stable? | 200 iterations × 3 runs; p50, p99, spread of p50 |
+| Do the per-iteration times account for the run? | sum of lines versus `result.txt` elapsed, 2 % |
+| Do per-iteration counts match the scene? | 10 / 30 / 1 per line; window totals versus Sprint 6's run totals |
+| Does the trace round-trip? | `verify` after `capture --frame-times`; `replay --summary` record counts |
+| What does the counter reset cost? | instrumented with per-iteration `take` versus Sprint 6's run-total instrumented median, three runs each |
 
 ## Dependencies and risks
 
 | Item | Impact | Mitigation | Status |
 |---|---|---|---|
-| `sceGuSync` measures the CPU wait, not GE busy time | A "frame time" that omits parallel GE work | Name it "frame wall time"; GE-side timing is Sprint 10 | Known |
-| Per-frame file writes perturb the frame | Cost attributed to the scene | Buffer frames in RAM, write once at the end | Open |
-| A 60 Hz display makes every frame look equal | Spread hidden by vsync | Report raw `elapsed_us`, and state whether vsync was active | Open |
-| Counter reset per frame changes overhead | Sprint 6 number no longer applies | Re-measure in this sprint and say so | Open |
+| `GU_SYNC_FINISH` measures the CPU wait, not GE busy time | A "time" that omits parallel GE work | Name it iteration wall time; GE-side timing is Sprint 10 | Known |
+| Clock quantum is 1 µs on a ~30 µs iteration | Up to ~3 % quantisation per line | Report the quantum; compare p50 across runs, not single lines | Known |
+| `--frames` already means PSP1 packet import | Two meanings for one flag | New option `--frame-times`; `--frames` untouched | Resolved |
+| 200 × `snprintf` in the loop would distort | Measured time includes formatting | Buffer integers, format once at the end | Resolved |
+| Counter take-and-reset changes overhead | Sprint 6's 7.6 % no longer applies | Re-measure and report beside it | Open |
+| `gu-scene` main runs in the loader thread | A slow build could outlive the shell command | 200 iterations is ~7 ms; file write at the end is one call | Known |
 
 ## Definition of Done
 
-- [ ] 200-frame capture on lane B, three runs, p50/p99 and spreads.
-- [ ] `capture --frames` and `frames` tested, with a malformed-line case.
+- [ ] 200-iteration capture on lane B, three runs, p50/p99 and spreads.
+- [ ] `capture --frame-times` and `frames` tested, including a malformed line and an uninstrumented record.
 - [ ] Measurement file under `docs/measurements/` with provenance.
 - [ ] Sprint 10 file ready.
 - [ ] `scripts/ci-local.sh` passes; docs build strict.
