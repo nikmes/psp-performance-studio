@@ -63,7 +63,8 @@ nav:
       - Profiler:
           - Overview: sprints/phase-2.md
           - 6 Profiler block: sprints/sprint-06-profiler-block.md
-          - 7 Sampling and hotpaths: sprints/sprint-07-sampling-hotpaths.md
+          - 7 Instrumented hotpaths: sprints/sprint-07-sampling-hotpaths.md
+          - 8 Aggregation and gate: sprints/sprint-08-aggregation-and-gate.md
       - Graphics:
           - Overview: sprints/phase-3.md
       - Memory:
@@ -95,6 +96,7 @@ nav:
           - 2026-11-29 GU counters: measurements/2026-11-29-gu-counters.md
           - 2026-11-29 Sampling mechanism: measurements/2026-11-29-sampling-mechanism.md
           - 2026-11-29 Interrupt context: measurements/2026-11-29-interrupt-context.md
+          - 2026-11-29 Instrumented hotpaths: measurements/2026-11-29-instrumented-hotpaths.md
   - Architecture:
       - System architecture: architecture.md
       - Repository structure: repository-structure.md

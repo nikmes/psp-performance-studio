@@ -8,17 +8,17 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 
 | Field | Value |
 |---|---|
-| Project state | **Sprint 7 in progress.** Every interrupt source tested: none exposes a user PC, so sampling is deferred ([ADR-0019](decisions/0019-sampling-deferred.md)) and instrumentation is the profiling method. The validation workload was fixed — it had been loading without running a thread |
+| Project state | **Sprint 7 closed.** Sampling deferred ([ADR-0019](decisions/0019-sampling-deferred.md)); instrumented hotpaths produce exact counts at **+0.85 %** cost. Sprint 8 (aggregation, code size, Phase 2 gate) is ready |
 | Version control | Git initialized; documentation committed |
 | Toolchains | PSP and Vita verified (`psp-gcc 15.2.0`, `arm-vita-eabi-gcc 15.2.0`) |
 | Hardware | **Lane B** (default): PSP Street 64 MB / ARK-5, port 10000, `/home/psp/psp-lanes/street`. **Lane A** (under lock): PSP-1000 32 MB, port 11000, shared with raylib-psp. Vita is Phase 9 |
 | CFW plan | No changes: Street stays ARK-5, PSP-1000 stays ARK-4 for compatibility; no reflash planned |
 | Current phase | **Phase 2 — SDK instrumentation and CPU** (starting) |
-| Active sprint | [Sprint 7 — Instrumented hotpaths](sprints/sprint-07-sampling-hotpaths.md) — S7-01 closed negative; counters next |
+| Active sprint | [Sprint 8 — Aggregation and gate](sprints/sprint-08-aggregation-and-gate.md) — **ready to start** |
 | Next gate | Phase 2 gate after Sprint 8 |
 | Documentation site | Running at `0.0.0.0:9001`; `mkdocs build --strict` passes |
 | Sprint 0 | **Closed** — all tasks done; CI exception recorded |
-| Latest measured baseline | Interrupt context 2026-11-29: alarm 3 916/3 916 kernel with the workload verified running; VBlank 60 Hz and systimer 15 Hz both thread-dispatched. Soak 2026-11-28: 10 min at 60 Hz, 36 603 samples, 0 drops, replay hash stable. USB 2026-11-28: Street read 27.0 / write 10.6 MiB/s at 64 KiB; PSP-1000 23.0 / 8.8. Live session: 606 ticks / 619 records (Street), 608 / 621 (PSP-1000), zero drops |
+| Latest measured baseline | Hotpaths 2026-11-29: counts exact (7 172 / 28 688), ranking 606 vs 21.8 µs per call, overhead +0.85 %. Interrupt context 2026-11-29: alarm 3 916/3 916 kernel with the workload verified running; VBlank 60 Hz and systimer 15 Hz both thread-dispatched. Soak 2026-11-28: 10 min at 60 Hz, 36 603 samples, 0 drops, replay hash stable. USB 2026-11-28: Street read 27.0 / write 10.6 MiB/s at 64 KiB; PSP-1000 23.0 / 8.8. Live session: 606 ticks / 619 records (Street), 608 / 621 (PSP-1000), zero drops |
 | CI | `scripts/ci-local.sh` passes; hosted GitHub Actions disabled pending billing |
 | V1 boundary | Windows-only UI, PSP only, one model/CFW baseline, one workload family, no Remote Screen/plugin API/macOS |
 

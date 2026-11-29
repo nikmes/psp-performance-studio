@@ -1,6 +1,6 @@
 # Sprint 7 — Instrumented hotpaths
 
-> **Status:** In progress · **Phase:** 2 · **Dates:** 2026-11-29 (one week)
+> **Status:** Done · **Phase:** 2 · **Dates:** 2026-11-29
 > **Previous:** [Sprint 6 — Profiler block and instrumentation](sprint-06-profiler-block.md) · **Next:** Sprint 8 — Aggregation, code size, gate
 
 ## Goal
@@ -53,6 +53,7 @@ The workload is fixed and the conclusion was re-measured against it. See
 |---|---|---|
 | Profiling method for Phase 2 | instrumentation | the only mechanism that sees user code on ARK-5 |
 | Ranking input | counters file, parsed by the CLI | direct, and it can be tested without a device |
+| Ranking order | ticks descending, ties by name | a function called four times as often can still be cheaper; name ties keep runs comparable |
 | Validation workload | `spin` with two loops of known ratio | one hot function alone cannot test a ranking's ordering |
 | Overhead reporting | median of three, with spread | a single run cannot separate a real cost from a noisy console |
 
@@ -61,11 +62,22 @@ The workload is fixed and the conclusion was re-measured against it. See
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
 | S7-01 | Probe interrupt sources for a user PC | psp | L | S6-02 | **Closed — negative** | Four sources tested against a verified running workload; no source yielded a user PC; recorded in [`../measurements/2026-11-29-interrupt-context.md`](../measurements/2026-11-29-interrupt-context.md) and [ADR-0019](../decisions/0019-sampling-deferred.md) |
-| S7-02 | Instrument `spin` with two known loops | psp | M | S7-01 | Ready | `counters.txt` reports `hot_loop` and `light_loop` counts that match the loop arithmetic exactly; `result.txt` still reports `rounds`; a `-DSPIN_PLAIN` build reports no counters |
-| S7-03 | Rank counters on the host | host | M | S7-02 | Ready | `trace-analyzer counts <file>` prints a ranking by calls with ticks per call, an explicit `unknown` row for malformed lines, and a stable order for equal counts |
-| S7-04 | Measure instrumentation cost | psp | M | S7-02 | Ready | Plain vs instrumented, three runs each, medians and spreads; cost as a percentage with the clock-call count stated |
-| S7-05 | Validate against a known profile | psp | M | S7-03 | Ready | `hot_loop` ranks first in three runs; its ratio to `light_loop` is within the expected band; any deviation is investigated and explained before close |
-| S7-06 | Groom Sprint 8 | psp | S | S7-05 | Ready | Sprint 8 Ready: caller/callee aggregation, code size and I-cache, Phase 2 gate |
+| S7-02 | Instrument `spin` with two known loops | psp | M | S7-01 | **Done** | `counters.txt` reports `hot_loop` and `light_loop` counts that match the loop arithmetic exactly; `result.txt` still reports `rounds`; a `-DSPIN_PLAIN` build reports no counters |
+| S7-03 | Rank counters on the host | host | M | S7-02 | **Done** | `trace-analyzer counts <file>` ranks by cost (ticks), shows calls and ticks per call, counts malformed lines explicitly, and orders equal costs by name |
+| S7-04 | Measure instrumentation cost | psp | M | S7-02 | **Done** | Plain vs instrumented, three runs each, medians and spreads; cost as a percentage with the clock-call count stated |
+| S7-05 | Validate against a known profile | psp | M | S7-03 | **Done** | `hot_loop` ranks first in three runs; its ratio to `light_loop` is within the expected band; any deviation is investigated and explained before close |
+| S7-06 | Groom Sprint 8 | psp | S | S7-05 | **Done** | Sprint 8 Ready: caller/callee aggregation, code size and I-cache, Phase 2 gate |
+
+## Results
+
+Measured on lane B, 2026-11-29 — [`../measurements/2026-11-29-instrumented-hotpaths.md`](../measurements/2026-11-29-instrumented-hotpaths.md):
+
+| Result | Value |
+|---|---|
+| Counts versus the loop arithmetic | exact: `hot_loop` = rounds, `light_loop` = 4 × rounds, 0 malformed |
+| Ranking | `hot_loop` first, 606 µs/call versus `light_loop` 21.8 µs/call — the cheaper function has 4× the calls |
+| Overhead | **+0.85 %** (7 233 vs 7 172 rounds in 5 s, three identical runs each) |
+| Compiler hazard | `x += i` was folded away and measured 0.2 cycles/iteration; replaced with a shift/xor recurrence |
 
 ## Implementation order
 
@@ -100,11 +112,11 @@ answered: none can, on ARK-5 through PSPSDK, and the work continues without one.
 
 ## Definition of Done
 
-- [ ] `scripts/ci-local.sh` passes.
-- [ ] S7-02..S7-05 measured on lane B with the workload verified running.
-- [ ] Measurement file under `docs/measurements/` with provenance.
-- [ ] ADR-0019 and Sprint 7 agree with what was measured.
-- [ ] `mkdocs build --strict` passes.
+- [x] `scripts/ci-local.sh` passes.
+- [x] S7-02..S7-05 measured on lane B with the workload verified running.
+- [x] Measurement file under `docs/measurements/` with provenance.
+- [x] ADR-0019 and Sprint 7 agree with what was measured.
+- [x] `mkdocs build --strict` passes.
 
 ## Links
 

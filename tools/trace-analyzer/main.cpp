@@ -9,6 +9,7 @@
 #include <optional>
 #include <vector>
 
+#include "pspstudio/counters/counters.hpp"
 #include "pspstudio/trace/retention.hpp"
 #include "pspstudio/symbols/elf.hpp"
 #include "pspstudio/trace/trace.hpp"
@@ -30,6 +31,9 @@ Usage:
   trace-analyzer hotpaths <trace> [--symbols name=path]... [--top 10]
                                   Rank PC samples by symbol; user and kernel
                                   counted separately, misses in `unknown`.
+  trace-analyzer counts <file>    Rank instrumented functions by cost. Lines
+                                  are `name calls ticks_us`; malformed lines are
+                                  counted, never dropped.
   trace-analyzer prune <dir> [--size 100M] [--age 1h]
                                   Apply rolling retention to a directory of
                                   traces. Pinned traces and *.partial are kept.
@@ -283,6 +287,22 @@ int prune(const std::string& directory, int argc, char** argv) {
   return 0;
 }
 
+int counts(const std::string& path) {
+  std::ifstream in(path);
+  if (!in) {
+    std::cerr << "counts: cannot open " << path << "\n";
+    return kExitFailure;
+  }
+  std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  const auto table = pspstudio::counters::parse(text);
+  if (table.entries.empty()) {
+    std::cerr << "counts: no functions in " << path << "\n";
+    return kExitFailure;
+  }
+  std::cout << pspstudio::counters::format(table, pspstudio::counters::rank(table));
+  return 0;
+}
+
 int summary(const std::string& path) {
   std::string error;
   auto reader = pspstudio::trace::Reader::open(path, error);
@@ -323,6 +343,9 @@ int main(int argc, char** argv) {
   }
   if (args[0] == "hotpaths") {
     return hotpaths(args[1], argc, argv);
+  }
+  if (args[0] == "counts") {
+    return counts(args[1]);
   }
   if (args[0] == "streams") {
     return streams(args[1]);
