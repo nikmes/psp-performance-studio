@@ -1,7 +1,7 @@
 # Sprint 7 — Instrumented hotpaths
 
 > **Status:** Done · **Phase:** 2 · **Dates:** 2026-11-29
-> **Previous:** [Sprint 6 — Profiler block and instrumentation](sprint-06-profiler-block.md) · **Next:** Sprint 8 — Aggregation, code size, gate
+> **Previous:** [Sprint 6 — Profiler block and instrumentation](sprint-06-profiler-block.md) · **Next:** [Sprint 8 — Aggregation, code size and the Phase 2 gate](sprint-08-aggregation-and-gate.md)
 
 ## Goal
 
