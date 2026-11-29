@@ -10,6 +10,7 @@ add_library(
     src/trace/live_import.cpp
     src/trace/retention.cpp
     src/sim/simulator.cpp
+    src/symbols/elf.cpp
 )
 
 add_library(pspstudio::core ALIAS pspstudio_core)

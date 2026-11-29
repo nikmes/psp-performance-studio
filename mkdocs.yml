@@ -63,6 +63,7 @@ nav:
       - Profiler:
           - Overview: sprints/phase-2.md
           - 6 Profiler block: sprints/sprint-06-profiler-block.md
+          - 7 Sampling and hotpaths: sprints/sprint-07-sampling-hotpaths.md
       - Graphics:
           - Overview: sprints/phase-3.md
       - Memory:
@@ -91,6 +92,7 @@ nav:
           - 2026-11-29 Thirty-minute capture: measurements/2026-11-29-thirty-minute-capture.md
           - 2026-11-29 Workload and adapters: measurements/2026-11-29-workload-and-adapters.md
           - 2026-11-29 Profiler block: measurements/2026-11-29-profiler-block.md
+          - 2026-11-29 GU counters: measurements/2026-11-29-gu-counters.md
   - Architecture:
       - System architecture: architecture.md
       - Repository structure: repository-structure.md

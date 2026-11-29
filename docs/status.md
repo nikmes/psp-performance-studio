@@ -8,13 +8,13 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 
 | Field | Value |
 |---|---|
-| Project state | **Phase 1 closed at its gate.** Transport, telemetry, recorder and replay are measured; Phase 2 starts with the profiler-block probe |
+| Project state | **Sprint 6 closed.** Profiler block measured dead, kernel privilege proven, sampling decided, GU counters and symbols in place; sampling is next |
 | Version control | Git initialized; documentation committed |
 | Toolchains | PSP and Vita verified (`psp-gcc 15.2.0`, `arm-vita-eabi-gcc 15.2.0`) |
 | Hardware | **Lane B** (default): PSP Street 64 MB / ARK-5, port 10000, `/home/psp/psp-lanes/street`. **Lane A** (under lock): PSP-1000 32 MB, port 11000, shared with raylib-psp. Vita is Phase 9 |
 | CFW plan | No changes: Street stays ARK-5, PSP-1000 stays ARK-4 for compatibility; no reflash planned |
 | Current phase | **Phase 2 — SDK instrumentation and CPU** (starting) |
-| Active sprint | [Sprint 6 — Profiler block and instrumentation](sprints/sprint-06-profiler-block.md) — **ready to start** |
+| Active sprint | [Sprint 7 — Sampling and hotpaths](sprints/sprint-07-sampling-hotpaths.md) — **ready to start** |
 | Next gate | Phase 2 gate after Sprint 8 |
 | Documentation site | Running at `0.0.0.0:9001`; `mkdocs build --strict` passes |
 | Sprint 0 | **Closed** — all tasks done; CI exception recorded |

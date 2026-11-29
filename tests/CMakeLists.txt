@@ -10,6 +10,7 @@ add_executable(
   simulator_test.cpp
   live_import_test.cpp
   retention_test.cpp
+  symbols_test.cpp
 )
 
 target_link_libraries(pspstudio_tests PRIVATE pspstudio::core usbmark_options)

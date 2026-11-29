@@ -95,7 +95,8 @@ A sprint item is Done when:
 | [3](sprint-03-live-channel.md) | 1 | Live channel and session handshake | **Done** |
 | [4](sprint-04-rolling-recorder.md) | 1 | Rolling recorder, retention, session markers, crash safety | **In progress** |
 | [5](sprint-05-replay-and-gate.md) | 1 | Replay, a real workload, Phase 1 gate | **Done** |
-| [6](sprint-06-profiler-block.md) | 2 | Profiler block, sampling decision, GU counters, symbols | **Ready** |
+| [6](sprint-06-profiler-block.md) | 2 | Profiler block, sampling decision, GU counters, symbols | **Done** |
+| [7](sprint-07-sampling-hotpaths.md) | 2 | PC sampling, hotpaths, validation | **Ready** |
 
 ## 8. Related documents
 

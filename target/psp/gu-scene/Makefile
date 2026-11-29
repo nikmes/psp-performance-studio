@@ -1,0 +1,18 @@
+TARGET = gu-scene
+OBJS = main.o
+
+CFLAGS = -O2 -G0 -Wall -Wextra
+LIBS = -lpspgu
+
+INSTRUMENT ?= 0
+ifeq ($(INSTRUMENT),1)
+  OBJS += instrument.o
+  CFLAGS += -DGU_INSTRUMENT=1
+  LDFLAGS += -Wl,--wrap=sceGuDrawArray -Wl,--wrap=sceGuDrawArrayN -Wl,--wrap=sceGuTexImage
+endif
+
+BUILD_PRX = 1
+PSP_LARGE_MEMORY = 0
+
+PSPSDK = $(shell psp-config --pspsdk-path)
+include $(PSPSDK)/lib/build.mak
