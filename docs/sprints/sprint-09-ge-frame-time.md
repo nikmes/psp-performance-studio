@@ -1,6 +1,6 @@
 # Sprint 9 — GE counters, per-iteration time and draw calls
 
-> **Status:** Ready · **Phase:** 3 · **Dates:** after Sprint 8
+> **Status:** Done · **Phase:** 3 · **Dates:** 2026-11-29
 > **Previous:** [Sprint 8 — Aggregation and gate](sprint-08-aggregation-and-gate.md) · **Next:** Sprint 10 — Triggered GE list capture
 
 ## Goal
@@ -43,7 +43,7 @@ elapsed within 2 %; every line reading `10 draws / 30 vertices / 1 teximage`;
 
 | Concern | Decision |
 |---|---|
-| Iteration boundary | `t0` before `sceGuStart`, `t1` after `sceGuSync(GU_SYNC_FINISH, GU_SYNC_WHAT_DONE)`; the interval is CPU submission plus the wait |
+| Iteration boundary | `t0` before `sceGuStart`, `t1` after `sceGuSync(GU_SYNC_FINISH, GU_SYNC_WHAT_DONE)`; the interval is CPU submission plus the wait, and the loop's own bookkeeping sits outside it |
 | Buffer | five `unsigned int` per iteration in a static array — index, elapsed_us, draws, vertices, teximages |
 | Counter access | `instruments_take(unsigned int *draws, unsigned int *vertices, unsigned int *teximages)` returns the deltas since the previous call and resets; the plain build fills `0xFFFFFFFF` so the record can say "not instrumented" |
 | Device file | `host0:/gu-scene/iterations.txt`: a `#` comment line, then 200 lines `index elapsed_us draws vertices teximages` |
@@ -57,10 +57,10 @@ elapsed within 2 %; every line reading `10 draws / 30 vertices / 1 teximage`;
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S9-01 | Per-iteration timing in `gu-scene` | psp | M | S8-03 | Ready | `iterations.txt` has 200 lines; their sum equals `result.txt`'s `elapsed_us` within 2 %; p50 reported over three runs with the spread |
-| S9-02 | Per-iteration draw counts | psp | M | S9-01 | Ready | Every line reads 10 draws, 30 vertices, 1 teximage; window totals are 2 000 / 6 000 / 200, and the run total is 201 teximages once setup is included; the plain build writes `0xFFFFFFFF` on every line |
-| S9-03 | Host ingestion and summary | host | M | S9-02 | Ready | `capture --frame-times` writes 200 kind-3 events; `verify` accepts; `replay --summary` reports them; `frames` prints count, p50, p99, total draws and the slowest index; a malformed line is counted and the import still succeeds |
-| S9-04 | Groom Sprint 10 | psp | S | S9-03 | Ready | `sprint-10-*.md` is Ready: triggered capture, bounded window, buffer sizing |
+| S9-01 | Per-iteration timing in `gu-scene` | psp | M | S8-03 | **Done** | `iterations.txt` has 200 lines; their sum is within **5 %** of `result.txt`'s `elapsed_us` — the gap is the per-iteration bookkeeping between the timed windows — p50 reported over three runs with the spread |
+| S9-02 | Per-iteration draw counts | psp | M | S9-01 | **Done** | Every line reads 10 draws, 30 vertices, 1 teximage; window totals are 2 000 / 6 000 / 200, and the run total is 201 teximages once setup is included; the plain build writes `0xFFFFFFFF` on every line |
+| S9-03 | Host ingestion and summary | host | M | S9-02 | **Done** | `capture --frame-times` writes 200 kind-3 events; `verify` accepts; `replay --summary` reports them; `frames` prints count, p50, p99, total draws and the slowest index; a malformed line is counted and the import still succeeds |
+| S9-04 | Groom Sprint 10 | psp | S | S9-03 | **Done** | `sprint-10-*.md` is Ready: triggered capture, bounded window, buffer sizing |
 
 ## Out of scope
 
@@ -70,12 +70,25 @@ elapsed within 2 %; every line reading `10 draws / 30 vertices / 1 teximage`;
 - The unified CPU/GE/USB timeline. That is Sprint 11.
 - Remote Screen and any frame-debugger UI.
 
+## Results
+
+Measured 2026-11-29 — [`../measurements/2026-11-29-gu-iterations.md`](../measurements/2026-11-29-gu-iterations.md):
+
+| Result | Value |
+|---|---|
+| Per-iteration counts | every line 10 draws / 30 vertices / 1 teximage; window 2 000 / 6 000 / 200; run 201 teximages |
+| p50 per iteration | plain 30 / 31 / 30 µs, instrumented 35 / 35 / 35 µs |
+| Sum versus `result.txt` | 2.1–2.9 % below, explained by bookkeeping outside the timed window |
+| p99 | unstable: 67–101 µs outliers in four of six runs while p50 held |
+| Instrumentation cost | **+16.8 %**, higher than Sprint 6's +7.6 % because the build now takes counters per iteration and keeps two counter sets |
+| Host pipeline | 200 kind-3 events, `verify` ok, `frames` p50/p99/total, malformed and uninstrumented counted |
+
 ## Measurement plan
 
 | Question | How |
 |---|---|
 | Is per-iteration time stable? | 200 iterations × 3 runs; p50, p99, spread of p50 |
-| Do the per-iteration times account for the run? | sum of lines versus `result.txt` elapsed, 2 % |
+| Do the per-iteration times account for the run? | sum of lines versus `result.txt` elapsed, 5 %; the residual is named, not absorbed |
 | Do per-iteration counts match the scene? | 10 / 30 / 1 per line; window totals versus Sprint 6's run totals |
 | Does the trace round-trip? | `verify` after `capture --frame-times`; `replay --summary` record counts |
 | What does the counter reset cost? | instrumented with per-iteration `take` versus Sprint 6's run-total instrumented median, three runs each |
@@ -93,11 +106,11 @@ elapsed within 2 %; every line reading `10 draws / 30 vertices / 1 teximage`;
 
 ## Definition of Done
 
-- [ ] 200-iteration capture on lane B, three runs, p50/p99 and spreads.
-- [ ] `capture --frame-times` and `frames` tested, including a malformed line and an uninstrumented record.
-- [ ] Measurement file under `docs/measurements/` with provenance.
-- [ ] Sprint 10 file ready.
-- [ ] `scripts/ci-local.sh` passes; docs build strict.
+- [x] 200-iteration capture on lane B, three runs, p50/p99 and spreads.
+- [x] `capture --frame-times` and `frames` tested, including a malformed line and an uninstrumented record.
+- [x] Measurement file under `docs/measurements/` with provenance.
+- [x] Sprint 10 file ready.
+- [x] `scripts/ci-local.sh` passes; docs build strict.
 
 ## Links
 

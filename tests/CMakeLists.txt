@@ -12,6 +12,7 @@ add_executable(
   retention_test.cpp
   symbols_test.cpp
   counters_test.cpp
+  frame_times_test.cpp
 )
 
 target_link_libraries(pspstudio_tests PRIVATE pspstudio::core usbmark_options)

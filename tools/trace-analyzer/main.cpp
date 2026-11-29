@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "pspstudio/counters/counters.hpp"
+#include "pspstudio/trace/frame_times.hpp"
 #include "pspstudio/trace/retention.hpp"
 #include "pspstudio/symbols/elf.hpp"
 #include "pspstudio/trace/trace.hpp"
@@ -34,6 +35,9 @@ Usage:
   trace-analyzer counts <file>    Rank instrumented functions by cost. Lines
                                   are `name calls ticks_us`; malformed lines are
                                   counted, never dropped.
+  trace-analyzer frames <trace>  Summarise gu-scene iteration records: count,
+                                  p50 and p99 by nearest rank, total draws and
+                                  the slowest iteration.
   trace-analyzer resolve <elf> [--base 0x...] <addr>...
                                   Resolve addresses against an ELF; prints the
                                   text size and `unknown` for misses.
@@ -367,6 +371,67 @@ int symbols(const std::string& path, int argc, char** argv) {
   return 0;
 }
 
+int frames(const std::string& path) {
+  std::string error;
+  auto reader = pspstudio::trace::Reader::open(path, error);
+  if (reader == nullptr) {
+    std::cerr << "frames: " << error << "\n";
+    return kExitFailure;
+  }
+
+  std::vector<std::uint32_t> elapsed;
+  std::uint64_t total_draws = 0;
+  std::size_t malformed = 0;
+  std::size_t uninstrumented = 0;
+  std::uint32_t slowest_index = 0;
+  std::uint32_t slowest_us = 0;
+
+  for (std::size_t i = 0; i < reader->chunks().size(); ++i) {
+    std::vector<pspstudio::trace::Record> records;
+    if (!reader->read_chunk(i, records, error)) {
+      continue;
+    }
+    for (const auto& record : records) {
+      if (record.type != pspstudio::trace::RecordType::event || record.payload.size() < 1 ||
+          static_cast<std::uint8_t>(record.payload[0]) != 3) {
+        continue;
+      }
+      if (record.payload.size() != 21) {
+        ++malformed;
+        continue;
+      }
+      const std::uint32_t index = payload_u32(record.payload, 1);
+      const std::uint32_t duration = payload_u32(record.payload, 5);
+      const std::uint32_t draws = payload_u32(record.payload, 9);
+      elapsed.push_back(duration);
+      if (duration > slowest_us) {
+        slowest_us = duration;
+        slowest_index = index;
+      }
+      if (pspstudio::trace::is_uninstrumented(draws)) {
+        ++uninstrumented;
+      } else {
+        total_draws += draws;
+      }
+    }
+  }
+
+  if (elapsed.empty() && malformed == 0) {
+    std::cerr << "frames: no iteration records in " << path << "\n";
+    return kExitFailure;
+  }
+
+  auto sorted = elapsed;
+  std::sort(sorted.begin(), sorted.end());
+  std::cout << "iterations " << elapsed.size() << "  malformed " << malformed
+            << "  uninstrumented " << uninstrumented << "\n";
+  std::cout << "p50_us=" << pspstudio::trace::percentile(sorted, 50)
+            << " p99_us=" << pspstudio::trace::percentile(sorted, 99)
+            << " total_draws=" << total_draws << " slowest_index=" << slowest_index
+            << " slowest_us=" << slowest_us << "\n";
+  return 0;
+}
+
 int counts(const std::string& path) {
   std::ifstream in(path);
   if (!in) {
@@ -426,6 +491,9 @@ int main(int argc, char** argv) {
   }
   if (args[0] == "counts") {
     return counts(args[1]);
+  }
+  if (args[0] == "frames") {
+    return frames(args[1]);
   }
   if (args[0] == "resolve") {
     return resolve(args[1], argc, argv);

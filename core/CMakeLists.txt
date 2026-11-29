@@ -10,6 +10,7 @@ add_library(
     src/trace/live_import.cpp
     src/trace/retention.cpp
     src/trace/samples.cpp
+    src/trace/frame_times.cpp
     src/counters/counters.cpp
     src/sim/simulator.cpp
     src/symbols/elf.cpp

@@ -68,6 +68,7 @@ nav:
       - Graphics:
           - Overview: sprints/phase-3.md
           - 9 GE per-iteration time: sprints/sprint-09-ge-frame-time.md
+          - 10 GE list capture: sprints/sprint-10-ge-list-capture.md
       - Memory:
           - Overview: sprints/phase-4.md
       - Benchmarks:
@@ -100,6 +101,7 @@ nav:
           - 2026-11-29 Instrumented hotpaths: measurements/2026-11-29-instrumented-hotpaths.md
           - 2026-11-29 Spin edges and size: measurements/2026-11-29-spin-edges-and-size.md
           - 2026-11-29 Phase 2 gate: measurements/2026-11-29-phase-2-gate.md
+          - 2026-11-29 GU iterations: measurements/2026-11-29-gu-iterations.md
   - Architecture:
       - System architecture: architecture.md
       - Repository structure: repository-structure.md
