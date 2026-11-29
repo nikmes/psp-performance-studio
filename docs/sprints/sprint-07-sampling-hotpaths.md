@@ -1,7 +1,7 @@
 # Sprint 7 — Sampling and hotpaths
 
 > **Status:** Ready · **Phase:** 2 · **Dates:** TBD (one week)
-> **Previous:** [Sprint 6 — Profiler block and instrumentation](sprint-06-profiler-block.md) · **Next:** Sprint 8 — GE counters and Phase 2 gate
+> **Previous:** [Sprint 6 — Profiler block and instrumentation](sprint-06-profiler-block.md) · **Next:** Sprint 8 — Aggregation, code size, gate
 
 ## Goal
 
@@ -9,38 +9,56 @@ Produce PC samples on real hardware, turn them into a hotpath ranking, and prove
 
 ## Readiness
 
-- [ADR-0018](../decisions/0018-sampling-requires-kernel.md): sampling is a kernel module; a 2 122-byte kernel module loads and runs on lane B.
-- The profiler block is dead (sixteen zero reads), so nothing depends on it.
+- [ADR-0018](../decisions/0018-sampling-requires-kernel.md): sampling is a kernel module; a kernel module loads and runs on lane B.
+- The profiler block is dead (sixteen zero reads); nothing depends on it.
 - `core/symbols` resolves ELF32 symbols with an explicit `unknown` bucket.
-- A workload that fits beside a kernel module exists: `ge_probe` (210 K), `gu_window` (174 K).
+- Trace has an `event` record type; the recorder streams and replays.
 - Instrumentation costs 7.6 % on a draw-heavy scene — the labelled alternative.
+- Available kernel APIs: `sceKernelSetAlarm` (pspthreadman.h), `sceKernelGetModuleIdList` and `sceKernelQueryModuleInfo` (pspmodulemgr.h).
+
+## How sampling will work
+
+The details that decide whether this is implementable, settled here rather
+than in the middle of S7-01:
+
+| Concern | Decision |
+|---|---|
+| Interrupt source | `sceKernelSetAlarm(1000/rate µs, handler, arg)` re-armed from inside the handler for the next tick |
+| EPC capture | read COP0 `EPC` (`$14`) in the handler; no library call |
+| Privilege of the sample | `Status` KSU bits: user-mode samples are the default ranking; kernel samples are tagged and counted separately |
+| I/O in the handler | **None.** The handler pushes into a preallocated ring; a kernel thread drains it to `host0:/sampler/samples.bin` |
+| Ring full | drop the sample and increment a drop counter in the file header; the count is reported, never hidden |
+| Module attribution | the sampler writes a module table into the file header from `sceKernelGetModuleIdList` + `sceKernelQueryModuleInfo`, so names and bases do not depend on `modlist` |
+| Sample record | 8 bytes: `u32 epc`, `u8 mode` (1 user, 2 kernel), `u8 flags`, `u16 reserved` |
+| File header | magic `PSPSAMP1`, `rate_hz`, `start_ts_us`, `sample_count`, `dropped`, module count, then per module `char name[32]`, `u32 base`, `u32 size` |
+| Disabling sampling | `rate_hz = 0` means the module loads but arms no alarm — the control arm for the overhead measurement |
 
 ## Decisions
 
 | Decision | Adopted | Why |
 |---|---|---|
-| Sampling rate | 1 kHz default, configurable | Fast enough to catch a 1 ms frame's hot loop, cheap enough for a timer interrupt |
-| Where samples go | Kernel module writes `(epc, timestamp)` records to `host0:/sampler/samples.bin` | Same file channel as telemetry; no new transport |
-| Trace representation | `event` records with a typed payload | `event` already exists; no format change |
-| Attribution | Per module: base from `modlist`, symbols from each ELF | A bare address is not a hotpath |
-| Kernel vs user samples | Tagged; user-mode samples are the default ranking | Time in the kernel says little about application code |
+| Sampling rate | 1 kHz default, configurable | Catches a 1 ms frame's hot loop; cheap enough for an alarm |
+| Where samples go | one file per run under `host0:/sampler/` | Same file channel as telemetry; no new transport |
+| Trace representation | `event` records, payload `u32 epc + u8 mode` | `event` exists; no format change |
+| Attribution | module table in the file header, not `modlist` | The shell's output is not a reliable session record and drifts |
+| Validation workload | a new `target/psp/spin/` with a known `hot_loop` symbol | A known answer is the only way to prove a ranking |
 
 ## Committed scope
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S7-01 | Kernel sampler skeleton | psp | L | S6-02 | Ready | Timer fires at the configured rate; EPC captured; samples written to `host0:/sampler/samples.bin`; stops cleanly; a run with no application still produces samples |
-| S7-02 | Import samples into a trace | psp | M | S7-01 | Ready | `capture --samples <file>` writes `event` records; the trace's `content_hash` is stable across replays |
-| S7-03 | Hotpath aggregation | psp | M | S7-02 | Ready | Samples ranked by address, then by symbol per module; unresolved addresses in an explicit `unknown` row, never dropped silently |
-| S7-04 | Skid and overhead | psp | M | S7-01 | Ready | Timer cost measured on a spin workload; skid estimated and stated; the sampling mode labelled with its cost |
-| S7-05 | Validate against a known profile | psp | M | S7-03 | Ready | A workload whose hot function is known dominates the ranking; the ranking is stable across three runs; a wrong-symbol attribution is investigated, not averaged |
-| S7-06 | Groom Sprint 8 | psp | S | S7-05 | Ready | Sprint 8 Ready: GE counters and the Phase 2 gate |
+| S7-01 | Kernel sampler skeleton | psp | L | S6-02 | Ready | Alarm fires at the configured rate; EPC and mode captured; ring drained by a kernel thread; file header carries rate, counts, drops and the module table. Rate accuracy within ±5 % over 10 s, proven by `sample_count / duration` |
+| S7-02 | Import samples into a trace | psp | M | S7-01 | Ready | `capture --samples <file>` validates the header, writes one `event` record per sample (epc, mode), reports dropped samples, and the trace hash is stable across replays |
+| S7-03 | Hotpath aggregation | psp | M | S7-02 | Ready | Samples ranked by symbol using the header's module table and `core/symbols`; user and kernel counts separated; unresolved addresses in an explicit `unknown` row with their count |
+| S7-04 | Skid and overhead | psp | M | S7-01 | Ready | The same spin workload with `rate_hz=0` and `rate_hz=1000`, three runs each, medians and spreads; alarm cost as a percentage and skid stated |
+| S7-05 | Validate against a known profile | psp | M | S7-03 | Ready | `hot_loop` is the top user symbol in three runs; its share is reported; any other top symbol is investigated and explained before the sprint closes |
+| S7-06 | Groom Sprint 8 | psp | S | S7-05 | Ready | Sprint 8 Ready: aggregation, code size/I-cache, Phase 2 gate |
 
 ## Implementation order
 
-1. **S7-01 first** — it is the only task with an unknown (timer in a kernel module beside a live application).
+1. **S7-01 first** — the only task with a real unknown (alarm in a kernel module beside a live application).
 2. **S7-02** as soon as samples exist; host-only.
-3. **S7-03** then turns samples into names.
+3. **S7-03** turns samples into names.
 4. **S7-04 and S7-05** share one device session.
 5. **S7-06** closes.
 
@@ -48,28 +66,29 @@ Produce PC samples on real hardware, turn them into a hotpath ranking, and prove
 
 | Question | How |
 |---|---|
-| Does the timer fire at the configured rate? | Sample count over a known duration |
-| Is the ranking stable? | Three runs, same ranking, same top symbol |
-| What does sampling cost? | Spin workload with the timer on and off |
-| How wrong is attribution? | A known hot function; any other top symbol is a finding |
+| Does the alarm fire at the configured rate? | `sample_count / duration` against the requested rate |
+| Is the ranking stable? | Three runs; same top user symbol; share reported |
+| What does sampling cost? | Spin workload, `rate_hz=0` vs `1000`, three runs each |
+| How wrong is attribution? | A known `hot_loop`; any other top symbol is a finding |
 
 ## Risks
 
 | Item | Impact | Mitigation | Status |
 |---|---|---|---|
-| Timer interrupt in a kernel module beside an app | Crash or missed samples | Prove the timer alone first, then with a workload | Open |
-| EPC captured in kernel mode | Ranking dominated by kernel code | Tag samples; rank user-mode by default | Open |
-| Symbol mismatch across modules | Wrong names | Per-module base from `modlist`; `unknown` bucket | Open |
-| Skid understates short functions | Misleading hot loop | Quantify on a known workload; document | Open |
-| Kernel module and agent both use `host0:` | Interleaved writes | Separate directories; no shared files | Known |
+| Alarm handler doing I/O or allocating | Crash or missed samples | Handler only writes to a ring; the drain thread does I/O | Open |
+| Ring overrun at 1 kHz | Silent loss | Drop counter in the header, reported by the importer | Open |
+| Kernel-mode samples dominate | Ranking describes the kernel, not the app | Tag mode; rank user-mode by default | Open |
+| Module table stale after a reload | Wrong names | Sampler refreshes the table at start; sessions are one run each | Open |
+| Skid understates short functions | Misleading hot loop | Quantify on the spin workload; state the number | Open |
+| Kernel module and agent both use `host0:` | Interleaved writes | Separate directories (`sampler/`, `telemetry/`) | Known |
 
 ## Definition of Done
 
-- [ ] Samples produced at the configured rate on lane B.
+- [ ] Samples produced at the configured rate within ±5 %, drops reported.
 - [ ] Samples imported into a trace with a stable hash.
-- [ ] Ranking with symbol names and an `unknown` row.
+- [ ] Ranking with symbol names, user/kernel split, and an `unknown` row.
 - [ ] Sampling cost and skid measured and stated.
-- [ ] Ranking validated against a known workload and stable across three runs.
+- [ ] `hot_loop` is the top user symbol in three runs.
 - [ ] `./scripts/ci-local.sh` and `mkdocs build --strict` pass.
 - [ ] Sprint 8 Ready.
 
