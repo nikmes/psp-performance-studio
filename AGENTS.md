@@ -8,7 +8,7 @@ The architecture is inspired by TMOG and separates the measurement engine from t
 
 ### Current state: Sprint 2 in progress
 
-Phases 0 and 1 are closed; Sprint 6 of Phase 2 is closed and Sprint 7 is Ready. The repository contains a **headless CMake build, a doctest suite (81 cases), local CI, a measured transport and telemetry pipeline, a trace recorder, a simulator, a GU counter build and an ELF symbolizer**. CPU sampling and the UI are not implemented. The tree contains:
+Phases 0 and 1 are closed; Sprint 6 of Phase 2 is closed and Sprint 7 is in progress. S7-01 closed negative: no interrupt source exposes a user PC on ARK-5, so PC sampling is deferred and instrumentation is the profiling method ([ADR-0019](docs/decisions/0019-sampling-deferred.md)). The repository contains a **headless CMake build, a doctest suite (81 cases), local CI, a measured transport and telemetry pipeline, a trace recorder, a simulator, a GU counter build and an ELF symbolizer**. CPU sampling is not implementable through PSPSDK on this firmware and is deferred; the UI is not implemented. The tree contains:
 
 | Path | Purpose |
 |---|---|

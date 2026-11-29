@@ -1,6 +1,6 @@
 # Project Status
 
-> **Status:** Living · **Last updated:** 2026-11-28
+> **Status:** Living · **Last updated:** 2026-11-29
 
 This is the one-screen answer to “where are we?”. Update it at every sprint review and phase gate.
 
@@ -8,17 +8,17 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 
 | Field | Value |
 |---|---|
-| Project state | **Sprint 6 closed.** Profiler block measured dead, kernel privilege proven, sampling decided, GU counters and symbols in place; sampling is next |
+| Project state | **Sprint 7 in progress.** Every interrupt source tested: none exposes a user PC, so sampling is deferred ([ADR-0019](decisions/0019-sampling-deferred.md)) and instrumentation is the profiling method. The validation workload was fixed — it had been loading without running a thread |
 | Version control | Git initialized; documentation committed |
 | Toolchains | PSP and Vita verified (`psp-gcc 15.2.0`, `arm-vita-eabi-gcc 15.2.0`) |
 | Hardware | **Lane B** (default): PSP Street 64 MB / ARK-5, port 10000, `/home/psp/psp-lanes/street`. **Lane A** (under lock): PSP-1000 32 MB, port 11000, shared with raylib-psp. Vita is Phase 9 |
 | CFW plan | No changes: Street stays ARK-5, PSP-1000 stays ARK-4 for compatibility; no reflash planned |
 | Current phase | **Phase 2 — SDK instrumentation and CPU** (starting) |
-| Active sprint | [Sprint 7 — Sampling and hotpaths](sprints/sprint-07-sampling-hotpaths.md) — **ready to start** |
+| Active sprint | [Sprint 7 — Instrumented hotpaths](sprints/sprint-07-sampling-hotpaths.md) — S7-01 closed negative; counters next |
 | Next gate | Phase 2 gate after Sprint 8 |
 | Documentation site | Running at `0.0.0.0:9001`; `mkdocs build --strict` passes |
 | Sprint 0 | **Closed** — all tasks done; CI exception recorded |
-| Latest measured baseline | Soak 2026-11-28: 10 min at 60 Hz, 36 603 samples, 0 drops, replay hash stable. USB 2026-11-28: Street read 27.0 / write 10.6 MiB/s at 64 KiB; PSP-1000 23.0 / 8.8. Live session: 606 ticks / 619 records (Street), 608 / 621 (PSP-1000), zero drops |
+| Latest measured baseline | Interrupt context 2026-11-29: alarm 3 916/3 916 kernel with the workload verified running; VBlank 60 Hz and systimer 15 Hz both thread-dispatched. Soak 2026-11-28: 10 min at 60 Hz, 36 603 samples, 0 drops, replay hash stable. USB 2026-11-28: Street read 27.0 / write 10.6 MiB/s at 64 KiB; PSP-1000 23.0 / 8.8. Live session: 606 ticks / 619 records (Street), 608 / 621 (PSP-1000), zero drops |
 | CI | `scripts/ci-local.sh` passes; hosted GitHub Actions disabled pending billing |
 | V1 boundary | Windows-only UI, PSP only, one model/CFW baseline, one workload family, no Remote Screen/plugin API/macOS |
 
@@ -47,7 +47,8 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 | Five transport properties unmeasured (packet size, blocking, buffer ownership, throughput, latency) | Sets the frame ceiling and whether credit flow control is justified | Measured by [Sprint 1](sprints/sprint-01-usb-baseline.md) | TBD |
 | Bridge `host0:` roots belong to another project (`/home/psp/galaga-host/{a,b}`) | A tool writing at a root could destroy that project's files | `usbmark` writes only `<host-root>/usbmark/`; `--host-root` is explicit | Handled |
 | PSPProfiler and PSP-GPLab are absent from this machine | Blocks target-agent reuse and GPLab comparison, not Phase 0 | Stub in-repo; study moves to Phase 5 | TBD |
-| Profiler block at `0xBC400000` | Unknown capability | Probe access and semantics in Phase 2 | TBD |
+| No user PC at interrupt time | Sampling cannot be the profiling method | Resolved: [ADR-0019](decisions/0019-sampling-deferred.md); counters instead | Closed |
+| Profiler block at `0xBC400000` | Unknown capability | Closed: reads zero at kernel, faults at user ([ADR-0018](decisions/0018-sampling-requires-kernel.md)) | Closed |
 
 ## Decisions due
 

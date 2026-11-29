@@ -280,4 +280,4 @@ Proposed:
 - [ADR-0003](decisions/0003-windows-first-native-ui.md) — Windows-first native UI.
 - [ADR-0005](decisions/0005-usb-link-qos.md) — scheduled USB link.
 
-Open architectural questions are tracked in [`open-questions.md`](open-questions.md), notably: in-process core versus service process; sampling versus instrumentation; whether arbitrary retail binaries are supported; and whether the trace format should be custom or based on an existing trace ecosystem.
+Open architectural questions are tracked in [`open-questions.md`](open-questions.md), notably: in-process core versus service process; instrumentation (sampling is deferred, [ADR-0019](decisions/0019-sampling-deferred.md)); whether arbitrary retail binaries are supported; and whether the trace format should be custom or based on an existing trace ecosystem.

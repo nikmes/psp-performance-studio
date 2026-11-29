@@ -164,7 +164,22 @@ Use for the Phase 9 transport/privilege spike:
 
 The devices are not to be reflashed, reset or reconfigured as part of normal measurement work.
 
-## 9. Links
+## 9. Kernel-visible facts (measured on lane B)
+
+- `sceKernelSetAlarm`, `sceSTimerSetHandler` and VBlank
+  `sceKernelRegisterSubIntrHandler` handlers all run in **thread context** on
+  ARK-5: `SR` reads `IE=1, EXL=0` and EPC is frozen at a kernel address. No
+  interrupt-time user PC is obtainable through PSPSDK.
+- `sceSTimerAlloc` returns an owned timer (an opaque id, not a channel index).
+  The cycle unit is about **45 MHz**: `cycle=3 000 000` measured 15 Hz, which
+  matches the header's `4 194 303 ≈ 0.1 s`.
+- `sceKernelReferThreadDebugStatus` returns `EPC` and `SR` of `0x7F800001` and
+  `kstack=0` for a running thread; `thctx` prints "Real EPC 0x00000000".
+  `0x7F800001` is below the user/kernel boundary — reject it before tagging.
+- A PRX loaded with `pspsh -e` runs `main` inside the loader's thread. Long work
+  must create its own thread, or the module loads and never runs.
+
+## 10. Links
 
 - [`specs/target-runtime.md`](specs/target-runtime.md) — agent memory budget and low-memory fallback.
 - [`specs/protocol.md`](specs/protocol.md) — session defaults and device identity.

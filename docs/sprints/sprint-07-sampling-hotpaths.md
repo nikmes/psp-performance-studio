@@ -1,108 +1,113 @@
-# Sprint 7 — Sampling and hotpaths
+# Sprint 7 — Instrumented hotpaths
 
-> **Status:** Ready · **Phase:** 2 · **Dates:** TBD (one week)
+> **Status:** In progress · **Phase:** 2 · **Dates:** 2026-11-29 (one week)
 > **Previous:** [Sprint 6 — Profiler block and instrumentation](sprint-06-profiler-block.md) · **Next:** Sprint 8 — Aggregation, code size, gate
 
 ## Goal
 
-Produce PC samples on real hardware, turn them into a hotpath ranking, and prove the ranking is stable and attributable.
+Produce a per-function ranking on real hardware from **instrumentation**, with a
+known answer to validate it against, and record why PC sampling cannot provide
+that ranking on this firmware.
+
+## Re-scope
+
+This sprint was written around PC sampling. S7-01 tested every mechanism the
+SDK exposes and found that no handler runs in the exception path, so no user PC
+is readable at interrupt time. [ADR-0019](../decisions/0019-sampling-deferred.md)
+defers sampling and adopts instrumentation; the sampling work survives as a
+recorded negative result, and the remaining tasks move to counters.
+
+The first round of sampling evidence was also invalid: `target/psp/spin/` loaded
+but never ran a thread, so "beside the workload" meant "beside an idle kernel".
+The workload is fixed and the conclusion was re-measured against it. See
+[`../measurements/2026-11-29-interrupt-context.md`](../measurements/2026-11-29-interrupt-context.md).
 
 ## Readiness
 
-- [ADR-0018](../decisions/0018-sampling-requires-kernel.md): sampling is a kernel module; a kernel module loads and runs on lane B.
-- The profiler block is dead (sixteen zero reads); nothing depends on it.
+- Link-time `--wrap` counters are proven on `gu-scene`: exact counts
+  (2 000 draws / 6 000 vertices) at **+7.6 %** cost.
 - `core/symbols` resolves ELF32 symbols with an explicit `unknown` bucket.
-- Trace has an `event` record type; the recorder streams and replays.
-- Instrumentation costs 7.6 % on a draw-heavy scene — the labelled alternative.
-- Available kernel APIs: `sceKernelSetAlarm` (pspthreadman.h), `sceKernelGetModuleIdList` and `sceKernelQueryModuleInfo` (pspmodulemgr.h).
+- `target/psp/spin/` now starts a real user thread (`spin-main`), writes
+  `uid.txt`, `started.txt` and `result.txt`, and takes its duration from
+  `host0:/spin/duration_ms`.
+- `target/psp/intprobe/` exists as the instrument for any future sampling
+  attempt; its four sources are documented.
+- `capture --samples` and `trace-analyzer hotpaths` implement the PSPSAMP1 path
+  and stay in the tree, unused until a sampling source exists.
 
-## How sampling will work
-
-The details that decide whether this is implementable, settled here rather
-than in the middle of S7-01:
+## How instrumentation works
 
 | Concern | Decision |
 |---|---|
-| Interrupt source | `sceKernelSetAlarm(1000/rate µs, handler, arg)` — **rejected by measurement**: it calls a kernel callback, so EPC is kernel, not the user PC |
-| EPC capture | read COP0 `EPC` (`$14`) in the handler; no library call |
-| Privilege of the sample | From the EPC address range (`< 0x88000000` = user); `Status.KSU` reads kernel inside the handler and is useless |
-| I/O in the handler | **None.** The handler pushes into a preallocated ring; a kernel thread drains it to `host0:/sampler/samples.bin` |
-| Ring full | drop the sample and increment a drop counter in the file header; the count is reported, never hidden |
-| Module attribution | the sampler writes a module table into the file header from `sceKernelGetModuleIdList` + `sceKernelQueryModuleInfo`, so names and bases do not depend on `modlist` |
-| Sample record | 8 bytes: `u32 epc`, `u8 mode` (1 user, 2 kernel), `u8 flags`, `u16 reserved` |
-| File header | magic `PSPSAMP1`, `rate_hz`, `start_ts_us`, `sample_count`, `dropped`, module count, then per module `char name[32]`, `u32 base`, `u32 size` |
-| Disabling sampling | `rate_hz = 0` means the module loads but arms no alarm — the control arm for the overhead measurement |
+| Counter mechanism | Explicit counters in the workload for functions a linker wrapper cannot reach (same translation unit), `--wrap` where the call crosses a library boundary |
+| Granularity | per function: call count and accumulated time via `sceKernelGetSystemTimeLow` around the body, both stored in fixed globals |
+| Clock cost | the timestamp is two syscalls per call; measured, and the control arm reports it, rather than assumed cheap |
+| Output | `host0:/spin/counters.txt`, one `name calls ticks` line per function, written at the end of the run |
+| Rank input | the host reads counters directly; no trace round-trip, because the ranking question is about counters, not time series |
+| Sentinel safety | sampling code rejects `0` and `0x7F800001` before classifying; a sentinel below the user boundary once produced a false "100 % user" run |
+| Sampling | deferred; `intprobe` is not part of this sprint's acceptance |
 
 ## Decisions
 
 | Decision | Adopted | Why |
 |---|---|---|
-| Sampling rate | 1 kHz default, configurable | Catches a 1 ms frame's hot loop; cheap enough for an alarm |
-| Where samples go | one file per run under `host0:/sampler/` | Same file channel as telemetry; no new transport |
-| Trace representation | `event` records, payload `u32 epc + u8 mode` | `event` exists; no format change |
-| Attribution | module table in the file header, not `modlist` | The shell's output is not a reliable session record and drifts |
-| Validation workload | a new `target/psp/spin/` with a known `hot_loop` symbol | A known answer is the only way to prove a ranking |
+| Profiling method for Phase 2 | instrumentation | the only mechanism that sees user code on ARK-5 |
+| Ranking input | counters file, parsed by the CLI | direct, and it can be tested without a device |
+| Validation workload | `spin` with two loops of known ratio | one hot function alone cannot test a ranking's ordering |
+| Overhead reporting | median of three, with spread | a single run cannot separate a real cost from a noisy console |
 
 ## Committed scope
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S7-01 | Kernel sampler skeleton | psp | L | S6-02 | **In progress — mechanism wrong** | Rate and plumbing work: 4 898 samples in 5 s (2 % low), zero drops, module table of 50 entries, import and ranking functional. **But every sample is kernel-context**: `sceKernelSetAlarm` invokes a kernel callback, so there is no user PC to capture. See [`../measurements/2026-11-29-sampling-mechanism.md`](../measurements/2026-11-29-sampling-mechanism.md) |
-| S7-02 | Import samples into a trace | psp | M | S7-01 | Ready | `capture --samples <file>` validates the header, writes one `event` record per sample (epc, mode), reports dropped samples, and the trace hash is stable across replays |
-| S7-03 | Hotpath aggregation | psp | M | S7-02 | Ready | Samples ranked by symbol using the header's module table and `core/symbols`; user and kernel counts separated; unresolved addresses in an explicit `unknown` row with their count |
-| S7-04 | Skid and overhead | psp | M | S7-01 | Ready | The same spin workload with `rate_hz=0` and `rate_hz=1000`, three runs each, medians and spreads; alarm cost as a percentage and skid stated |
-| S7-05 | Validate against a known profile | psp | M | S7-03 | Ready | `hot_loop` is the top user symbol in three runs; its share is reported; any other top symbol is investigated and explained before the sprint closes |
-| S7-06 | Groom Sprint 8 | psp | S | S7-05 | Ready | Sprint 8 Ready: aggregation, code size/I-cache, Phase 2 gate |
+| S7-01 | Probe interrupt sources for a user PC | psp | L | S6-02 | **Closed — negative** | Four sources tested against a verified running workload; no source yielded a user PC; recorded in [`../measurements/2026-11-29-interrupt-context.md`](../measurements/2026-11-29-interrupt-context.md) and [ADR-0019](../decisions/0019-sampling-deferred.md) |
+| S7-02 | Instrument `spin` with two known loops | psp | M | S7-01 | Ready | `counters.txt` reports `hot_loop` and `light_loop` counts that match the loop arithmetic exactly; `result.txt` still reports `rounds`; a `-DSPIN_PLAIN` build reports no counters |
+| S7-03 | Rank counters on the host | host | M | S7-02 | Ready | `trace-analyzer counts <file>` prints a ranking by calls with ticks per call, an explicit `unknown` row for malformed lines, and a stable order for equal counts |
+| S7-04 | Measure instrumentation cost | psp | M | S7-02 | Ready | Plain vs instrumented, three runs each, medians and spreads; cost as a percentage with the clock-call count stated |
+| S7-05 | Validate against a known profile | psp | M | S7-03 | Ready | `hot_loop` ranks first in three runs; its ratio to `light_loop` is within the expected band; any deviation is investigated and explained before close |
+| S7-06 | Groom Sprint 8 | psp | S | S7-05 | Ready | Sprint 8 Ready: caller/callee aggregation, code size and I-cache, Phase 2 gate |
 
 ## Implementation order
 
-1. **S7-01 first** — the only task with a real unknown (alarm in a kernel module beside a live application).
-2. **S7-02** as soon as samples exist; host-only.
-3. **S7-03** turns samples into names.
-4. **S7-04 and S7-05** share one device session.
-5. **S7-06** closes.
+1. **S7-02 first** — without counters there is nothing to rank.
+2. **S7-03** host-side, no device, while S7-02 is being measured.
+3. **S7-04 and S7-05** share one device session per build.
+4. **S7-06** closes.
 
 ## Measurement plan
 
 | Question | How |
 |---|---|
-| Does the alarm fire at the configured rate? | `sample_count / duration` against the requested rate |
-| Is the ranking stable? | Three runs; same top user symbol; share reported |
-| What does sampling cost? | Spin workload, `rate_hz=0` vs `1000`, three runs each |
-| How wrong is attribution? | A known `hot_loop`; any other top symbol is a finding |
+| Do the counters match the code? | Compare reported counts with the arithmetic of the loop bodies and `rounds` |
+| What does instrumenting cost? | Plain vs instrumented build, three runs each, reset between runs |
+| Is the ranking stable? | Three runs; same order; ratio reported with spread |
+| Is attribution honest? | Unknown lines and unresolved names appear as rows, never dropped |
 
 ## Blocker
 
-The alarm mechanism cannot sample user code. S7-01 needs a real interrupt
-handler on a timer source before S7-02..S7-05 can mean anything. Choosing that
-source is the open question: the system timer is already owned by the kernel's
-delay/alarm machinery, and VBlank is 60 Hz.
+**Closed.** The blocker was "no interrupt source can sample user code". It is
+answered: none can, on ARK-5 through PSPSDK, and the work continues without one.
 
 ## Risks
 
 | Item | Impact | Mitigation | Status |
 |---|---|---|---|
-| Alarm handler doing I/O or allocating | Crash or missed samples | Handler only writes to a ring; the drain thread does I/O | Open |
-| Ring overrun at 1 kHz | Silent loss | Drop counter in the header, reported by the importer | Open |
-| Kernel-mode samples dominate | Ranking describes the kernel, not the app | Tag mode; rank user-mode by default | Open |
-| Module table stale after a reload | Wrong names | Sampler refreshes the table at start; sessions are one run each | Open |
-| Skid understates short functions | Misleading hot loop | Quantify on the spin workload; state the number | Open |
-| Kernel module and agent both use `host0:` | Interleaved writes | Separate directories (`sampler/`, `telemetry/`) | Known |
+| Clock syscalls dominate short functions | Cost is attributed to the probe, not the code | Report ticks per call and the two-syscall cost; keep timing optional | Open |
+| Counters change inlining | Ranking differs from the plain build | `noinline` on measured functions; state it | Open |
+| Instrumented build is slower, so I/O timing shifts | Cost percentage misread as application slowdown | Publish plain and instrumented medians side by side | Open |
+| Counter file truncated by an exit fault | Lost ranking | written at the end of a clean run; a crashed run has no data, reported as such | Open |
+| Sampling revisited without evidence | Repeat of S7-01 | `intprobe` stays; any retry must show a user EPC first | Known |
 
 ## Definition of Done
 
-- [ ] Samples produced at the configured rate within ±5 %, drops reported.
-- [ ] Samples imported into a trace with a stable hash.
-- [ ] Ranking with symbol names, user/kernel split, and an `unknown` row.
-- [ ] Sampling cost and skid measured and stated.
-- [ ] `hot_loop` is the top user symbol in three runs.
-- [ ] `./scripts/ci-local.sh` and `mkdocs build --strict` pass.
-- [ ] Sprint 8 Ready.
+- [ ] `scripts/ci-local.sh` passes.
+- [ ] S7-02..S7-05 measured on lane B with the workload verified running.
+- [ ] Measurement file under `docs/measurements/` with provenance.
+- [ ] ADR-0019 and Sprint 7 agree with what was measured.
+- [ ] `mkdocs build --strict` passes.
 
 ## Links
 
-- [Phase 2 overview](phase-2.md)
-- [ADR-0018 sampling requires kernel](../decisions/0018-sampling-requires-kernel.md)
-- [Measurement: profiler block](../measurements/2026-11-29-profiler-block.md)
-- [Measurement: GU counters](../measurements/2026-11-29-gu-counters.md)
-- [Sprint process](README.md)
+- Phase: [`phase-2.md`](phase-2.md)
+- Decisions: [`../decisions/0019-sampling-deferred.md`](../decisions/0019-sampling-deferred.md)
+- Previous evidence: [`../measurements/2026-11-29-sampling-mechanism.md`](../measurements/2026-11-29-sampling-mechanism.md)
