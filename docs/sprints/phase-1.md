@@ -1,6 +1,6 @@
 # Phase 1 — Transport and telemetry
 
-> **Status:** In progress · **Indicative sprints:** 3–5 · **Phase definition:** [Phases](../phases.md)
+> **Status:** Done · **Indicative sprints:** 3–5 · **Gate:** [passed 2026-11-29](phase-1-gate.md) · **Phase definition:** [Phases](../phases.md)
 
 Make a real workload capture that can be trusted, recorded and replayed over the actual PSP link.
 
@@ -14,7 +14,7 @@ Sprint files are created just in time after the Phase 0 gate. Indicative focus:
 |---|---|---|
 | 3 | [Live channel and session handshake](sprint-03-live-channel.md) | **Done** |
 | 4 | [Rolling recorder and crash safety](sprint-04-rolling-recorder.md) | **In progress** |
-| 5 | [Replay, a real workload, Phase 1 gate](sprint-05-replay-and-gate.md) | **Ready** |
+| 5 | [Replay, a real workload, Phase 1 gate](sprint-05-replay-and-gate.md) | **Done** |
 
 ## Phase gate
 

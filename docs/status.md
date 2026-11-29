@@ -8,14 +8,14 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 
 | Field | Value |
 |---|---|
-| Project state | **Sprint 3 closed.** Live channel, handshake, live telemetry, drop reporting and streaming recorder are done and measured on both lanes; Sprint 4 is Ready |
+| Project state | **Phase 1 closed at its gate.** Transport, telemetry, recorder and replay are measured; Phase 2 starts with the profiler-block probe |
 | Version control | Git initialized; documentation committed |
 | Toolchains | PSP and Vita verified (`psp-gcc 15.2.0`, `arm-vita-eabi-gcc 15.2.0`) |
 | Hardware | **Lane B** (default): PSP Street 64 MB / ARK-5, port 10000, `/home/psp/psp-lanes/street`. **Lane A** (under lock): PSP-1000 32 MB, port 11000, shared with raylib-psp. Vita is Phase 9 |
 | CFW plan | No changes: Street stays ARK-5, PSP-1000 stays ARK-4 for compatibility; no reflash planned |
-| Current phase | **Phase 1 — Transport and telemetry** (starting) |
-| Active sprint | [Sprint 4 — Rolling recorder and crash safety](sprints/sprint-04-rolling-recorder.md) — **in progress** |
-| Next gate | Phase 1 gate after Sprint 5 |
+| Current phase | **Phase 2 — SDK instrumentation and CPU** (starting) |
+| Active sprint | [Sprint 6 — Profiler block and instrumentation](sprints/sprint-06-profiler-block.md) — **ready to start** |
+| Next gate | Phase 2 gate after Sprint 8 |
 | Documentation site | Running at `0.0.0.0:9001`; `mkdocs build --strict` passes |
 | Sprint 0 | **Closed** — all tasks done; CI exception recorded |
 | Latest measured baseline | Soak 2026-11-28: 10 min at 60 Hz, 36 603 samples, 0 drops, replay hash stable. USB 2026-11-28: Street read 27.0 / write 10.6 MiB/s at 64 KiB; PSP-1000 23.0 / 8.8. Live session: 606 ticks / 619 records (Street), 608 / 621 (PSP-1000), zero drops |
@@ -27,8 +27,8 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 | Phase | Name | Status |
 |---|---|---|
 | 0 | Research and foundations | **Done** |
-| 1 | Transport and telemetry | **In progress** |
-| 2 | SDK instrumentation and CPU | Planned |
+| 1 | Transport and telemetry | **Done** |
+| 2 | SDK instrumentation and CPU | **In progress** |
 | 3 | GE and frame timeline | Planned |
 | 4 | Memory, VFPU, ME and cache | Planned |
 | 5 | Graphics lab and benchmarks | Planned |

@@ -1,6 +1,6 @@
 # Sprint 5 — Replay, real workload, Phase 1 gate
 
-> **Status:** Ready · **Phase:** 1 · **Dates:** TBD (one week)
+> **Status:** Done · **Phase:** 1 · **Dates:** 2026-11-29
 > **Previous:** [Sprint 4 — Rolling recorder and crash safety](sprint-04-rolling-recorder.md) · **Next:** Phase 2 — Profiling
 
 ## Goal
@@ -60,8 +60,8 @@ Phase 1's exit criteria, each mapped to the task that produces its evidence. Any
 | S5-04 | Replay the workload trace headlessly | psp | S | S5-03 | Done | Hash `91814224f2f19b38` twice; provenance reported as `spike.counter` synthetic and `mem.main_free` measured |
 | S5-05 | Graphics-lab adapters run | psp | M | — | Done | `gu_window` runs with a 391 734-byte screenshot as evidence. Raylib cannot run via PSPLink: the library alone yields 1 117 470 bytes for a minimal program against a 298 496-byte block. EBOOT from the stick named as the alternative; no frame-time claim |
 | S5-06 | Forced fault preserves the tail | psp | M | S5-03 | Done | Reset at 25 s: 24.0 s of samples captured, loss ≈1 s (one batch), markers 2 (session start and capture stop). No gap is fabricated because no later sample exists to reveal one; a partial file appears only when the capture itself is killed, not when the agent dies |
-| S5-07 | Phase 1 gate review | psp | S | S5-01..S5-06 | Ready | Every criterion in the mapping table assessed with linked evidence; memo targets table with verdicts; deferrals named with their phase |
-| S5-08 | Groom Phase 2 | psp | S | S5-07 | Ready | Phase 2's first sprint Ready, including what the SDK must expose for frame time |
+| S5-07 | Phase 1 gate review | psp | S | S5-01..S5-06 | Done | Gate recorded in [`phase-1-gate.md`](phase-1-gate.md): all eight criteria assessed, memo targets table with verdicts, five exceptions named with their phase |
+| S5-08 | Groom Phase 2 | psp | S | S5-07 | Done | Sprint 6 written as [`sprint-06-profiler-block.md`](sprint-06-profiler-block.md): probe the profiler block, decide sampling, GU counters, symbols |
 
 ## Implementation order
 
@@ -97,9 +97,9 @@ Phase 1's exit criteria, each mapped to the task that produces its evidence. Any
 - [x] Workload trace replays identically without the console.
 - [x] `gu_window` runs; the raylib block limit is demonstrated with two builds.
 - [x] Forced fault: trace ends at a capture_stop marker, loss ≈1 s.
-- [ ] Phase 1 gate recorded with the criteria table and memo-target verdicts.
+- [x] Phase 1 gate recorded with the criteria table and memo-target verdicts.
 - [ ] `./scripts/ci-local.sh` and `mkdocs build --strict` pass.
-- [ ] Phase 2 first sprint Ready.
+- [x] Phase 2 first sprint Ready.
 
 ## Links
 

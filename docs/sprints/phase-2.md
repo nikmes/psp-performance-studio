@@ -1,6 +1,6 @@
 # Phase 2 — SDK instrumentation and CPU
 
-> **Status:** Planned · **Indicative sprints:** 6–8 · **Phase definition:** [Phases](../phases.md)
+> **Status:** In progress · **Indicative sprints:** 6–8 · **Phase definition:** [Phases](../phases.md)
 
 Instrument the SDK and explain where Allegrex time goes.
 

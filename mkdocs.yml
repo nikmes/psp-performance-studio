@@ -59,8 +59,10 @@ nav:
           - 3 Handover: sprints/sprint-03-handover.md
           - 4 Rolling recorder: sprints/sprint-04-rolling-recorder.md
           - 5 Replay and gate: sprints/sprint-05-replay-and-gate.md
+          - Phase 1 gate: sprints/phase-1-gate.md
       - Profiler:
           - Overview: sprints/phase-2.md
+          - 6 Profiler block: sprints/sprint-06-profiler-block.md
       - Graphics:
           - Overview: sprints/phase-3.md
       - Memory:

@@ -94,7 +94,8 @@ A sprint item is Done when:
 | [2](sprint-02-protocol-trace-v0.md) | 0 | Freeze protocol/trace v0 and prove the headless pipeline | **Done** |
 | [3](sprint-03-live-channel.md) | 1 | Live channel and session handshake | **Done** |
 | [4](sprint-04-rolling-recorder.md) | 1 | Rolling recorder, retention, session markers, crash safety | **In progress** |
-| [5](sprint-05-replay-and-gate.md) | 1 | Replay, a real workload, Phase 1 gate | **Ready** |
+| [5](sprint-05-replay-and-gate.md) | 1 | Replay, a real workload, Phase 1 gate | **Done** |
+| [6](sprint-06-profiler-block.md) | 2 | Profiler block, sampling decision, GU counters, symbols | **Ready** |
 
 ## 8. Related documents
 
