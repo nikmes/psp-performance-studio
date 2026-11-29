@@ -5,89 +5,99 @@
 
 ## Goal
 
-Prove the pipeline on an actual application rather than the spike agent, show replay is reproducible, and close Phase 1 against its exit criteria with evidence.
+Prove the pipeline on an actual application rather than the spike agent, show replay is reproducible, and close Phase 1 against its exit criteria with evidence — including the two criteria Sprint 4 did not cover: a **30-minute** capture and a **forced fault**.
 
 ## Scope boundary
 
-This sprint ends Phase 1. It does **not** start profiling: no CPU sampling, no GE counters, no SDK instrumentation beyond running an existing application.
+This sprint ends Phase 1. No profiling: no CPU sampling, no GE counters, no SDK instrumentation.
 
 ## Readiness
 
-- Live capture with sessions, markers, quarantine and retention, verified on both lanes (Sprint 4).
-- A ten-minute soak with zero unexplained loss (S4-05 evidence).
-- Replay exists: `capture --watch` → `replay --summary`, with a content hash.
-- The protocol is frozen at v1.1; ADR-0017 settles flow control.
+- Live capture with sessions, markers, quarantine and retention, verified on both lanes.
+- A ten-minute soak closed exactly (36 603 expected, 36 603 present, 0 drops).
+- Replay with a content hash; index rebuild verified.
+- Candidate applications exist and fit the load budget (sizes measured):
 
-## Decisions this sprint must make
+| Artifact | Size | Role | Fits beside the agent? |
+|---|---|---|---|
+| `ge_probe.prx` (raylib-psp `psp-tests`) | 209 698 | M1 workload: real application, GE work | yes, 210 K + 177 K ≈ 387 K of ~750 K |
+| `gu_window.prx` | 173 870 | native GU adapter sample | yes |
+| `math_probe.prx` | 192 586 | fallback workload if GE cannot run | yes |
+| raylib-linked samples | ~1.0–1.1 MB | raylib adapter sample | **no** — exceeds the 298 KiB largest block; see risk |
 
-Phase 1's exit criteria were written before anything ran. Three of them need an
-interpretation recorded now, or the gate will argue about words instead of
-evidence.
+## Gate criteria mapping
 
-| Criterion | Literal reading | What Phase 1 can actually deliver |
+Phase 1's exit criteria, each mapped to the task that produces its evidence. Anything not met is named at the gate rather than discovered there.
+
+| Phase 1 criterion | Task | What evidence will say |
 |---|---|---|
-| "One real workload captured and replayed" (**M1**) | An application instrumented for frame time | A real application running while the agent measures `mem.main_free`. Frame time needs the GE/CPU work of Phases 2–3; requiring it here would fail the gate for a reason the phase does not address |
-| "Replay produces identical summaries **and rankings**" | Rankings of functions or draws | Summaries, byte-identical via content hash. Rankings need at least two comparable metrics, which arrive with the profiler |
-| "Native GU and raylib-psp graphics-lab adapters are running" | Adapters producing benchmarks | Both adapters build and run a sample; the benchmark suite is Phase 5 |
+| 30-minute capture, zero unexplained loss at the agreed rate | S5-01 | tick count reconciled against records + drops, over 30 min |
+| Replay produces identical summaries and rankings | S5-02 | identical content hash; **rankings deferred** to Phase 2 (no two comparable metrics yet) |
+| A forced application fault preserves the final buffered seconds | S5-06 | loss bounded by one batch and reported; the trace ends at a marker |
+| Every stream reports rate and drops; no silent gaps | S5-01, S5-03 | `STREAM_INFO` carries `nominal_rate_hz`; drops counted; markers on gaps |
+| Link loss and reconnect do not corrupt the recording | S4-02 evidence, S5-07 | session separation proven on both lanes; a physical unplug is not testable here and is stated as such |
+| Every memo investigation target demonstrated or marked unsupported | S5-07 | a table of targets, each with a verdict |
+| **M1**: one real workload captured and replayed headlessly | S5-03, S5-04 | a real application's footprint in the trace, replay hash stable |
+| Graphics-lab adapters running | S5-05 | both samples run; no frame-time claim |
 
-**Adopted:** M1 means a real application whose footprint the agent observes and whose capture replays identically; rankings are explicitly deferred to Phase 2 with a note in the gate record; adapters mean "runs", not "benchmarks".
+## Decisions
+
+| Decision | Adopted | Why |
+|---|---|---|
+| What M1 means in Phase 1 | A real application running **while** the agent streams; `mem.main_free` reflects it; the capture replays identically | Frame time needs Phases 2–3; requiring it fails the gate for work the phase does not do |
+| Rankings at the gate | Deferred, recorded | Rankings need at least two comparable metrics |
+| Adapters "running" | Both samples execute; no benchmark claim | The suite is Phase 5 |
+| Forced fault | `pspsh -e reset` mid-capture | The only fault this platform can inject without risking the console |
+| 30-minute capture | A separate run from the ten-minute soak | The gate says 30; the ten-minute result stays as Sprint 4 evidence |
 
 ## Committed scope
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S5-01 | Replay determinism at scale | psp | S | S4-05 | Ready | The soak trace replays twice with an identical content hash; a trace with one damaged chunk reports the gap and still summarises |
-| S5-02 | Capture a real workload | psp | M | S4-05 | Ready | A real PSP application runs on lane B while the agent streams for 2 minutes; the trace's `mem.main_free` moves with the application; the application's build and revision are recorded |
-| S5-03 | Replay the workload trace headlessly | psp | S | S5-02 | Ready | Summary identical across two runs; the trace opens without the console attached; provenance marks the data as measured, not synthetic |
-| S5-04 | Graphics-lab adapters run | psp | M | — | Ready | One native GU sample and one raylib-psp sample build and run on lane B; frame time is **not** claimed; the run is recorded |
-| S5-05 | Phase 1 gate review | psp | S | S5-01..S5-04 | Ready | Every Phase 1 exit criterion assessed with linked evidence; the three interpretations above recorded; deferred items named with their phase |
-| S5-06 | Groom Phase 2 | psp | S | S5-05 | Ready | Phase 2's first sprint Ready, including what instrumentation the SDK must expose and how frame time will be measured |
+| S5-01 | Thirty-minute capture on lane B | psp | M | S4-05 | Ready | 30 min at 60 Hz: ticks reconciled against records + reported drops; zero unexplained; replay hash stable; retention window in force recorded |
+| S5-02 | Replay determinism at scale | psp | S | S5-01 | Ready | The 30-minute trace replays twice with an identical hash; a trace with one damaged chunk reports the gap and still summarises |
+| S5-03 | Capture a real workload (M1) | psp | M | S5-01 | Ready | `ge_probe.prx` runs **concurrently** with the agent for 2 minutes; `mem.main_free` moves with it; the application's file and hash are recorded; if two modules cannot coexist, the fallback is recorded, not hidden |
+| S5-04 | Replay the workload trace headlessly | psp | S | S5-03 | Ready | Summary identical across two runs; opens without the console; provenance marks the memory stream measured and the counter synthetic |
+| S5-05 | Graphics-lab adapters run | psp | M | — | Ready | `gu_window.prx` runs; a raylib-psp sample runs **or** the 298 KiB block limit is demonstrated as the reason it cannot, with the fallback named. No frame-time claim either way |
+| S5-06 | Forced fault preserves the tail | psp | M | S5-03 | Ready | Reset mid-capture: the trace ends at a session marker, loss is ≤ one batch (~1 s), the gap is reported once, and the file reopens as partial |
+| S5-07 | Phase 1 gate review | psp | S | S5-01..S5-06 | Ready | Every criterion in the mapping table assessed with linked evidence; memo targets table with verdicts; deferrals named with their phase |
+| S5-08 | Groom Phase 2 | psp | S | S5-07 | Ready | Phase 2's first sprint Ready, including what the SDK must expose for frame time |
 
 ## Implementation order
 
-1. **S5-01 first**, device-free: it reuses the soak trace and can fail cheaply.
-2. **S5-02** needs one locked lane session for the workload; batch S5-04 into it.
-3. **S5-03** follows from S5-02, host-only.
-4. **S5-05** then writes the gate with the evidence in hand.
-5. **S5-06** closes the phase.
-
-## Workload selection
-
-Candidates, in order of preference:
-
-| Candidate | Why | Risk |
-|---|---|---|
-| A raylib-psp sample built from `/home/psp/raylib-psp` | A real application with a known revision; already part of the ecosystem | It is lane A's neighbour project; running its binary on lane B is fine, but record its revision |
-| A small homebrew of our own under `target/psp/workload/` | Fully under our control, deterministic | It is not really "an application"; would need labelling |
-| The installed game on the console | Truly real | Unknown provenance and revision; do not use |
-
-Adopted: the raylib-psp sample, with its commit recorded. If it does not build or run cleanly on lane B, fall back to a labelled synthetic workload **and say so at the gate**.
+1. **S5-02's fixture is the 30-minute trace**, so S5-01 first — one long device session.
+2. **S5-03, S5-05, S5-06** share a second session: workload, adapters, fault. Batch them.
+3. **S5-04** follows on the host.
+4. **S5-07** writes the gate with evidence in hand; **S5-08** closes.
 
 ## Measurement plan
 
 | Question | How |
 |---|---|
-| Is replay reproducible? | Two runs, compare `content_hash` |
-| Does the agent see a real application? | `mem.main_free` before, during and after the workload |
-| Do the adapters run? | Screenshot or a log line from each, recorded as evidence |
+| Does 30 minutes change the loss picture? | reconciliation of ticks vs records + drops |
+| Can a real application and the agent coexist? | both loaded, memory stream moving, no load failure (`0x80020190` if not) |
+| What does a reset actually cost? | frames written before and after, marker position, loss in samples |
+| Can raylib run on this lane at all? | load attempt; if it fails, the error and the size are the evidence |
 
 ## Risks
 
 | Item | Impact | Mitigation | Status |
 |---|---|---|---|
-| The workload cannot be run without disturbing its project | Time lost, or a broken neighbour | Treat it as read-only; run the built binary, never rebuild the checkout | Open |
-| The gate is read literally | Phase 1 "fails" for work belonging to Phase 2 | Put the three interpretations in the gate record, with the ADR that settled credits | Open |
-| `mem.main_free` barely moves for a small app | "Real workload" looks like a spike run | Choose a workload whose footprint is visible; report what moved | Open |
-| Lane A is busy when a comparison is wanted | Only one lane measured | Lane B is the requirement; note if A was unavailable | Accepted |
+| Two modules cannot coexist in partition 1 | M1 has no concurrent workload | Measure first; fall back to `math_probe` (192 K) or record the limitation | Open |
+| raylib PRX is ~1.0 MB against a 298 KiB block | The raylib adapter cannot run via PSPLink | Demonstrate the limit, name the EBOOT path as the alternative, and do not claim it ran | Open |
+| 30-minute run collides with another lane user | Lost session | Lane lock; check first | Known |
+| A reset loses the current batch | "Final seconds" not preserved | Acceptance bounds loss at one batch and requires it reported | Open |
+| A physical unplug cannot be tested | Link-loss criterion only partly evidenced | State the limitation in the gate; session restart stands in for reconnect | Accepted |
 
 ## Definition of Done
 
-- [ ] Replay hash identical across two runs of the soak trace.
-- [ ] A damaged chunk is reported and the summary still produced.
-- [ ] A real application captured for 2 minutes, with its revision recorded.
+- [ ] 30-minute capture reconciled with zero unexplained samples.
+- [ ] Replay hash identical twice; damaged chunk reported and summarised around.
+- [ ] Workload captured concurrently with the agent; revision and hash recorded.
 - [ ] Workload trace replays identically without the console.
-- [ ] Both graphics-lab samples run, without claiming frame time.
-- [ ] Phase 1 gate recorded with all criteria assessed and deferrals named.
+- [ ] `gu_window` runs; raylib adapter either runs or its block-limit block is demonstrated.
+- [ ] Forced fault: trace ends at a marker, loss ≤ one batch, gap reported once.
+- [ ] Phase 1 gate recorded with the criteria table and memo-target verdicts.
 - [ ] `./scripts/ci-local.sh` and `mkdocs build --strict` pass.
 - [ ] Phase 2 first sprint Ready.
 
