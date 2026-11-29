@@ -16,6 +16,7 @@
 #include "pspstudio/sim/simulator.hpp"
 #include "pspstudio/trace/live_import.hpp"
 #include "pspstudio/trace/retention.hpp"
+#include "pspstudio/trace/samples.hpp"
 #include "pspstudio/trace/trace.hpp"
 #include "pspstudio/version.hpp"
 
@@ -79,6 +80,7 @@ bool take_value(const std::vector<std::string>& args, std::size_t index, std::st
 }
 
 int import_frames(const std::string& frames_path, const std::string& output, bool pin);
+int import_samples(const std::string& path, const std::string& output);
 int run_live(const std::string& directory, const std::string& output, std::uint64_t duration_us,
              const pspstudio::trace::RetentionPolicy& retention, bool pin);
 
@@ -86,6 +88,7 @@ int run_capture(const std::vector<std::string>& args) {
   Options options;
   std::string output;
   std::string frames;
+  std::string samples_path;
   std::string watch;
   bool simulator = false;
   bool pin = false;
@@ -101,6 +104,9 @@ int run_capture(const std::vector<std::string>& args) {
       ++i;
     } else if (arg == "--frames" && take_value(args, i, value)) {
       frames = value;
+      ++i;
+    } else if (arg == "--samples" && take_value(args, i, value)) {
+      samples_path = value;
       ++i;
     } else if (arg == "--watch" && take_value(args, i, value)) {
       watch = value;
@@ -147,6 +153,9 @@ int run_capture(const std::vector<std::string>& args) {
   if (output.empty()) {
     std::cerr << "capture: --output is required\n";
     return kExitUsage;
+  }
+  if (!samples_path.empty()) {
+    return import_samples(samples_path, output);
   }
   if (!watch.empty()) {
     return run_live(watch, output, options.duration_us, retention, pin);
@@ -330,6 +339,82 @@ int run_live(const std::string& directory, const std::string& output,
   }
   std::cout << "live capture wrote " << importer.total_records() << " records from "
             << importer.total_frames() << " frames to " << output << "\n";
+  return 0;
+}
+
+std::vector<std::byte> event_payload(const std::uint8_t kind, const std::uint32_t a,
+                                    const std::uint32_t b, const std::uint8_t c,
+                                    const std::string& name) {
+  std::vector<std::byte> payload;
+  payload.push_back(static_cast<std::byte>(kind));
+  if (kind == 1) {  // sample: epc, mode
+    for (int i = 0; i < 4; ++i) payload.push_back(static_cast<std::byte>((a >> (8 * i)) & 0xFF));
+    payload.push_back(static_cast<std::byte>(c));
+  } else {  // module: base, size, name
+    for (int i = 0; i < 4; ++i) payload.push_back(static_cast<std::byte>((a >> (8 * i)) & 0xFF));
+    for (int i = 0; i < 4; ++i) payload.push_back(static_cast<std::byte>((b >> (8 * i)) & 0xFF));
+    payload.push_back(static_cast<std::byte>(name.size() & 0xFF));
+    payload.push_back(static_cast<std::byte>((name.size() >> 8) & 0xFF));
+    for (const char ch : name) payload.push_back(static_cast<std::byte>(ch));
+  }
+  return payload;
+}
+
+int import_samples(const std::string& path, const std::string& output) {
+  const auto bytes = read_file_bytes(path);
+  if (bytes.empty()) {
+    std::cerr << "capture: cannot read " << path << "\n";
+    return kExitFailure;
+  }
+  std::string error;
+  const auto file = pspstudio::trace::SamplesFile::parse(bytes, error);
+  if (!file.has_value()) {
+    std::cerr << "capture: " << error << "\n";
+    return kExitFailure;
+  }
+  if (file->rate_hz == 0) {
+    std::cerr << "capture: sampler ran with rate 0; nothing to import\n";
+    return kExitFailure;
+  }
+
+  const std::string metadata = "source=sampler\nrate_hz=" + std::to_string(file->rate_hz) +
+                               "\ndropped=" + std::to_string(file->dropped) + "\n";
+  std::vector<std::byte> meta_bytes;
+  for (const char ch : metadata) meta_bytes.push_back(static_cast<std::byte>(ch));
+
+  pspstudio::trace::Writer writer(output, meta_bytes, 0, 0);
+  if (!writer.open(error)) {
+    std::cerr << "capture: " << error << "\n";
+    return kExitFailure;
+  }
+
+  for (const auto& module : file->modules) {
+    pspstudio::trace::Record record;
+    record.type = pspstudio::trace::RecordType::event;
+    record.payload = event_payload(2, module.base, module.size, 0, module.name);
+    if (!writer.add(record, error)) {
+      std::cerr << "capture: " << error << "\n";
+      return kExitFailure;
+    }
+  }
+
+  const std::uint32_t interval_us = 1000000u / file->rate_hz;
+  for (std::size_t i = 0; i < file->samples.size(); ++i) {
+    pspstudio::trace::Record record;
+    record.type = pspstudio::trace::RecordType::event;
+    record.payload = event_payload(1, file->samples[i].epc, 0, file->samples[i].mode, "");
+    record.device_ts_us = file->start_ts + i * interval_us;
+    if (!writer.add(record, error)) {
+      std::cerr << "capture: " << error << "\n";
+      return kExitFailure;
+    }
+  }
+  if (!writer.finish(error)) {
+    std::cerr << "capture: " << error << "\n";
+    return kExitFailure;
+  }
+  std::cout << "imported " << file->samples.size() << " samples from " << file->modules.size()
+            << " modules, dropped=" << file->dropped << "\n";
   return 0;
 }
 

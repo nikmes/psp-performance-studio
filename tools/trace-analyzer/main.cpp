@@ -1,10 +1,16 @@
 #include <iostream>
 #include <string>
 #include <algorithm>
+#include <cstdlib>
+#include <fstream>
+#include <iomanip>
+#include <iterator>
 #include <map>
+#include <optional>
 #include <vector>
 
 #include "pspstudio/trace/retention.hpp"
+#include "pspstudio/symbols/elf.hpp"
 #include "pspstudio/trace/trace.hpp"
 
 namespace {
@@ -21,6 +27,9 @@ Usage:
   trace-analyzer streams <file>   Per stream: sample count and the value range
                                   of 4-byte payloads, so a "measured" claim can
                                   be checked against the numbers.
+  trace-analyzer hotpaths <trace> [--symbols name=path]... [--top 10]
+                                  Rank PC samples by symbol; user and kernel
+                                  counted separately, misses in `unknown`.
   trace-analyzer prune <dir> [--size 100M] [--age 1h]
                                   Apply rolling retention to a directory of
                                   traces. Pinned traces and *.partial are kept.
@@ -100,6 +109,147 @@ int streams(const std::string& path) {
   return 0;
 }
 
+std::uint32_t payload_u32(const std::vector<std::byte>& payload, std::size_t at) {
+  std::uint32_t value = 0;
+  for (int i = 0; i < 4; ++i) {
+    value |= static_cast<std::uint32_t>(payload[at + static_cast<std::size_t>(i)]) << (8 * i);
+  }
+  return value;
+}
+
+struct ModuleRange {
+  std::string name;
+  std::uint32_t base = 0;
+  std::uint32_t size = 0;
+  std::optional<pspstudio::symbols::ElfSymbols> symbols;
+};
+
+int hotpaths(const std::string& path, int argc, char** argv) {
+  std::map<std::string, std::string> symbol_files;
+  std::size_t top = 10;
+  for (int i = 3; i < argc; ++i) {  // argv[2] is the trace
+    const std::string arg = argv[i];
+    if (arg == "--symbols" && i + 1 < argc) {
+      const std::string spec = argv[++i];
+      const auto eq = spec.find('=');
+      if (eq == std::string::npos) {
+        std::cerr << "hotpaths: --symbols expects name=path\n";
+        return 2;
+      }
+      symbol_files[spec.substr(0, eq)] = spec.substr(eq + 1);
+    } else if (arg == "--top" && i + 1 < argc) {
+      top = static_cast<std::size_t>(std::atoi(argv[++i]));
+    } else {
+      std::cerr << "hotpaths: unknown option " << arg << "\n";
+      return 2;
+    }
+  }
+
+  std::string error;
+  auto reader = pspstudio::trace::Reader::open(path, error);
+  if (reader == nullptr) {
+    std::cerr << "hotpaths: " << error << "\n";
+    return kExitFailure;
+  }
+
+  std::vector<ModuleRange> modules;
+  std::vector<std::pair<std::uint32_t, std::uint8_t>> samples;
+  for (std::size_t i = 0; i < reader->chunks().size(); ++i) {
+    std::vector<pspstudio::trace::Record> records;
+    if (!reader->read_chunk(i, records, error)) {
+      continue;
+    }
+    for (const auto& record : records) {
+      if (record.type != pspstudio::trace::RecordType::event || record.payload.size() < 2) {
+        continue;
+      }
+      const auto kind = static_cast<std::uint8_t>(record.payload[0]);
+      if (kind == 2 && record.payload.size() >= 11) {
+        ModuleRange module;
+        module.base = payload_u32(record.payload, 1);
+        module.size = payload_u32(record.payload, 5);
+        const std::uint16_t name_len = static_cast<std::uint16_t>(
+            static_cast<std::uint8_t>(record.payload[9]) |
+            (static_cast<std::uint8_t>(record.payload[10]) << 8));
+        if (record.payload.size() >= static_cast<std::size_t>(11) + name_len) {
+          module.name.assign(reinterpret_cast<const char*>(record.payload.data() + 11), name_len);
+        }
+        modules.push_back(std::move(module));
+      } else if (kind == 1 && record.payload.size() >= 6) {
+        samples.emplace_back(payload_u32(record.payload, 1),
+                             static_cast<std::uint8_t>(record.payload[5]));
+      }
+    }
+  }
+
+  for (auto& module : modules) {
+    const auto it = symbol_files.find(module.name);
+    if (it == symbol_files.end()) {
+      continue;
+    }
+    std::ifstream in(it->second, std::ios::binary);
+    if (!in) {
+      continue;
+    }
+    std::vector<char> raw((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    const auto span = std::span<const std::byte>(
+        reinterpret_cast<const std::byte*>(raw.data()), raw.size());
+    std::string elf_error;
+    module.symbols = pspstudio::symbols::ElfSymbols::parse(span, elf_error);
+  }
+
+  std::map<std::string, std::size_t> user_counts;
+  std::size_t kernel = 0;
+  std::size_t unknown = 0;
+  for (const auto& [epc, mode] : samples) {
+    if (mode != 1) {
+      ++kernel;
+      continue;
+    }
+    std::string name = "unknown";
+    for (const auto& module : modules) {
+      if (epc < module.base || epc >= module.base + module.size) {
+        continue;
+      }
+      name = module.name;
+      if (module.symbols.has_value()) {
+        auto symbol = module.symbols->resolve(module.base, epc);
+        if (symbol == pspstudio::symbols::ElfSymbols::kUnknown) {
+          /* ELF symbol values may already be link-time addresses. */
+          symbol = module.symbols->resolve(0, epc);
+        }
+        if (symbol != pspstudio::symbols::ElfSymbols::kUnknown) {
+          name = module.name + "!" + symbol;
+        }
+      }
+      break;
+    }
+    if (name == "unknown") {
+      ++unknown;
+    } else {
+      ++user_counts[name];
+    }
+  }
+
+  std::vector<std::pair<std::string, std::size_t>> ranked(user_counts.begin(), user_counts.end());
+  std::sort(ranked.begin(), ranked.end(),
+            [](const auto& a, const auto& b) { return a.second > b.second; });
+  const std::size_t user_total = samples.size() - kernel;
+  std::cout << "samples " << samples.size() << " user " << user_total << " kernel " << kernel
+            << "\n";
+  for (std::size_t i = 0; i < ranked.size() && i < top; ++i) {
+    const double share = user_total == 0 ? 0.0 : 100.0 * static_cast<double>(ranked[i].second) / static_cast<double>(user_total);
+    std::cout << "  " << std::setw(6) << std::fixed << std::setprecision(1) << share << "%  "
+              << ranked[i].second << "  " << ranked[i].first << "\n";
+  }
+  if (unknown > 0) {
+    const double share = user_total == 0 ? 0.0 : 100.0 * static_cast<double>(unknown) / static_cast<double>(user_total);
+    std::cout << "  " << std::setw(6) << std::fixed << std::setprecision(1) << share << "%  "
+              << unknown << "  unknown\n";
+  }
+  return 0;
+}
+
 int prune(const std::string& directory, int argc, char** argv) {
   pspstudio::trace::RetentionPolicy policy;
   for (int i = 3; i < argc; ++i) {  // argv[2] is the directory
@@ -170,6 +320,9 @@ int main(int argc, char** argv) {
   }
   if (args[0] == "summary") {
     return summary(args[1]);
+  }
+  if (args[0] == "hotpaths") {
+    return hotpaths(args[1], argc, argv);
   }
   if (args[0] == "streams") {
     return streams(args[1]);

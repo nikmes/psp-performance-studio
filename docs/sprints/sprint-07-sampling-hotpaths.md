@@ -23,9 +23,9 @@ than in the middle of S7-01:
 
 | Concern | Decision |
 |---|---|
-| Interrupt source | `sceKernelSetAlarm(1000/rate µs, handler, arg)` re-armed from inside the handler for the next tick |
+| Interrupt source | `sceKernelSetAlarm(1000/rate µs, handler, arg)` — **rejected by measurement**: it calls a kernel callback, so EPC is kernel, not the user PC |
 | EPC capture | read COP0 `EPC` (`$14`) in the handler; no library call |
-| Privilege of the sample | `Status` KSU bits: user-mode samples are the default ranking; kernel samples are tagged and counted separately |
+| Privilege of the sample | From the EPC address range (`< 0x88000000` = user); `Status.KSU` reads kernel inside the handler and is useless |
 | I/O in the handler | **None.** The handler pushes into a preallocated ring; a kernel thread drains it to `host0:/sampler/samples.bin` |
 | Ring full | drop the sample and increment a drop counter in the file header; the count is reported, never hidden |
 | Module attribution | the sampler writes a module table into the file header from `sceKernelGetModuleIdList` + `sceKernelQueryModuleInfo`, so names and bases do not depend on `modlist` |
@@ -47,7 +47,7 @@ than in the middle of S7-01:
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S7-01 | Kernel sampler skeleton | psp | L | S6-02 | Ready | Alarm fires at the configured rate; EPC and mode captured; ring drained by a kernel thread; file header carries rate, counts, drops and the module table. Rate accuracy within ±5 % over 10 s, proven by `sample_count / duration` |
+| S7-01 | Kernel sampler skeleton | psp | L | S6-02 | **In progress — mechanism wrong** | Rate and plumbing work: 4 898 samples in 5 s (2 % low), zero drops, module table of 50 entries, import and ranking functional. **But every sample is kernel-context**: `sceKernelSetAlarm` invokes a kernel callback, so there is no user PC to capture. See [`../measurements/2026-11-29-sampling-mechanism.md`](../measurements/2026-11-29-sampling-mechanism.md) |
 | S7-02 | Import samples into a trace | psp | M | S7-01 | Ready | `capture --samples <file>` validates the header, writes one `event` record per sample (epc, mode), reports dropped samples, and the trace hash is stable across replays |
 | S7-03 | Hotpath aggregation | psp | M | S7-02 | Ready | Samples ranked by symbol using the header's module table and `core/symbols`; user and kernel counts separated; unresolved addresses in an explicit `unknown` row with their count |
 | S7-04 | Skid and overhead | psp | M | S7-01 | Ready | The same spin workload with `rate_hz=0` and `rate_hz=1000`, three runs each, medians and spreads; alarm cost as a percentage and skid stated |
@@ -70,6 +70,13 @@ than in the middle of S7-01:
 | Is the ranking stable? | Three runs; same top user symbol; share reported |
 | What does sampling cost? | Spin workload, `rate_hz=0` vs `1000`, three runs each |
 | How wrong is attribution? | A known `hot_loop`; any other top symbol is a finding |
+
+## Blocker
+
+The alarm mechanism cannot sample user code. S7-01 needs a real interrupt
+handler on a timer source before S7-02..S7-05 can mean anything. Choosing that
+source is the open question: the system timer is already owned by the kernel's
+delay/alarm machinery, and VBlank is 60 Hz.
 
 ## Risks
 

@@ -9,6 +9,7 @@ add_library(
     src/trace/trace.cpp
     src/trace/live_import.cpp
     src/trace/retention.cpp
+    src/trace/samples.cpp
     src/sim/simulator.cpp
     src/symbols/elf.cpp
 )
