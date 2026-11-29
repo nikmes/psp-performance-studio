@@ -562,7 +562,11 @@ bool summarize(Reader& reader, Summary& out, std::string& error) {
   for (std::size_t i = 0; i < reader.chunks().size(); ++i) {
     std::vector<Record> records;
     if (!reader.read_chunk(i, records, error)) {
-      return false;
+      /* One damaged chunk is a gap in the recording, not the end of the
+       * summary: report it and carry on with the rest. */
+      ++out.damaged_chunks;
+      error.clear();
+      continue;
     }
     for (const auto& record : records) {
       ++out.records;
@@ -625,10 +629,10 @@ std::string format_summary(const std::string& path, const Summary& summary) {
   std::snprintf(buffer, sizeof(buffer),
                 "  chunks: %zu\n  records: %zu\n  samples: %zu\n  events: %zu\n"
                 "  drops: %zu\n  gaps: %zu\n  streams: %zu\n  markers: %zu\n"
-                "  sessions: %zu\n  quarantined: %zu\n",
+                "  sessions: %zu\n  quarantined: %zu\n  damaged_chunks: %zu\n",
                 summary.chunks, summary.records, summary.samples, summary.events, summary.drops,
                 summary.gaps, summary.streams, summary.markers, summary.sessions,
-                summary.quarantined);
+                summary.quarantined, summary.damaged_chunks);
   out += buffer;
   std::snprintf(buffer, sizeof(buffer),
                 "  first_ts_us: %llu\n  last_ts_us: %llu\n  duration_us: %llu\n"

@@ -54,8 +54,8 @@ Phase 1's exit criteria, each mapped to the task that produces its evidence. Any
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S5-01 | Thirty-minute capture on lane B | psp | M | S4-05 | Ready | 30 min at 60 Hz: ticks reconciled against records + reported drops; zero unexplained; replay hash stable; retention window in force recorded |
-| S5-02 | Replay determinism at scale | psp | S | S5-01 | Ready | The 30-minute trace replays twice with an identical hash; a trace with one damaged chunk reports the gap and still summarises |
+| S5-01 | Thirty-minute capture on lane B | psp | M | S4-05 | Done | 108 005 ticks, 109 806 samples expected and present, 0 drops: reconciled by `scripts/reconcile.py`. Replay hash identical twice, 2 592 chunks verified. Evidence: [`../measurements/2026-11-29-thirty-minute-capture.md`](../measurements/2026-11-29-thirty-minute-capture.md) |
+| S5-02 | Replay determinism at scale | psp | S | S5-01 | Done | Same hash twice; a trace with one damaged chunk reports `damaged_chunks: 1` and summarises 109 803 records instead of failing |
 | S5-03 | Capture a real workload (M1) | psp | M | S5-01 | Ready | `ge_probe.prx` runs **concurrently** with the agent for 2 minutes; `mem.main_free` moves with it; the application's file and hash are recorded; if two modules cannot coexist, the fallback is recorded, not hidden |
 | S5-04 | Replay the workload trace headlessly | psp | S | S5-03 | Ready | Summary identical across two runs; opens without the console; provenance marks the memory stream measured and the counter synthetic |
 | S5-05 | Graphics-lab adapters run | psp | M | — | Ready | `gu_window.prx` runs; a raylib-psp sample runs **or** the 298 KiB block limit is demonstrated as the reason it cannot, with the fallback named. No frame-time claim either way |
@@ -91,8 +91,8 @@ Phase 1's exit criteria, each mapped to the task that produces its evidence. Any
 
 ## Definition of Done
 
-- [ ] 30-minute capture reconciled with zero unexplained samples.
-- [ ] Replay hash identical twice; damaged chunk reported and summarised around.
+- [x] 30-minute capture reconciled with zero unexplained samples.
+- [x] Replay hash identical twice; damaged chunk reported and summarised around.
 - [ ] Workload captured concurrently with the agent; revision and hash recorded.
 - [ ] Workload trace replays identically without the console.
 - [ ] `gu_window` runs; raylib adapter either runs or its block-limit block is demonstrated.

@@ -184,3 +184,40 @@ TEST_CASE("an empty trace with no records is still valid") {
   CHECK(reader->chunks().empty());
   CHECK(reader->info().duration_us == 0);
 }
+
+TEST_CASE("a damaged chunk is a gap in the summary, not the end of it") {
+  const auto path = temp_path("damaged-summary");
+  {
+    Writer writer(path.string(), {}, 0, 0, 100);  // small target: several chunks
+    std::string error;
+    REQUIRE(writer.open(error));
+    for (std::uint32_t i = 0; i < 20; ++i) {
+      REQUIRE(writer.add(make_record(i, 1000 + i * 10), error));
+    }
+    REQUIRE(writer.finish(error));
+  }
+
+  std::string error;
+  auto reader = Reader::open(path.string(), error);
+  REQUIRE(reader != nullptr);
+  REQUIRE(reader->chunks().size() > 1);
+  const auto payload_offset = reader->chunks()[0].offset + 44;
+
+  {
+    std::fstream file(path, std::ios::binary | std::ios::in | std::ios::out);
+    REQUIRE(file);
+    file.seekp(static_cast<std::streamoff>(payload_offset), std::ios::beg);
+    char original = 0;
+    file.read(&original, 1);
+    file.seekp(static_cast<std::streamoff>(payload_offset), std::ios::beg);
+    file.put(static_cast<char>(original ^ 0x01));
+  }
+
+  reader = Reader::open(path.string(), error);
+  REQUIRE(reader != nullptr);
+  pspstudio::trace::Summary summary;
+  REQUIRE(pspstudio::trace::summarize(*reader, summary, error));
+  CHECK(summary.damaged_chunks == 1);
+  CHECK(summary.records > 0);
+  CHECK(summary.records < 20);
+}
