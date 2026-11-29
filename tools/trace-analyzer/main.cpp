@@ -1,5 +1,7 @@
 #include <iostream>
 #include <string>
+#include <algorithm>
+#include <map>
 #include <vector>
 
 #include "pspstudio/trace/retention.hpp"
@@ -16,6 +18,9 @@ Usage:
   trace-analyzer verify <file>    Rebuild the index by scanning and compare it
                                   with the stored index.
   trace-analyzer summary <file>   Print the replay summary.
+  trace-analyzer streams <file>   Per stream: sample count and the value range
+                                  of 4-byte payloads, so a "measured" claim can
+                                  be checked against the numbers.
   trace-analyzer prune <dir> [--size 100M] [--age 1h]
                                   Apply rolling retention to a directory of
                                   traces. Pinned traces and *.partial are kept.
@@ -33,6 +38,65 @@ int verify(const std::string& path) {
     return kExitFailure;
   }
   std::cout << "verify: ok, " << rebuilt.size() << " chunks agree with the stored index\n";
+  return 0;
+}
+
+int streams(const std::string& path) {
+  std::string error;
+  auto reader = pspstudio::trace::Reader::open(path, error);
+  if (reader == nullptr) {
+    std::cerr << "streams: " << error << "\n";
+    return kExitFailure;
+  }
+  struct Stats {
+    std::size_t samples = 0;
+    std::uint32_t min = 0xFFFFFFFFu;
+    std::uint32_t max = 0;
+    std::string name;
+    int provenance = -1;
+  };
+  std::map<std::uint16_t, Stats> stats;
+
+  for (std::size_t i = 0; i < reader->chunks().size(); ++i) {
+    std::vector<pspstudio::trace::Record> records;
+    if (!reader->read_chunk(i, records, error)) {
+      continue;
+    }
+    for (const auto& record : records) {
+      if (record.type == pspstudio::trace::RecordType::stream_info &&
+          record.payload.size() > 21) {
+        stats[record.stream_id].name.assign(
+            reinterpret_cast<const char*>(record.payload.data() + 21), record.payload.size() - 21);
+        stats[record.stream_id].provenance = static_cast<int>(record.payload[14]);
+      }
+      if (record.type != pspstudio::trace::RecordType::sample || record.payload.size() != 4) {
+        continue;
+      }
+      const std::uint32_t value = static_cast<std::uint32_t>(record.payload[0]) |
+                                  (static_cast<std::uint32_t>(record.payload[1]) << 8) |
+                                  (static_cast<std::uint32_t>(record.payload[2]) << 16) |
+                                  (static_cast<std::uint32_t>(record.payload[3]) << 24);
+      auto& entry = stats[record.stream_id];
+      ++entry.samples;
+      entry.min = std::min(entry.min, value);
+      entry.max = std::max(entry.max, value);
+    }
+  }
+
+  for (const auto& [id, entry] : stats) {
+    std::cout << "stream " << id << " (" << (entry.name.empty() ? "unnamed" : entry.name)
+              << "): samples=" << entry.samples;
+    if (entry.provenance >= 0) {
+      std::cout << " provenance="
+                << (entry.provenance == 1 ? "measured"
+                                          : entry.provenance == 2 ? "synthetic" : "other");
+    }
+    if (entry.samples > 0) {
+      std::cout << " min=" << entry.min << " max=" << entry.max
+                << " span=" << (entry.max - entry.min);
+    }
+    std::cout << "\n";
+  }
   return 0;
 }
 
@@ -106,6 +170,9 @@ int main(int argc, char** argv) {
   }
   if (args[0] == "summary") {
     return summary(args[1]);
+  }
+  if (args[0] == "streams") {
+    return streams(args[1]);
   }
   if (args[0] == "prune") {
     return prune(args[1], argc, argv);

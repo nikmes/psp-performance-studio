@@ -310,6 +310,10 @@ int run_live(const std::string& directory, const std::string& output,
     std::this_thread::sleep_for(std::chrono::milliseconds(20));
   }
 
+  if (!importer.add_marker(pspstudio::trace::MarkerKind::capture_stop, 0, error)) {
+    std::cerr << "capture: " << error << "\n";
+    return kExitFailure;
+  }
   if (!importer.finish(error)) {
     std::cerr << "capture: " << error << "\n";
     return kExitFailure;

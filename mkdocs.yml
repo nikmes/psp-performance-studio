@@ -87,6 +87,7 @@ nav:
           - 2026-11-28 Sessions and quarantine: measurements/2026-11-28-sessions-and-quarantine.md
           - 2026-11-28 Ten-minute soak: measurements/2026-11-28-soak-ten-minutes.md
           - 2026-11-29 Thirty-minute capture: measurements/2026-11-29-thirty-minute-capture.md
+          - 2026-11-29 Workload and adapters: measurements/2026-11-29-workload-and-adapters.md
   - Architecture:
       - System architecture: architecture.md
       - Repository structure: repository-structure.md

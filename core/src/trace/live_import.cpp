@@ -145,6 +145,10 @@ LiveImporter::Poll LiveImporter::poll() {
 
 bool LiveImporter::flush(std::string& error) { return writer_.flush(error); }
 
+bool LiveImporter::add_marker(MarkerKind kind, std::uint32_t detail, std::string& error) {
+  return writer_.add(make_marker(kind, state_.nonce, detail), error);
+}
+
 bool LiveImporter::finish(std::string& error) { return writer_.finish(error); }
 
 }  // namespace pspstudio::trace

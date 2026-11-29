@@ -49,6 +49,11 @@ trap cleanup EXIT INT TERM
 timeout 10 pspsh -p "$PORT" -e "echo ok" 2>/dev/null | grep -q ok ||
   { echo "lane $lane does not answer (run: $TOOL --lane $lane up)" >&2; exit 4; }
 
+# A stale module from a previous session occupies partition 1 and makes the
+# workload fail with 0x800200D9, which looks like a size problem and is not.
+timeout 15 pspsh -p "$PORT" -e "reset" >/dev/null 2>&1 || true
+sleep 3
+
 D="$ROOT/telemetry"; W="$ROOT/workload"
 mkdir -p "$D/out" "$W"
 cp target/psp/telemetry/telemetry.prx "$D/telemetry.prx"
@@ -87,7 +92,7 @@ if [ "$fault_after" -gt 0 ]; then
   echo "--- forced fault: reset at ${fault_after}s ---"
   timeout 15 pspsh -p "$PORT" -e "reset" 2>&1 | head -1 || true
 else
-  for _ in $(seq 1 "$seconds"); do
+  for _ in $(seq 1 $((seconds + 20))); do
     grep -q "RESULT\|fail" /tmp/workload-agent.log 2>/dev/null && break
     sleep 1
   done

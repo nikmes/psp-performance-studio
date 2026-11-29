@@ -520,7 +520,16 @@ int main(void) {
   sceKernelWaitThreadEnd(writer, NULL);
   sceKernelDeleteThread(writer);
 
-  printf("RESULT ok ticks=%u frames=%u dropped=%u write_us=%llu\n", tick, shared->frame_files,
-         shared->total_dropped, shared->write_us);
+  /* Written to a file, not printed: at this point the agent may be sharing the
+   * partition with a workload, and stdio needs heap it may no longer have. */
+  char result[160];
+  snprintf(result, sizeof(result), "RESULT ok ticks=%u frames=%u dropped=%u write_us=%llu\n",
+           tick, shared->frame_files, shared->total_dropped, shared->write_us);
+  SceUID result_fd = sceIoOpen("host0:/telemetry/result.txt",
+                               PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0666);
+  if (result_fd >= 0) {
+    sceIoWrite(result_fd, result, (SceSize)strlen(result));
+    sceIoClose(result_fd);
+  }
   return 0;
 }

@@ -35,6 +35,9 @@ class LiveImporter {
   Poll poll();
   bool flush(std::string& error);
   bool finish(std::string& error);
+  /// Appends a marker record, e.g. capture stop, so the end of a recording is
+  /// explicit rather than inferred from the last timestamp.
+  bool add_marker(MarkerKind kind, std::uint32_t detail, std::string& error);
 
   std::size_t total_frames() const { return frames_; }
   std::size_t total_records() const { return records_; }

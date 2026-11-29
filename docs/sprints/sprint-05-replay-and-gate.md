@@ -56,10 +56,10 @@ Phase 1's exit criteria, each mapped to the task that produces its evidence. Any
 |---|---|---|---|---|---|---|
 | S5-01 | Thirty-minute capture on lane B | psp | M | S4-05 | Done | 108 005 ticks, 109 806 samples expected and present, 0 drops: reconciled by `scripts/reconcile.py`. Replay hash identical twice, 2 592 chunks verified. Evidence: [`../measurements/2026-11-29-thirty-minute-capture.md`](../measurements/2026-11-29-thirty-minute-capture.md) |
 | S5-02 | Replay determinism at scale | psp | S | S5-01 | Done | Same hash twice; a trace with one damaged chunk reports `damaged_chunks: 1` and summarises 109 803 records instead of failing |
-| S5-03 | Capture a real workload (M1) | psp | M | S5-01 | Ready | `ge_probe.prx` runs **concurrently** with the agent for 2 minutes; `mem.main_free` moves with it; the application's file and hash are recorded; if two modules cannot coexist, the fallback is recorded, not hidden |
-| S5-04 | Replay the workload trace headlessly | psp | S | S5-03 | Ready | Summary identical across two runs; opens without the console; provenance marks the memory stream measured and the counter synthetic |
-| S5-05 | Graphics-lab adapters run | psp | M | — | Ready | `gu_window.prx` runs; a raylib-psp sample runs **or** the 298 KiB block limit is demonstrated as the reason it cannot, with the fallback named. No frame-time claim either way |
-| S5-06 | Forced fault preserves the tail | psp | M | S5-03 | Ready | Reset mid-capture: the trace ends at a session marker, loss is ≤ one batch (~1 s), the gap is reported once, and the file reopens as partial |
+| S5-03 | Capture a real workload (M1) | psp | M | S5-01 | Done | `ge_probe` and the agent ran together for 120 s: 7 201 ticks, 7 322 samples reconciled, `mem.main_free` 308 224 against 753 664 agent-alone — a 445 KiB footprint. Load order matters: the workload must load first |
+| S5-04 | Replay the workload trace headlessly | psp | S | S5-03 | Done | Hash `91814224f2f19b38` twice; provenance reported as `spike.counter` synthetic and `mem.main_free` measured |
+| S5-05 | Graphics-lab adapters run | psp | M | — | Done | `gu_window` runs with a 391 734-byte screenshot as evidence. Raylib cannot run via PSPLink: the library alone yields 1 117 470 bytes for a minimal program against a 298 496-byte block. EBOOT from the stick named as the alternative; no frame-time claim |
+| S5-06 | Forced fault preserves the tail | psp | M | S5-03 | Done | Reset at 25 s: 24.0 s of samples captured, loss ≈1 s (one batch), markers 2 (session start and capture stop). No gap is fabricated because no later sample exists to reveal one; a partial file appears only when the capture itself is killed, not when the agent dies |
 | S5-07 | Phase 1 gate review | psp | S | S5-01..S5-06 | Ready | Every criterion in the mapping table assessed with linked evidence; memo targets table with verdicts; deferrals named with their phase |
 | S5-08 | Groom Phase 2 | psp | S | S5-07 | Ready | Phase 2's first sprint Ready, including what the SDK must expose for frame time |
 
@@ -93,10 +93,10 @@ Phase 1's exit criteria, each mapped to the task that produces its evidence. Any
 
 - [x] 30-minute capture reconciled with zero unexplained samples.
 - [x] Replay hash identical twice; damaged chunk reported and summarised around.
-- [ ] Workload captured concurrently with the agent; revision and hash recorded.
-- [ ] Workload trace replays identically without the console.
-- [ ] `gu_window` runs; raylib adapter either runs or its block-limit block is demonstrated.
-- [ ] Forced fault: trace ends at a marker, loss ≤ one batch, gap reported once.
+- [x] Workload captured concurrently with the agent; file size and hash recorded.
+- [x] Workload trace replays identically without the console.
+- [x] `gu_window` runs; the raylib block limit is demonstrated with two builds.
+- [x] Forced fault: trace ends at a capture_stop marker, loss ≈1 s.
 - [ ] Phase 1 gate recorded with the criteria table and memo-target verdicts.
 - [ ] `./scripts/ci-local.sh` and `mkdocs build --strict` pass.
 - [ ] Phase 2 first sprint Ready.

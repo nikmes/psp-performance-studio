@@ -43,6 +43,11 @@ trap cleanup EXIT INT TERM
 
 # A dead bridge must fail in seconds, not after the whole soak waits for an
 # agent that was never launched.
+# Clear modules left by an earlier failed run: a stale one occupies partition 1
+# and makes the next load fail with 0x800200D9, which looks like a size problem.
+timeout 15 pspsh -p "$PORT" -e "reset" >/dev/null 2>&1 || true
+sleep 3
+
 if ! timeout 10 pspsh -p "$PORT" -e "echo ok" 2>/dev/null | grep -q ok; then
   echo "lane $lane does not answer on port $PORT (run: $TOOL --lane $lane up)" >&2
   exit 4
