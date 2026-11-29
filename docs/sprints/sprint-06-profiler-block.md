@@ -94,7 +94,7 @@ So S6-03 produces an instrumented **application**, not an instrumented agent.
 - [x] Our own GU scene instruments with a flag and draws identically without it.
 - [x] `core/symbols` resolves a known address and buckets an unknown one.
 - [x] Instrumentation overhead measured with spread (+7.6 %, 1.8 % / 0.1 %).
-- [ ] `./scripts/ci-local.sh` and `mkdocs build --strict` pass.
+- [x] `./scripts/ci-local.sh` and `mkdocs build --strict` pass.
 - [x] Sprint 7 Ready.
 
 ## Links

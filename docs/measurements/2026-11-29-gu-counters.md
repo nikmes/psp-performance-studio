@@ -25,9 +25,10 @@ draws=2000 vertices=6000 teximages=201 multidraws=0
 image at setup plus one per iteration = 201. The wrappers count what the
 application actually issued, without the application's source knowing.
 
-`multidraws=0` because the scene uses `sceGuDrawArray` only; the
-`sceGuDrawArrayN` wrapper exists and is exercised by its own build, not by this
-scene. `sceGuSendCommandList` is not in this toolchain's header and is not
+`multidraws=0` because the scene calls `sceGuDrawArray` only. The
+`sceGuDrawArrayN` wrapper compiles and links but is **never exercised**, so its
+counter is unverified; a scene that calls it is needed before that count can be
+trusted. `sceGuSendCommandList` is not in this toolchain's header and is not
 wrapped.
 
 ## Overhead

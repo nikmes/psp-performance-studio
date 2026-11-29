@@ -8,7 +8,7 @@ The architecture is inspired by TMOG and separates the measurement engine from t
 
 ### Current state: Sprint 2 in progress
 
-Sprints 0 and 1 are closed. The repository contains a **headless CMake build, a doctest suite (78 cases), local CI, a measured USB baseline, a working device probe, the protocol frame codec, the trace container and a deterministic simulator**. The UI and the full agent are not implemented. The tree contains:
+Phases 0 and 1 are closed; Sprint 6 of Phase 2 is closed and Sprint 7 is Ready. The repository contains a **headless CMake build, a doctest suite (81 cases), local CI, a measured transport and telemetry pipeline, a trace recorder, a simulator, a GU counter build and an ELF symbolizer**. CPU sampling and the UI are not implemented. The tree contains:
 
 | Path | Purpose |
 |---|---|

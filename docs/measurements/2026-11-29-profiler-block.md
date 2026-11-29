@@ -28,9 +28,11 @@ user-mode agent cannot even look at it.
 
 ## 2. The same block at kernel privilege: readable, and dead
 
-`kernelprobe` is a real kernel module (`USE_KERNEL_LIBS`, `module_start`, 2 122
-bytes). It loaded on ARK-5 and wrote its marker, which settles a second
-question: the privilege is available on this console.
+`kernelprobe` is a real kernel module (`USE_KERNEL_LIBS`, `module_start`). Two
+builds were used: the marker-only one (2 122 bytes) to prove loading, then the
+block-reading one (2 994 bytes) for the measurement below. Both loaded on ARK-5
+and wrote their files, which settles a second question: the privilege is
+available on this console.
 
 Sixteen words were read twice, 200 ms apart:
 
@@ -52,7 +54,7 @@ hardware.** No metric may depend on it, and none does.
 |---|---|
 | Kernel PRX loads via PSPLink | **Yes** — UID assigned, `module_start` ran |
 | Kernel module can do file I/O | **Yes** — wrote `ok.txt` and `block.txt` |
-| Size | 2 122 bytes |
+| Size | 2 122 bytes (marker build), 2 994 bytes (block build) |
 | Privilege required for the read | **Kernel**; user mode faults |
 
 ## Interpretation

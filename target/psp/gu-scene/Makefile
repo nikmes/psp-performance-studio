@@ -4,6 +4,8 @@ OBJS = main.o
 CFLAGS = -O2 -G0 -Wall -Wextra
 LIBS = -lpspgu
 
+# Switching INSTRUMENT changes CFLAGS, so run `make clean` between the two
+# builds; a stale main.o from the other mode links silently.
 INSTRUMENT ?= 0
 ifeq ($(INSTRUMENT),1)
   OBJS += instrument.o

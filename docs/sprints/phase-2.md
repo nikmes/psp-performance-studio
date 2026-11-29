@@ -8,14 +8,9 @@ Instrument the SDK and explain where Allegrex time goes.
 
 | Sprint | Focus | Status |
 |---|---|---|
-| 6 | GU/GUM counters behind a compile flag, sampling/instrumentation decision, symbol pipeline and first hotpath view | Planned |
-| 7 | Caller/callee aggregation, per-thread view, code-size/I-cache footprint and unknown-symbol handling | Planned |
-| 8 | Profiler-block probe, overhead validation, workload cross-checks and Phase 2 gate | Planned |
-
-| Sprint | Focus | Status |
-|---|---|---|
 | 6 | [Profiler block and instrumentation](sprint-06-profiler-block.md) | **Done** |
 | 7 | [Sampling and hotpaths](sprint-07-sampling-hotpaths.md) | **Ready** |
+| 8 | Caller/callee aggregation, code size and I-cache footprint, Phase 2 gate | Planned |
 
 ## Phase gate
 

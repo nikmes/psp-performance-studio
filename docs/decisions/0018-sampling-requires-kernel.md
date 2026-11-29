@@ -14,7 +14,8 @@ Sprint 6 gathered the evidence:
   `BadVAddr 0xBC400000`);
 - at kernel privilege the same block reads zero in all sixteen words, twice,
   200 ms apart — readable but dead;
-- a 2 122-byte kernel module loads and runs on the ARK-5 console, so the
+- a kernel module loads and runs on the ARK-5 console — a 2 122-byte
+  marker-only build, then a 2 994-byte build that performed the reads — so the
   privilege is available.
 
 ## Decision
