@@ -14,6 +14,11 @@ The PSP target agent can run as a user-mode module or as a kernel PRX. Kernel ac
 - Kernel-assisted features are opt-in, documented and reported as such in the session.
 - If the PSP v1 path proves a kernel module is mandatory, write a superseding ADR before changing the baseline.
 
+> **Amendment, 2026-11-29.** The evidence this ADR asked for now exists: the
+> profiler block reads zero at kernel privilege, and a 2 KiB kernel module loads
+> and runs on ARK-5. CPU sampling therefore uses a kernel module under
+> [ADR-0018](0018-sampling-requires-kernel.md); everything else stays user-mode.
+
 ## Consequences
 
 Easier: wider firmware compatibility, simpler installation, fewer trust warnings.

@@ -90,6 +90,7 @@ nav:
           - 2026-11-28 Ten-minute soak: measurements/2026-11-28-soak-ten-minutes.md
           - 2026-11-29 Thirty-minute capture: measurements/2026-11-29-thirty-minute-capture.md
           - 2026-11-29 Workload and adapters: measurements/2026-11-29-workload-and-adapters.md
+          - 2026-11-29 Profiler block: measurements/2026-11-29-profiler-block.md
   - Architecture:
       - System architecture: architecture.md
       - Repository structure: repository-structure.md
@@ -113,6 +114,7 @@ nav:
           - ADR-0015 — VFPU canonical benchmark: decisions/0015-vfpu-canonical-benchmark.md
           - ADR-0016 — Distribution and licensing gate: decisions/0016-distribution-and-licensing-gate.md
           - ADR-0017 — Flow control on a file channel: decisions/0017-flow-control-on-file-channel.md
+          - ADR-0018 — Sampling requires a kernel module: decisions/0018-sampling-requires-kernel.md
       - Specifications:
           - Overview: specs/README.md
           - Protocol: specs/protocol.md

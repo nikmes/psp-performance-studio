@@ -52,8 +52,8 @@ So S6-03 produces an instrumented **application**, not an instrumented agent.
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S6-01 | Probe the reported profiler block | psp | S | — | Ready | `target/psp/profprobe/` reads one 32-bit word at `0xBC400000` at user privilege and writes the value to `host0:`; if it faults, the exception text is captured as the result. The leaked module is cleared by reset. Answer recorded even if "unavailable" |
-| S6-02 | Decide the sampling implementation | psp | M | S6-01 | Ready | ADR states the method with the probe evidence. If kernel is chosen, a minimal kernel PRX must **load and run on lane B** before the ADR is accepted; if it cannot load, the ADR says so and falls back to instrumentation-only |
+| S6-01 | Probe the reported profiler block | psp | S | — | Done | User read **faults** (`BadVAddr 0xBC400000`); at kernel privilege sixteen words read **zero twice**, 200 ms apart. Verdict: readable at kernel, dead as a counter source. Evidence: [`../measurements/2026-11-29-profiler-block.md`](../measurements/2026-11-29-profiler-block.md) |
+| S6-02 | Decide the sampling implementation | psp | M | S6-01 | Done | [ADR-0018](../decisions/0018-sampling-requires-kernel.md) accepted: sampling is a kernel module, opt-in, beside the application. A 2 122-byte kernel module loaded and ran on ARK-5, so the privilege is proven, not assumed |
 | S6-03 | GU counters with link-time wrapping | psp | L | — | Ready | `target/psp/gu-scene/` draws a fixed scene; with `INSTRUMENT=1` it links `--wrap` for `sceGuDrawArray`, `sceGuDrawArrayN`, `sceGuTexImage`, `sceGuSendCommandList` and reports draws, vertices, texture switches and command lists at exit; with `INSTRUMENT=0` it draws identically and reports nothing |
 | S6-04 | Symbolization skeleton | psp | M | — | Ready | `core/symbols` parses ELF32 `.symtab`/`.strtab`; `resolve(module_base, address)` returns a function name or an explicit `unknown` bucket; a host test resolves a known symbol from a fixture ELF and rejects a malformed one |
 | S6-05 | Measure instrumentation overhead | psp | M | S6-03 | Ready | The same scene, flag on and off, 3 runs each; median and spread reported; cost as a percentage, or the mode labelled high-cost if the spread makes it unusable |
@@ -89,8 +89,8 @@ So S6-03 produces an instrumented **application**, not an instrumented agent.
 
 ## Definition of Done
 
-- [ ] Profiler-block verdict recorded, including the failure mode if unreadable.
-- [ ] Sampling ADR accepted; kernel load proven if kernel is chosen.
+- [x] Profiler-block verdict recorded: user fault, kernel zeros.
+- [x] Sampling ADR accepted ([0018](../decisions/0018-sampling-requires-kernel.md)); kernel load proven.
 - [ ] Our own GU scene instruments with a flag and draws identically without it.
 - [ ] `core/symbols` resolves a known address and buckets an unknown one.
 - [ ] Instrumentation overhead measured with spread.

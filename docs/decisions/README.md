@@ -25,6 +25,7 @@ An Architecture Decision Record (ADR) captures one decision, the context that fo
 | [0015](0015-vfpu-canonical-benchmark.md) | Canonical VFPU benchmark | Accepted |
 | [0016](0016-distribution-and-licensing-gate.md) | Distribution and licensing gate | Accepted |
 | [0017](0017-flow-control-on-file-channel.md) | Flow control on a file channel: drop and report, credits deferred | Accepted |
+| [0018](0018-sampling-requires-kernel.md) | CPU sampling requires a kernel module; the profiler block is dead | Accepted |
 
 ## Status values
 
