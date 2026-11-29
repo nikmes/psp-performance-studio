@@ -53,8 +53,8 @@ Phases are sequential gates, not calendar promises. A phase may run some work in
 |---|---|---|---|
 | 0 | Research and foundations | Repos pinned, measured USB baseline, protocol/trace v0, headless synthetic pipeline | Not started |
 | 1 | Transport and telemetry | PSPLink/USBHostFS prototype, live capture, recorder, replay, crash preservation | Not started |
-| 2 | SDK instrumentation and CPU | GU/GUM hooks, hotpaths, symbols, code-size view | Not started |
-| 3 | GE analyzer and frame timeline | Draw-call and synchronization analysis on one timeline | Not started |
+| 2 | SDK instrumentation and CPU | GU/GUM hooks, hotpaths, symbols, code-size view | **Done** |
+| 3 | GE analyzer and frame timeline | Draw-call and synchronization analysis on one timeline | **In progress** |
 | 4 | Memory, VFPU, Media Engine, cache | Subsystem views with honest provenance | Not started |
 | 5 | Graphics lab and benchmarks | Reproducible cross-library comparison and regression gates | Not started |
 | 6 | Windows UI v1 | Native Direct2D front end consuming the core | Not started |

@@ -67,6 +67,7 @@ nav:
           - 8 Aggregation and gate: sprints/sprint-08-aggregation-and-gate.md
       - Graphics:
           - Overview: sprints/phase-3.md
+          - 9 GE frame time: sprints/sprint-09-ge-frame-time.md
       - Memory:
           - Overview: sprints/phase-4.md
       - Benchmarks:
@@ -97,6 +98,8 @@ nav:
           - 2026-11-29 Sampling mechanism: measurements/2026-11-29-sampling-mechanism.md
           - 2026-11-29 Interrupt context: measurements/2026-11-29-interrupt-context.md
           - 2026-11-29 Instrumented hotpaths: measurements/2026-11-29-instrumented-hotpaths.md
+          - 2026-11-29 Spin edges and size: measurements/2026-11-29-spin-edges-and-size.md
+          - 2026-11-29 Phase 2 gate: measurements/2026-11-29-phase-2-gate.md
   - Architecture:
       - System architecture: architecture.md
       - Repository structure: repository-structure.md

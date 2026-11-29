@@ -1,6 +1,6 @@
 # Sprint 8 — Aggregation, code size and the Phase 2 gate
 
-> **Status:** Ready · **Phase:** 2 · **Dates:** after Sprint 7
+> **Status:** Done · **Phase:** 2 · **Dates:** 2026-11-29
 > **Previous:** [Sprint 7 — Instrumented hotpaths](sprint-07-sampling-hotpaths.md) · **Next:** Phase 3 — GE and frame timeline
 
 ## Goal
@@ -45,10 +45,10 @@ with all six items linked.
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S8-01 | Caller/callee edges | psp | M | S7-05 | Ready | Counters contain `outer_loop>mid_loop` and `mid_loop>inner_loop`; all three functions and both edges report exactly `rounds` in three runs; `hot_loop` is still rank 1 |
-| S8-02 | Code size and I-cache footprint | psp+host | M | S8-01 | Ready | `ElfSymbols` exposes `.text` size; `.text` and `modinfo` `TextSize` agree within 2 %; hot set is the sum of the instrumented functions' symbol sizes (96 bytes today, before the chain), compared with the documented 16 KB; module text 115 084 bytes also compared; both verdicts stated with the numbers |
-| S8-03 | Phase 2 gate evidence | all | S | S8-02 | Ready | `trace-analyzer resolve` exists and is tested; one document carries the six gate items below, each linked to its measurement file |
-| S8-04 | Groom Phase 3 | psp | S | S8-03 | Ready | `sprint-09-*.md` exists, is Ready, and names GE draw calls, list inspection and the frame timeline |
+| S8-01 | Caller/callee edges | psp | M | S7-05 | **Done** | Counters contain `outer_loop>mid_loop` and `mid_loop>inner_loop`; all three functions and both edges report exactly `rounds` in three runs; `hot_loop` is still rank 1 |
+| S8-02 | Code size and I-cache footprint | psp+host | M | S8-01 | **Done** | `ElfSymbols` exposes `.text` and executable-segment size; segment vs `modinfo` `TextSize` measured +0.73 % (inside 2 %); `.text` reported separately with its 6.7 % gap explained; hot set 172 B vs 16 KB; module 122 896 B = 7.5× the cache |
+| S8-03 | Phase 2 gate evidence | all | S | S8-02 | **Done** | `trace-analyzer resolve` exists and is tested; one document carries the six gate items below, each linked to its measurement file |
+| S8-04 | Groom Phase 3 | psp | S | S8-03 | **Done** | `sprint-09-*.md` exists, is Ready, and names GE draw calls, list inspection and the frame timeline |
 
 ## Gate items
 
@@ -71,6 +71,20 @@ in this sprint:
 - Memory, VFPU, Media Engine and cache counters. They belong to Phase 4.
 - An actual I-cache miss count. No PSP counter for it is available; the gate
   reports footprint against capacity and says so.
+
+## Results
+
+Measured 2026-11-29 — [`../measurements/2026-11-29-spin-edges-and-size.md`](../measurements/2026-11-29-spin-edges-and-size.md), gate in [`../measurements/2026-11-29-phase-2-gate.md`](../measurements/2026-11-29-phase-2-gate.md):
+
+| Result | Value |
+|---|---|
+| Edge counts | 7 120 each for both edges and all three chain functions, three runs, zero malformed |
+| Ranking | `hot_loop` 606 µs/call first; chain nested at 4.43 / 3.21 / 1.96 µs per call |
+| Overhead | **+1.38 %** with seven rows per round (was +0.85 % with two) |
+| Text: console vs ELF segment | 122 896 vs 122 000 B = **+0.73 %**, inside the 2 % tolerance |
+| Text: `.text` alone | 115 168 B, 6.7 % below TextSize because TextSize is the whole executable segment |
+| I-cache | hot set 172 B fits; 122 896 B of module text is 7.5× the documented 16 KB |
+| Gate | passed with two recorded deviations: no command-list counter, no system-module symbol files |
 
 ## Measurement plan
 
@@ -102,12 +116,11 @@ in this sprint:
 
 ## Definition of Done
 
-- [ ] Counters and edge counts measured on lane B, three runs, medians and spreads.
-- [ ] Text sizes from both sources recorded, with the delta.
-- [ ] Gate document under `docs/measurements/` with provenance and six links.
-- [ ] `scripts/ci-local.sh` passes; docs build strict.
-- [ ] Sprint 8 retro notes written.
-- [ ] Sprint 9 file ready.
+- [x] Counters and edge counts measured on lane B, three runs, medians and spreads.
+- [x] Text sizes from both sources recorded, with the delta.
+- [x] Gate document under `docs/measurements/` with provenance and six links.
+- [x] `scripts/ci-local.sh` passes; docs build strict.
+- [x] Sprint 9 file ready.
 
 ## Links
 

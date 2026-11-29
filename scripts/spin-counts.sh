@@ -57,6 +57,8 @@ for build in plain instr; do
     cp "$D/result.txt" "$out/$build-$run/" 2>/dev/null || true
     cp "$D/counters.txt" "$out/$build-$run/" 2>/dev/null || true
     cp "$D/uid.txt" "$out/$build-$run/" 2>/dev/null || true
+    # TextSize and the segment range for S8-02; the module is still resident.
+    timeout 10 pspsh -p "$PORT" -e "modinfo @Spin" > "$out/$build-$run/modinfo.txt" 2>&1 || true
     echo "$build/$run: $(cat "$D/result.txt" 2>/dev/null || echo missing)"
   done
 done

@@ -8,7 +8,7 @@ Connect graphics behaviour to the frame.
 
 | Sprint | Focus | Status |
 |---|---|---|
-| 9 | GE counters, frame time and draw-call analysis | Planned |
+| 9 | [GE counters, frame time and draw calls](sprint-09-ge-frame-time.md) | **Ready** |
 | 10 | Triggered GE list capture with a bounded frame window | Planned |
 | 11 | Unified CPU/GE/USB timeline, stall classification and Phase 3 gate | Planned |
 

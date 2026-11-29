@@ -9,6 +9,10 @@ namespace {
 constexpr std::uint8_t kElfClass32 = 1;
 constexpr std::uint8_t kLittleEndian = 1;
 constexpr std::uint16_t kTypeSymtab = 2;
+constexpr std::uint32_t kTypeProgbits = 1;
+constexpr std::uint32_t kFlagExec = 0x4;
+constexpr std::uint32_t kTypeLoad = 1;
+constexpr std::uint32_t kPhdrExec = 0x1;
 constexpr std::uint8_t kTypeFunc = 2;
 constexpr std::uint8_t kTypeObject = 1;
 
@@ -58,9 +62,30 @@ std::optional<ElfSymbols> ElfSymbols::parse(std::span<const std::byte> data, std
     return std::nullopt;
   }
 
+  const std::uint32_t phoff = read_u32(data, 0x1C);
+  const std::uint16_t phentsize = read_u16(data, 0x2A);
+  const std::uint16_t phnum = read_u16(data, 0x2C);
   ElfSymbols table;
+  if (phentsize >= 32 && in_bounds(data, phoff, static_cast<std::uint64_t>(phentsize) * phnum)) {
+    for (std::uint16_t i = 0; i < phnum; ++i) {
+      const std::size_t header = phoff + static_cast<std::size_t>(i) * phentsize;
+      if (read_u32(data, header) != kTypeLoad) {
+        continue;
+      }
+      if ((read_u32(data, header + 24) & kPhdrExec) == 0) {
+        continue;
+      }
+      table.text_segment_size_ = read_u32(data, header + 16);
+      break;
+    }
+  }
+
   for (std::uint16_t i = 0; i < shnum; ++i) {
     const std::size_t header = shoff + static_cast<std::size_t>(i) * shentsize;
+    if (read_u32(data, header + 4) == kTypeProgbits && (read_u32(data, header + 8) & kFlagExec) != 0 &&
+        table.text_size_ == 0) {
+      table.text_size_ = read_u32(data, header + 20);
+    }
     if (read_u32(data, header + 4) != kTypeSymtab) {
       continue;
     }

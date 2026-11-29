@@ -34,6 +34,12 @@ Usage:
   trace-analyzer counts <file>    Rank instrumented functions by cost. Lines
                                   are `name calls ticks_us`; malformed lines are
                                   counted, never dropped.
+  trace-analyzer resolve <elf> [--base 0x...] <addr>...
+                                  Resolve addresses against an ELF; prints the
+                                  text size and `unknown` for misses.
+  trace-analyzer symbols <elf> [--match TEXT]
+                                  List function and object symbols with their
+                                  sizes.
   trace-analyzer prune <dir> [--size 100M] [--age 1h]
                                   Apply rolling retention to a directory of
                                   traces. Pinned traces and *.partial are kept.
@@ -287,6 +293,80 @@ int prune(const std::string& directory, int argc, char** argv) {
   return 0;
 }
 
+std::optional<pspstudio::symbols::ElfSymbols> load_elf(const std::string& path,
+                                                      std::string& error) {
+  std::ifstream in(path, std::ios::binary);
+  if (!in) {
+    error = "cannot open " + path;
+    return std::nullopt;
+  }
+  std::vector<char> raw((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  const auto span =
+      std::span<const std::byte>(reinterpret_cast<const std::byte*>(raw.data()), raw.size());
+  return pspstudio::symbols::ElfSymbols::parse(span, error);
+}
+
+int resolve(const std::string& path, int argc, char** argv) {
+  std::uint32_t base = 0;
+  std::vector<std::uint32_t> addresses;
+  for (int i = 3; i < argc; ++i) {  // argv[2] is the ELF
+    const std::string arg = argv[i];
+    if (arg == "--base" && i + 1 < argc) {
+      base = static_cast<std::uint32_t>(std::strtoul(argv[++i], nullptr, 0));
+    } else {
+      addresses.push_back(static_cast<std::uint32_t>(std::strtoul(arg.c_str(), nullptr, 0)));
+    }
+  }
+  if (addresses.empty()) {
+    std::cerr << "resolve: give at least one address\n";
+    return 2;
+  }
+
+  std::string error;
+  const auto table = load_elf(path, error);
+  if (!table.has_value()) {
+    std::cerr << "resolve: " << error << "\n";
+    return kExitFailure;
+  }
+  std::cout << "text_size=" << table->text_size()
+            << " text_segment=" << table->text_segment_size() << "\n";
+  for (const auto address : addresses) {
+    std::cout << "0x" << std::hex << address << std::dec << " "
+              << table->resolve(base, address) << "\n";
+  }
+  return 0;
+}
+
+int symbols(const std::string& path, int argc, char** argv) {
+  std::string match;
+  for (int i = 3; i < argc; ++i) {
+    const std::string arg = argv[i];
+    if (arg == "--match" && i + 1 < argc) {
+      match = argv[++i];
+    } else {
+      std::cerr << "symbols: unknown option " << arg << "\n";
+      return 2;
+    }
+  }
+
+  std::string error;
+  const auto table = load_elf(path, error);
+  if (!table.has_value()) {
+    std::cerr << "symbols: " << error << "\n";
+    return kExitFailure;
+  }
+  std::cout << "text_size=" << table->text_size()
+            << " text_segment=" << table->text_segment_size() << "\n";
+  for (const auto& symbol : table->symbols()) {
+    if (!match.empty() && symbol.name.find(match) == std::string::npos) {
+      continue;
+    }
+    std::cout << symbol.name << " 0x" << std::hex << symbol.value << std::dec << " "
+              << symbol.size << "\n";
+  }
+  return 0;
+}
+
 int counts(const std::string& path) {
   std::ifstream in(path);
   if (!in) {
@@ -346,6 +426,12 @@ int main(int argc, char** argv) {
   }
   if (args[0] == "counts") {
     return counts(args[1]);
+  }
+  if (args[0] == "resolve") {
+    return resolve(args[1], argc, argv);
+  }
+  if (args[0] == "symbols") {
+    return symbols(args[1], argc, argv);
   }
   if (args[0] == "streams") {
     return streams(args[1]);

@@ -1,16 +1,22 @@
 /*
- * spin - a workload with two functions whose costs and call counts are known.
+ * spin - a workload with functions whose costs and call counts are known.
  *
- * hot_loop is heavy (20 000 LCG steps), light_loop is cheap (1 000 adds). Each
- * round calls hot_loop once and light_loop four times, so a ranking by cost
- * must put hot_loop first even though light_loop has four times the calls.
+ * hot_loop is heavy (20 000 LCG steps); light_loop is cheap (1 000 shift/xor
+ * steps) and is called four times per round, so a ranking by call count would
+ * be wrong and a ranking by cost must put hot_loop first.
  *
- * Instrumentation is explicit counters, not a linker wrapper: both functions
+ * outer_loop -> mid_loop -> inner_loop is a three-level chain, one call each
+ * per round, added beside the other two functions so earlier numbers stay
+ * comparable. Two edges are counted where the call happens: `outer_loop>mid_loop`
+ * and `mid_loop>inner_loop`. Edge rows carry zero ticks — the callee's time is
+ * already counted on the callee's own row, and adding it again would double it.
+ *
+ * Instrumentation is explicit counters, not a linker wrapper: these functions
  * are called from this translation unit, where --wrap cannot see the call.
  * A -DSPIN_PLAIN build has the counters compiled out and reports none.
  *
  * The thread is created in main and main returns at once: a PRX loaded with
- * `pspsh -e` runs main inside the loader's thread, and a 20-second loop there
+ * `pspsh -e` runs main inside the loader's thread, and a long loop there
  * blocks invisibly (an earlier version of this workload never ran at all).
  *
  * host0:/spin/: uid.txt, started.txt at start; counters.txt and result.txt at
@@ -76,11 +82,28 @@ __attribute__((noinline)) unsigned int light_loop(unsigned int seed) {
   return x;
 }
 
+__attribute__((noinline)) unsigned int inner_loop(unsigned int seed) {
+  unsigned int x = seed;
+  for (int i = 0; i < 64; ++i) {
+    x ^= x << 5;
+    x += (unsigned int)i;
+  }
+  return x;
+}
+
 #ifndef SPIN_PLAIN
 static volatile unsigned int g_hot_calls;
 static volatile unsigned int g_hot_ticks;
 static volatile unsigned int g_light_calls;
 static volatile unsigned int g_light_ticks;
+static volatile unsigned int g_outer_calls;
+static volatile unsigned int g_outer_ticks;
+static volatile unsigned int g_mid_calls;
+static volatile unsigned int g_mid_ticks;
+static volatile unsigned int g_inner_calls;
+static volatile unsigned int g_inner_ticks;
+static volatile unsigned int g_edge_outer_mid;
+static volatile unsigned int g_edge_mid_inner;
 
 /* Two clock syscalls per call. The overhead that buys is measured, not
  * assumed — it is the point of S7-04. */
@@ -100,18 +123,78 @@ static unsigned int call_light(unsigned int seed) {
   return result;
 }
 
-static void write_counters(unsigned int rounds) {
-  char text[256];
-  snprintf(text, sizeof(text),
-           "# spin rounds=%u hot_per_round=1 light_per_round=%d\n"
-           "hot_loop %u %u\n"
-           "light_loop %u %u\n",
-           rounds, LIGHT_PER_ROUND, g_hot_calls, g_hot_ticks, g_light_calls, g_light_ticks);
-  write_text(OUT_DIR "/counters.txt", text);
+static unsigned int call_inner(unsigned int seed) {
+  const unsigned int start = sceKernelGetSystemTimeLow();
+  const unsigned int result = inner_loop(seed);
+  g_inner_ticks += sceKernelGetSystemTimeLow() - start;
+  ++g_inner_calls;
+  return result;
 }
 #else
 static unsigned int call_hot(unsigned int seed) { return hot_loop(seed); }
 static unsigned int call_light(unsigned int seed) { return light_loop(seed); }
+static unsigned int call_inner(unsigned int seed) { return inner_loop(seed); }
+#endif
+
+/* mid_loop's time includes inner_loop's: the chain is nested, and the edge row
+ * carries no ticks so the inner time is counted once, on inner_loop. */
+__attribute__((noinline)) unsigned int mid_loop(unsigned int seed) {
+  unsigned int x = seed + 0x9e3779b9u;
+#ifndef SPIN_PLAIN
+  ++g_edge_mid_inner;
+#endif
+  x = call_inner(x);
+  return x;
+}
+
+#ifndef SPIN_PLAIN
+static unsigned int call_mid(unsigned int seed) {
+  const unsigned int start = sceKernelGetSystemTimeLow();
+  const unsigned int result = mid_loop(seed);
+  g_mid_ticks += sceKernelGetSystemTimeLow() - start;
+  ++g_mid_calls;
+  return result;
+}
+#else
+static unsigned int call_mid(unsigned int seed) { return mid_loop(seed); }
+#endif
+
+__attribute__((noinline)) unsigned int outer_loop(unsigned int seed) {
+  unsigned int x = seed ^ 0x5bd1e995u;
+#ifndef SPIN_PLAIN
+  ++g_edge_outer_mid;
+#endif
+  x = call_mid(x);
+  return x;
+}
+
+#ifndef SPIN_PLAIN
+static unsigned int call_outer(unsigned int seed) {
+  const unsigned int start = sceKernelGetSystemTimeLow();
+  const unsigned int result = outer_loop(seed);
+  g_outer_ticks += sceKernelGetSystemTimeLow() - start;
+  ++g_outer_calls;
+  return result;
+}
+
+static void write_counters(unsigned int rounds) {
+  char text[512];
+  snprintf(text, sizeof(text),
+           "# spin rounds=%u hot_per_round=1 light_per_round=%d chain_per_round=1\n"
+           "hot_loop %u %u\n"
+           "light_loop %u %u\n"
+           "outer_loop %u %u\n"
+           "mid_loop %u %u\n"
+           "inner_loop %u %u\n"
+           "outer_loop>mid_loop %u 0\n"
+           "mid_loop>inner_loop %u 0\n",
+           rounds, LIGHT_PER_ROUND, g_hot_calls, g_hot_ticks, g_light_calls, g_light_ticks,
+           g_outer_calls, g_outer_ticks, g_mid_calls, g_mid_ticks, g_inner_calls, g_inner_ticks,
+           g_edge_outer_mid, g_edge_mid_inner);
+  write_text(OUT_DIR "/counters.txt", text);
+}
+#else
+static unsigned int call_outer(unsigned int seed) { return outer_loop(seed); }
 static void write_counters(unsigned int rounds) { (void)rounds; }
 #endif
 
@@ -134,13 +217,13 @@ static int spin_thread(SceSize args, void *argp) {
     for (int i = 0; i < LIGHT_PER_ROUND; ++i) {
       x = call_light(x);
     }
+    x = call_outer(x);
     ++rounds;
   }
 
   write_counters(rounds);
 
-  const unsigned int elapsed_us =
-      (unsigned int)(sceKernelGetSystemTimeWide() - start);
+  const unsigned int elapsed_us = (unsigned int)(sceKernelGetSystemTimeWide() - start);
   char line[128];
   snprintf(line, sizeof(line), "rounds=%u result=%u ms=%d elapsed_us=%u\n", rounds, x, ms,
            elapsed_us);

@@ -6,9 +6,9 @@ PSP Performance Studio is a planned desktop development environment for PlayStat
 
 The architecture is inspired by TMOG and separates the measurement engine from the presentation layer: a platform-independent C++ core does all measurement and is consumed by native front ends on Windows, Linux and macOS, as well as by command-line tools and CI.
 
-### Current state: Phase 2, Sprint 8 ready
+### Current state: Phases 0–2 closed, Phase 3 starting
 
-Phases 0 and 1 are closed; Sprint 6 and Sprint 7 of Phase 2 are closed and Sprint 8 is Ready. S7-01 closed negative: no interrupt source exposes a user PC on ARK-5, so PC sampling is deferred and instrumentation is the profiling method ([ADR-0019](docs/decisions/0019-sampling-deferred.md)). The repository contains a **headless CMake build, a doctest suite (86 cases), local CI, a measured transport and telemetry pipeline, a trace recorder, a simulator, a GU counter build, an ELF symbolizer and instrumented hotpath counters**. CPU sampling is not implementable through PSPSDK on this firmware and is deferred; instrumented hotpaths are implemented and measured (+0.85 % on the spin workload). The UI is not implemented. The tree contains:
+Phases 0 and 1 are closed; Phases 0–2 are closed (gate evidence in `docs/measurements/2026-11-29-phase-2-gate.md`) and Phase 3 starts with Sprint 9, which is Ready. S7-01 closed negative: no interrupt source exposes a user PC on ARK-5, so PC sampling is deferred and instrumentation is the profiling method ([ADR-0019](docs/decisions/0019-sampling-deferred.md)). The repository contains a **headless CMake build, a doctest suite (87 cases), local CI, a measured transport and telemetry pipeline, a trace recorder, a simulator, a GU counter build, an ELF symbolizer and instrumented hotpath and call-edge counters**. CPU sampling is not implementable through PSPSDK on this firmware and is deferred; instrumented hotpaths are implemented and measured (+0.85 % on the spin workload). The UI is not implemented. The tree contains:
 
 | Path | Purpose |
 |---|---|
@@ -16,7 +16,7 @@ Phases 0 and 1 are closed; Sprint 6 and Sprint 7 of Phase 2 are closed and Sprin
 | `.gitignore`, `.clang-format` | Repository hygiene and C++ formatting |
 | `CMakeLists.txt`, `CMakePresets.json`, `core/`, `tools/cli/`, `tests/` | Headless build, CLI and doctest suite |
 | `core/protocol/`, `core/trace/`, `core/sim/` | Frame envelope, trace container, deterministic simulator; conformance vectors and round-trip tests in `tests/` |
-| `tools/cli/`, `tools/trace-analyzer/` | `capture` (`--simulator`, `--samples`), `replay --summary`, `verify`, `streams`, `hotpaths`, `counts` |
+| `tools/cli/`, `tools/trace-analyzer/` | `capture` (`--simulator`, `--samples`), `replay --summary`, `verify`, `streams`, `hotpaths`, `counts`, `resolve`, `symbols` |
 | `tools/usbmark/`, `target/psp/usbmark/` | USB baseline harness: host orchestrator and device probe, both verified on hardware |
 | `target/psp/memprobe/` | Allocation ladder: what a PSPLink-loaded module can allocate |
 | `target/psp/telemetry/` | Telemetry agent: real PSP1 frames, batched, drop reporting, per-session output directory |
