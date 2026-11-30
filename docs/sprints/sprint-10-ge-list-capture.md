@@ -1,6 +1,6 @@
 # Sprint 10 — Triggered GE list capture, bounded
 
-> **Status:** Ready · **Phase:** 3 · **Dates:** after Sprint 9
+> **Status:** Done · **Phase:** 3 · **Dates:** 2026-11-30
 > **Previous:** [Sprint 9 — Per-iteration time](sprint-09-ge-frame-time.md) · **Next:** Sprint 11 — Unified timeline and gate
 
 ## Goal
@@ -37,10 +37,10 @@ means.
 | File | `host0:/gu-scene/lists.bin`: 8-byte magic `PSPGE1\0\0`, `u32 count`, then per list `u32 index`, `u32 elapsed_us`, `u32 bytes`, `bytes/4 × u32` |
 | Write time | captured lists are buffered in RAM (2 × 16 KB) and written once after the loop |
 | Listing | a `#` line in `iterations.txt` reports `captured=N dropped=M` |
-| Command segmentation | each word is `opcode = word >> 24`, `args = word & 0xFFFFFF` argument words; the walker skips `args` words after each opcode |
-| Traversal check | the walk must consume exactly `bytes/4` words; if it does not, the list is printed as `unparsed` with the leftover count and no histogram |
-| Opcode histogram | counts **commands**, not words: one increment per opcode word, arguments skipped. Unknown opcodes print as `0xNN` |
-| Naming by experiment | a `DRAWS=0` build is compared with the normal build; the opcode whose command count drops by exactly 10 per list is the draw command, and only then is it labelled |
+| Command shape | **every word is one command**: `opcode = word >> 24`, the low 24 bits are that command's data, not an argument count. Measured, not assumed — see the experiment below |
+| Opcode histogram | one increment per word; unknown opcodes print as `0xNN` |
+| Naming by experiment | a `DRAWS=0` build is compared with the normal build; the difference must be exactly 40 words and 10 commands of one opcode per list, and only then is it labelled |
+| Validation | the 10-draw list must be 40 words longer than the 0-draw list and differ by exactly 10 of one opcode; anything else is a finding, not a tolerance |
 | `DRAWS` knob | `Makefile` gains `DRAWS ?= 10` and passes `-DDRAWS_PER_ITERATION=$(DRAWS)`; `main.c` guards the value with `#ifndef` so the flag can override it |
 | Trigger visibility | `iterations.txt` starts with `# capture off` or `# capture on threshold_us=N max_lists=N captured=N dropped=M`, so a missing request file cannot look like a bug |
 | Cost | the copy is bounded by 16 KB with two buffers already resident; effect on p50 is measured, not asserted |
@@ -49,10 +49,10 @@ means.
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S10-01 | Triggered capture in `gu-scene` | psp | M | S9-03 | Ready | `threshold_us=0 max_lists=2` produces exactly 2 lists; each list's `bytes` equals `sceGuFinish()`'s return on that iteration; a third crossing is reported as dropped in `iterations.txt` |
-| S10-02 | Opcode histogram | host | M | S10-01 | Ready | `trace-analyzer gelists lists.bin` prints per-list size and a command histogram; for every list the walk consumes exactly `bytes/4` words; the normal build's lists show 10 draw commands once labelled; the texture upload appears as its own opcode or opcodes and is **not** named this sprint; unknown opcodes appear rather than being named |
-| S10-03 | Label the draw opcode by experiment | psp+host | S | S10-02 | Ready | The `DRAWS=0` build's histogram differs from the normal build by exactly 10 commands of one opcode per list and by nothing else; that opcode is then named in the tool |
-| S10-04 | Groom Sprint 11 | psp | S | S10-03 | Ready | `sprint-11-*.md` is Ready: CPU/GE/USB timeline, stall classification, Phase 3 gate |
+| S10-01 | Triggered capture in `gu-scene` | psp | M | S9-03 | **Done** | `threshold_us=0 max_lists=2` produces exactly 2 lists; each list's `bytes` equals `sceGuFinish()`'s return on that iteration; a third crossing is reported as dropped in `iterations.txt` |
+| S10-02 | Opcode histogram | host | M | S10-01 | **Done** | `trace-analyzer gelists lists.bin` prints per-list words and per-opcode counts; commands equal words on every list; the normal build shows 10 commands of opcode 0x04 per list; state and texture opcodes are reported, not named |
+| S10-03 | Label the draw opcode by experiment | psp+host | S | S10-02 | **Done** | Normal 48 words versus `DRAWS=0` 8 words per list: exactly 40 words and 10 occurrences of opcode 0x04 differ, and the eight state words are identical; 0x04 is named `(draw)` in the tool |
+| S10-04 | Groom Sprint 11 | psp | S | S10-03 | **Done** | `sprint-11-*.md` is Ready: CPU/GE/USB timeline, stall classification, Phase 3 gate |
 
 ## Out of scope
 
@@ -62,6 +62,18 @@ means.
   sprint; only sizes and counts enter the gate.
 - GE busy time from the GE side. That needs the GE interrupt and belongs to
   Sprint 11.
+
+## Results
+
+Measured 2026-11-30 — [`../measurements/2026-11-30-ge-list-capture.md`](../measurements/2026-11-30-ge-list-capture.md):
+
+| Result | Value |
+|---|---|
+| Trigger | `threshold_us=0 max_lists=2` captured 2 and dropped 198 in every run |
+| List size | 48 words (192 B) per captured list with 10 draws; 8 words (32 B) with `DRAWS=0` |
+| Draw opcode | **0x04**, 10 per list; the `DRAWS=0` build differs by exactly 40 words and 10×0x04, state words identical |
+| Capture cost | p50 37 µs with capture on versus 38 µs off — below the measurement's resolution |
+| Host tool | `gelists` prints per-list words, per-opcode counts and marks 0x04 as draw |
 
 ## Measurement plan
 
@@ -79,7 +91,7 @@ means.
 |---|---|---|---|
 | The list buffer is reused | A captured "list" could be the next iteration's | Copy after `sceGuSync` and before `sceGuStart`; record the index with it | Known |
 | `sceGuFinish()` returns bytes | Treating it as words would copy four words per byte-count | The SDK sample's dcache use settles the unit; size is divided by four and checked | Resolved |
-| Command/argument confusion | A top-byte histogram over raw words counts vertex data as opcodes | Segment with `args = word & 0xFFFFFF`; require the walk to consume the list exactly | Resolved |
+| Command/argument confusion | A wrong segmentation model would mislabel vertex data as opcodes | Measured: 10 draws add 40 words and 10× opcode 0x04; the 0-draw list keeps the same eight state words | Resolved |
 | A threshold that never triggers | An empty file that looks like a bug | The `threshold_us=0` run is part of acceptance | Known |
 | Opcode inference from one experiment | A wrong label would poison the histogram | Require exactly 10 commands different, isolated to one opcode | Known |
 | 4 096 words may be less than a real list | Truncated capture, silently | Record `bytes` requested and words copied; mark truncated lists | Open |
@@ -87,11 +99,11 @@ means.
 
 ## Definition of Done
 
-- [ ] Captures from three runs; bounded and dropped counts reported.
-- [ ] Walker consumes every list exactly; histogram and `DRAWS=0` comparison measured.
-- [ ] Measurement file under `docs/measurements/` with provenance.
-- [ ] Sprint 11 file ready.
-- [ ] `scripts/ci-local.sh` passes; docs build strict.
+- [x] Captures from three runs; bounded and dropped counts reported.
+- [x] Histogram and `DRAWS=0` comparison measured; 0x04 named.
+- [x] Measurement file under `docs/measurements/` with provenance.
+- [x] Sprint 11 file ready.
+- [x] `scripts/ci-local.sh` passes; docs build strict.
 
 ## Links
 

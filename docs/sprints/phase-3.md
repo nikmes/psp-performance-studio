@@ -9,8 +9,8 @@ Connect graphics behaviour to the frame.
 | Sprint | Focus | Status |
 |---|---|---|
 | 9 | [GE counters, per-iteration time and draw calls](sprint-09-ge-frame-time.md) | **Done** |
-| 10 | [Triggered GE list capture, bounded](sprint-10-ge-list-capture.md) | **Ready** |
-| 11 | Unified CPU/GE/USB timeline, stall classification and Phase 3 gate | Planned |
+| 10 | [Triggered GE list capture, bounded](sprint-10-ge-list-capture.md) | **Done** |
+| 11 | [Timeline, stall classification and the gate](sprint-11-timeline-and-gate.md) | **Ready** |
 
 ## Phase gate
 

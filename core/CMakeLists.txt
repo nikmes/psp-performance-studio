@@ -12,6 +12,7 @@ add_library(
     src/trace/samples.cpp
     src/trace/frame_times.cpp
     src/counters/counters.cpp
+    src/ge/list_file.cpp
     src/sim/simulator.cpp
     src/symbols/elf.cpp
 )

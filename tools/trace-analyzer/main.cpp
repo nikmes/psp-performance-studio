@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "pspstudio/counters/counters.hpp"
+#include "pspstudio/ge/list_file.hpp"
 #include "pspstudio/trace/frame_times.hpp"
 #include "pspstudio/trace/retention.hpp"
 #include "pspstudio/symbols/elf.hpp"
@@ -35,6 +36,10 @@ Usage:
   trace-analyzer counts <file>    Rank instrumented functions by cost. Lines
                                   are `name calls ticks_us`; malformed lines are
                                   counted, never dropped.
+  trace-analyzer gelists <file> [--draw-opcode 0xNN]
+                                  Count captured GE lists per opcode. Every word
+                                  is one command; 0x04 is the draw command as
+                                  measured by the DRAWS=0 experiment.
   trace-analyzer frames <trace>  Summarise gu-scene iteration records: count,
                                   p50 and p99 by nearest rank, total draws and
                                   the slowest iteration.
@@ -371,6 +376,65 @@ int symbols(const std::string& path, int argc, char** argv) {
   return 0;
 }
 
+int gelists(const std::string& path, int argc, char** argv) {
+  /* Measured 2026-11-30: a ten-draw list has forty more words and ten more
+   * occurrences of 0x04 than the same list with draws disabled. */
+  int draw_opcode = 0x04;
+  for (int i = 3; i < argc; ++i) {
+    const std::string arg = argv[i];
+    if (arg == "--draw-opcode" && i + 1 < argc) {
+      draw_opcode = static_cast<int>(std::strtoul(argv[++i], nullptr, 0));
+    } else {
+      std::cerr << "gelists: unknown option " << arg << "\n";
+      return 2;
+    }
+  }
+
+  std::ifstream in(path, std::ios::binary);
+  if (!in) {
+    std::cerr << "gelists: cannot open " << path << "\n";
+    return kExitFailure;
+  }
+  std::vector<char> raw((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  const auto bytes =
+      std::span<const std::byte>(reinterpret_cast<const std::byte*>(raw.data()), raw.size());
+
+  pspstudio::ge::ListFile file;
+  std::string error;
+  if (!pspstudio::ge::parse_lists(bytes, file, error)) {
+    std::cerr << "gelists: " << error << "\n";
+    return kExitFailure;
+  }
+
+  std::uint64_t words_total = 0;
+  std::uint64_t commands_total = 0;
+  std::map<int, std::uint64_t> totals;
+
+  std::cout << "lists " << file.lists.size() << "  malformed " << file.malformed << "\n";
+  for (const auto& list : file.lists) {
+    const auto histogram = pspstudio::ge::walk(list.words);
+    words_total += list.words.size();
+    commands_total += histogram.commands;
+    std::cout << "list index=" << list.index << " elapsed_us=" << list.elapsed_us
+              << " words=" << list.words.size() << " commands=" << histogram.commands << "\n";
+    for (const auto& [opcode, count] : histogram.counts) {
+      totals[opcode] += count;
+    }
+  }
+
+  std::cout << "opcodes (one command per word):\n";
+  for (const auto& [opcode, count] : totals) {
+    std::cout << "  0x" << std::hex << std::setw(2) << std::setfill('0') << opcode << std::dec
+              << std::setfill(' ') << "  " << count;
+    if (draw_opcode >= 0 && opcode == draw_opcode) {
+      std::cout << "  (draw)";
+    }
+    std::cout << "\n";
+  }
+  std::cout << "words_total=" << words_total << " commands_total=" << commands_total << "\n";
+  return 0;
+}
+
 int frames(const std::string& path) {
   std::string error;
   auto reader = pspstudio::trace::Reader::open(path, error);
@@ -494,6 +558,9 @@ int main(int argc, char** argv) {
   }
   if (args[0] == "frames") {
     return frames(args[1]);
+  }
+  if (args[0] == "gelists") {
+    return gelists(args[1], argc, argv);
   }
   if (args[0] == "resolve") {
     return resolve(args[1], argc, argv);

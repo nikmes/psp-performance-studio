@@ -2,6 +2,11 @@ TARGET = gu-scene
 OBJS = main.o
 
 CFLAGS = -O2 -G0 -Wall -Wextra
+
+# DRAWS=0 builds the same scene without draw calls, used to label the draw
+# opcode by experiment rather than by guess.
+DRAWS ?= 10
+CFLAGS += -DDRAWS_PER_ITERATION=$(DRAWS)
 LIBS = -lpspgu
 
 # Switching INSTRUMENT changes CFLAGS, so run `make clean` between the two
