@@ -107,6 +107,7 @@ nav:
   - Architecture:
       - System architecture: architecture.md
       - Repository structure: repository-structure.md
+      - Acceleration backends: acceleration-backends.md
       - UI and experience: ui.md
       - Decisions:
           - Overview: decisions/README.md

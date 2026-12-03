@@ -44,6 +44,7 @@ When documents disagree, the higher entry wins:
 | [`status.md`](status.md) | Current phase, active sprint, blockers, decisions due and next gate | Living |
 | [`architecture.md`](architecture.md) | Layers, components, data flow, threading, time, quality, USB scheduling, source layout | Proposed |
 | [`repository-structure.md`](repository-structure.md) | Program workspace, Studio source layout, Sprint 0 minimum and sibling checkouts | Living |
+| [`acceleration-backends.md`](acceleration-backends.md) | Hardware-exploiting backend catalogue (CPU, VFPU, GE, ME, DMA, memory, assets, VME, AVC, CSC, crypto) with corrected priorities and the profiler evidence each needs | Living |
 | [`hardware.md`](hardware.md) | Physical PSP/Vita matrix, PSPLink ports, roles, clocks and low-memory profile | Living |
 | [`ui.md`](ui.md) | Navigation, layout, interface states, widgets, visual identity, accessibility | Proposed |
 | [`testing-strategy.md`](testing-strategy.md) | Verification layers, simulator and replay, hardware-in-the-loop, CI | Proposed |
