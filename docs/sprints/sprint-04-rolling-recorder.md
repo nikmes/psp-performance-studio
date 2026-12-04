@@ -1,6 +1,6 @@
 # Sprint 4 — Rolling recorder and crash safety
 
-> **Status:** Ready · **Phase:** 1 · **Dates:** TBD (one week)
+> **Status:** Done · **Phase:** 1 · **Dates:** 2026-11-28
 > **Previous:** [Sprint 3 — Live channel and handshake](sprint-03-live-channel.md) · **Next:** Sprint 5 — Replay, real workload, gate
 
 ## Goal
