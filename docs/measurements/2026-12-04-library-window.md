@@ -61,7 +61,14 @@ the flushed-batch question Sprint 16 may take up.
 - **raylib**: B01/B05/B10 run 200 frames, three timings per run, counts
   `partial` (the library submits its own geometry). CloseWindow is not called:
   files are written before any teardown, so a fault there cannot lose a run.
-- **OSLib**: not implemented in this sprint; the task remains open.
+- **OSLib**: attempted and **blocked**. `oslInit` and `oslInitGfx` return
+  (stages 1–3 of the staged build), then the module faults at the first
+  `oslStartDrawing`/`oslClearScreen` call; nothing is written and the console
+  stays responsive. Tried with single and double buffering, with the VFPU
+  thread attribute, and with `oslStartDrawing`/`oslEndDrawing` around the scene.
+  The likely difference from raylib is that OSLib expects to own module setup
+  and the exit path, which a PSPLink-loaded PRX does not give it; running it as
+  an EBOOT is the next experiment. Recorded as blocked, not as "OSLib is slow".
 
 ## Artifacts
 

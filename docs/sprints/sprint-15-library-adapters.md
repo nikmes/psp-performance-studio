@@ -72,7 +72,7 @@ different `window=` values prints `not comparable`.
 |---|---|---|---|---|---|---|
 | S15-01 | Window experiment and contract | psp+host | M | S14-04 | **Done** | One native run and one library run record all three timings; the 25 % rule picks a window; the result names `display=`, `window=`, `swap=`; an undecidable run writes `contract=violated` with its numbers |
 | S15-02 | raylib-psp adapter, B01/B05/B10 | psp | L | S15-01 | **Done** | The three scenes build against raylib-psp, run 200 frames under the chosen window, and report draw counts or `counts=partial`; B27 stays native-only |
-| S15-03 | OSLib adapter (PSPGL if time) | psp | L | S15-02 | **Open** | OSLib builds and runs B10 under the chosen window, with the `oslInitGfx` result recorded; PSPGL is attempted only if OSLib lands; a missing library is `adapter=absent` with the reason |
+| S15-03 | OSLib adapter (PSPGL if time) | psp | L | S15-02 | **Blocked** | OSLib builds and runs B10 under the chosen window, with the `oslInitGfx` result recorded; PSPGL is attempted only if OSLib lands; a missing library is `adapter=absent` with the reason |
 | S15-04 | Groom Sprint 16 | psp | S | S15-03 | **Done** | Sprint 16 Ready: comparison, baselines, regression detection, Phase 5 gate |
 
 ## Out of scope
@@ -97,7 +97,10 @@ Measured 2026-12-04 — [`../measurements/2026-12-04-library-window.md`](../meas
 - The 25 % rule chose **`window=frame`**: raylib's preswap is 0.5–3.8 % of its frame.
 - Frames are vsync-bound and within 0.2 %; the frame window bounds library overhead to one vblank.
 - `preswap` is **not** comparable across adapters: native's ends after `sceGuSync` (GE completion included), raylib's before `EndDrawing` (submission only). Native clear is the slowest preswap for that reason, raylib clear the fastest.
-- S15-03 (OSLib) is open; the raylib adapter and the contract landed.
+- S15-03 (OSLib) is **blocked**: `oslInit`/`oslInitGfx` succeed, then the first
+  drawing call faults, in both buffer modes and with drawing brackets. The
+  next experiment is an EBOOT build, because OSLib may expect to own module
+  setup; this is recorded as a blocker, not a performance result.
 
 ## Measurement plan
 
