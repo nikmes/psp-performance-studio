@@ -115,6 +115,7 @@ nav:
           - 2026-12-04 VFPU, ME and cache: measurements/2026-12-04-vfpu-me-cache.md
           - 2026-12-04 Phase 4 gate: measurements/2026-12-04-phase-4-gate.md
           - 2026-12-04 Benchmarks, native: measurements/2026-12-04-benchmarks-native.md
+          - 2026-12-04 Library window: measurements/2026-12-04-library-window.md
   - Architecture:
       - System architecture: architecture.md
       - Repository structure: repository-structure.md

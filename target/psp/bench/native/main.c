@@ -14,6 +14,7 @@
  * unchanged. Without INSTRUMENT=1 the counters are 0xFFFFFFFF: not measured.
  */
 
+#include <pspdisplay.h>
 #include <pspkernel.h>
 #include <pspgu.h>
 #include <pspiofilemgr.h>
@@ -31,6 +32,11 @@ PSP_MODULE_INFO("BenchNative", 0, 1, 0);
 
 static unsigned int g_list[8192] __attribute__((aligned(16)));
 static unsigned int g_records[MAX_FRAMES][5];
+static unsigned int g_frame_us[MAX_FRAMES];
+static unsigned int g_preswap_us[MAX_FRAMES];
+static unsigned int g_swap_us[MAX_FRAMES];
+static int g_display_on;
+static int g_vsync_on;
 static char g_text[MAX_FRAMES * 48 + 160];
 
 #ifdef BENCH_INSTRUMENT
@@ -43,6 +49,21 @@ static void write_text(const char *path, const char *text) {
     sceIoWrite(fd, text, (SceSize)strlen(text));
     sceIoClose(fd);
   }
+}
+
+static int request_has(const char *key) {
+  SceUID fd = sceIoOpen(OUT_DIR "/request.txt", PSP_O_RDONLY, 0);
+  if (fd < 0) {
+    return 0;
+  }
+  char text[128];
+  const int len = sceIoRead(fd, text, sizeof(text) - 1);
+  sceIoClose(fd);
+  if (len <= 0) {
+    return 0;
+  }
+  text[len] = '\0';
+  return strstr(text, key) != NULL;
 }
 
 static void read_bench_id(char *out, int width) {
@@ -74,21 +95,27 @@ static void read_bench_id(char *out, int width) {
   }
 }
 
-static void write_frames(const Bench *bench) {
-  int at = snprintf(g_text, sizeof(g_text), "# bench=%s adapter=native frames=%d ge=%s\n",
-                    bench->id, bench->frames, bench->uses_gu ? "gu" : "none");
+static void write_one_frames(const Bench *bench, const char *suffix, const unsigned int *times) {
+  int at = snprintf(g_text, sizeof(g_text), "# bench=%s adapter=native timing=%s ge=%s\n",
+                    bench->id, suffix, bench->uses_gu ? "gu" : "none");
   for (int i = 0; i < bench->frames; ++i) {
     const int written = snprintf(g_text + at, sizeof(g_text) - (size_t)at, "%u %u %u %u %u\n",
-                                 g_records[i][0], g_records[i][1], g_records[i][2],
-                                 g_records[i][3], g_records[i][4]);
+                                 g_records[i][0], times[i], g_records[i][2], g_records[i][3],
+                                 g_records[i][4]);
     if (written <= 0 || (size_t)written >= sizeof(g_text) - (size_t)at) {
       break;
     }
     at += written;
   }
-  char path[64];
-  snprintf(path, sizeof(path), OUT_DIR "/%s-native-frames.txt", bench->id);
+  char path[80];
+  snprintf(path, sizeof(path), OUT_DIR "/%s-native-%s.txt", bench->id, suffix);
   write_text(path, g_text);
+}
+
+static void write_frames(const Bench *bench) {
+  write_one_frames(bench, "frame", g_frame_us);
+  write_one_frames(bench, "preswap", g_preswap_us);
+  write_one_frames(bench, "swap", g_swap_us);
 }
 
 static int bench_thread(SceSize args, void *argp) {
@@ -103,7 +130,23 @@ static int bench_thread(SceSize args, void *argp) {
     return 0;
   }
 
-  if (bench->uses_gu) {
+  g_display_on = request_has("display=on");
+  g_vsync_on = request_has("vsync=on");
+  if (bench->uses_gu && g_display_on) {
+    sceDisplaySetMode(0, 480, 272);
+    sceGuInit();
+    sceGuStart(GU_DIRECT, g_list);
+    sceGuDrawBuffer(GU_PSM_8888, (void *)0, 512);
+    sceGuDispBuffer(480, 272, (void *)0x88000, 512);
+    sceGuOffset(2048 - 240, 2048 - 136);
+    sceGuViewport(2048, 2048, 480, 272);
+    sceGuScissor(0, 0, 480, 272);
+    sceGuEnable(GU_SCISSOR_TEST);
+    bench->setup();
+    sceGuFinish();
+    sceGuSync(GU_SYNC_FINISH, GU_SYNC_WHAT_DONE);
+    sceGuDisplay(GU_TRUE);
+  } else if (bench->uses_gu) {
     sceGuInit();
     sceGuStart(GU_DIRECT, g_list);
     bench->setup();
@@ -132,7 +175,18 @@ static int bench_thread(SceSize args, void *argp) {
     } else {
       bench->frame(i);
     }
+    const unsigned int t_pre = sceKernelGetSystemTimeLow();
+    if (bench->uses_gu && g_display_on) {
+      sceGuSwapBuffers();
+      if (g_vsync_on) {
+        sceDisplayWaitVblankStart();
+      }
+    }
     const unsigned int t1 = sceKernelGetSystemTimeLow();
+
+    g_preswap_us[i] = t_pre - t0;
+    g_swap_us[i] = t1 - t_pre;
+    g_frame_us[i] = t1 - t0;
 
     unsigned int draws = UNINSTRUMENTED;
     unsigned int vertices = UNINSTRUMENTED;
@@ -148,6 +202,9 @@ static int bench_thread(SceSize args, void *argp) {
     g_records[i][4] = teximages;
   }
 
+  if (bench->uses_gu && g_display_on) {
+    sceGuDisplay(GU_FALSE);
+  }
   if (bench->uses_gu) {
     sceGuTerm();
   }
@@ -155,8 +212,10 @@ static int bench_thread(SceSize args, void *argp) {
   write_frames(bench);
 
   char line[96];
-  snprintf(line, sizeof(line), "bench=%s\nadapter=native\ndisplay=off\nge=%s\nframes=%d\n",
-           bench->id, bench->uses_gu ? "gu" : "none", bench->frames);
+  snprintf(line, sizeof(line),
+           "bench=%s\nadapter=native\ndisplay=%s\nvsync=%s\nge=%s\nframes=%d\n", bench->id,
+           g_display_on ? "on" : "off", g_vsync_on ? "on" : "off",
+           bench->uses_gu ? "gu" : "none", bench->frames);
   write_text(OUT_DIR "/result.txt", line);
   return 0;
 }

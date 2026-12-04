@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# bench.sh - run one benchmark on one adapter, import its frames, write results.
+# bench.sh - run one benchmark on one adapter, import its three timings, write results.
 #
-#   PSP_LANE_OWNER=studio-1 scripts/bench.sh --bench B05 --adapter native \
+#   PSP_LANE_OWNER=studio-1 scripts/bench.sh --bench B10 --adapter native --vsync \
 #       --runs 3 --out /home/psp/evidence/benchmarks/2026-12-04
 #
-#   ... --instrument    use the counted build (validates counts, not timing)
-#
-# Adapters: native. Anything else prints adapter=absent: the raylib adapter
-# needs a display and is deferred to Sprint 15.
+# The device writes three frame files per run (frame, preswap, swap). The window
+# rule from Sprint 15 is applied to the library adapter: if preswap is below 25%
+# of frame, the batch is deferred to the swap and the comparable window is the
+# whole frame; otherwise submission is comparable.
 set -euo pipefail
 
-bench=""; adapter=""; runs=3; out=""; instrument=0
+bench=""; adapter=""; runs=3; out=""; instrument=0; vsync=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --bench) bench=$2; shift 2 ;;
@@ -18,19 +18,25 @@ while [ $# -gt 0 ]; do
     --runs) runs=$2; shift 2 ;;
     --out) out=$2; shift 2 ;;
     --instrument) instrument=1; shift ;;
-    *) echo "usage: $0 --bench B01 [--adapter native] [--runs N] [--instrument] --out DIR" >&2; exit 2 ;;
+    --vsync) vsync=1; shift ;;
+    *) echo "usage: $0 --bench B10 [--adapter native|raylib] [--runs N] [--instrument] [--vsync] --out DIR" >&2; exit 2 ;;
   esac
 done
 [ -n "$bench" ] && [ -n "$adapter" ] && [ -n "$out" ] || { echo "bench, adapter and out are required" >&2; exit 2; }
 [ -n "${PSP_LANE_OWNER:-}" ] || { echo "set PSP_LANE_OWNER first" >&2; exit 2; }
 
 mkdir -p "$out"
-if [ "$adapter" != "native" ]; then
-  printf 'bench=%s\nadapter=absent\nreason=raylib requires a display; deferred to Sprint 15\n' \
-    "$bench" > "$out/$bench-$adapter-absent.txt"
-  echo "adapter=absent"
-  exit 0
-fi
+case "$adapter" in
+  native)
+    if [ "$instrument" = "1" ]; then prx=target/psp/bench/native/bench-native-instr.prx
+    else prx=target/psp/bench/native/bench-native-plain.prx; fi ;;
+  raylib)
+    prx=target/psp/bench/raylib/bench-raylib.prx ;;
+  *)
+    printf 'bench=%s\nadapter=absent\nreason=no adapter named %s\n' "$bench" "$adapter" \
+      > "$out/$bench-$adapter-absent.txt"
+    echo "adapter=absent"; exit 0 ;;
+esac
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo"
@@ -38,12 +44,6 @@ source scripts/bench-env.sh
 commit=$(git rev-parse --short HEAD 2>/dev/null || true)
 [ -n "$commit" ] || { echo "bench: no git commit; refusing to write a result" >&2; exit 2; }
 toolchain=$(psp-gcc --version 2>/dev/null | head -1 || echo unknown)
-
-if [ "$instrument" = "1" ]; then
-  prx="target/psp/bench/native/bench-native-instr.prx"
-else
-  prx="target/psp/bench/native/bench-native-plain.prx"
-fi
 [ -f "$prx" ] || { echo "bench: missing $prx (build it first)" >&2; exit 2; }
 
 TOOL=/home/psp/raylib-psp/tools/psp-lane.sh
@@ -51,47 +51,79 @@ PORT=10000; ROOT=/home/psp/psp-lanes/street; BIN=/home/psp/toolchains/pspdev-str
 export PATH="$BIN:$PATH"
 
 "$TOOL" --lane b status | grep -q "free" || { echo "lane b is busy" >&2; exit 4; }
-"$TOOL" --lane b lock --purpose "bench $bench $runs runs" >/tmp/bench-lock.log 2>&1 </dev/null
+"$TOOL" --lane b lock --purpose "bench $bench $adapter $runs" >/tmp/bench-lock.log 2>&1 </dev/null
 cleanup() { "$TOOL" --lane b unlock >/dev/null 2>&1 || true; }
 trap cleanup EXIT INT TERM
 
 D="$ROOT/bench"; mkdir -p "$D"
-frames="$D/$bench-native-frames.txt"
+prxname="bench-$adapter.prx"
+
+p50_of() { # file -> p50 from trace-analyzer frames
+  local file=$1
+  [ -f "$file" ] || { echo "n/a"; return; }
+  "$repo/build/host-debug/tools/cli/psp-studio-cli" capture --frame-times "$file" \
+    --output "/tmp/bench-$(basename "$file").psptrace" >/dev/null
+  "$repo/build/host-debug/tools/trace-analyzer/trace-analyzer" frames \
+    "/tmp/bench-$(basename "$file").psptrace" | tail -1 | sed -E 's/.*p50_us=([0-9]+).*/\1/'
+}
 
 for run in $(seq 1 "$runs"); do
   timeout 15 pspsh -p "$PORT" -e "reset" >/dev/null 2>&1 || true
   sleep 3
-  rm -f "$D/result.txt" "$D/error.txt" "$frames"
-  printf 'bench=%s\n' "$bench" > "$D/request.txt"
-  cp "$prx" "$D/run.prx"
-  timeout 60 pspsh -p "$PORT" -e "./bench/run.prx" >/tmp/bench-load.log 2>&1 || true
+  rm -f "$D/result.txt" "$D/error.txt" "$D/$bench-$adapter-frame.txt" \
+        "$D/$bench-$adapter-preswap.txt" "$D/$bench-$adapter-swap.txt"
+  {
+    echo "bench=$bench"
+    case "$adapter" in
+      native) echo "display=on"; [ "$vsync" = "1" ] && echo "vsync=on" ;;
+    esac
+  } > "$D/request.txt"
+  cp "$prx" "$D/$prxname"
+  timeout 90 pspsh -p "$PORT" -e "./bench/$prxname" >/tmp/bench-load.log 2>&1 || true
 
   waited=0
-  while [ ! -f "$frames" ]; do
+  while [ ! -f "$D/result.txt" ]; do
     sleep 0.1
     waited=$((waited + 1))
-    if [ "$waited" -gt 300 ]; then echo "run $run produced no frames file" >&2; break; fi
+    if [ "$waited" -gt 600 ]; then echo "run $run produced no result.txt" >&2; break; fi
   done
 
-  mkdir -p "$out/$bench-$adapter/run-$run"
-  cp "$frames" "$out/$bench-$adapter/run-$run/" 2>/dev/null || true
-  cp "$D/result.txt" "$out/$bench-$adapter/run-$run/device.txt" 2>/dev/null || true
+  frame=$(p50_of "$D/$bench-$adapter-frame.txt")
+  preswap=$(p50_of "$D/$bench-$adapter-preswap.txt")
+  swap=$(p50_of "$D/$bench-$adapter-swap.txt")
 
-  ./build/host-debug/tools/cli/psp-studio-cli capture --frame-times "$frames" \
-      --output "/tmp/$bench-$run.psptrace" >/dev/null
-  summary=$(./build/host-debug/tools/trace-analyzer/trace-analyzer frames "/tmp/$bench-$run.psptrace" | tail -1)
+  window="submission"
+  if [ "$preswap" != "n/a" ] && [ "$frame" != "n/a" ] && [ "$frame" -gt 0 ] &&
+     [ $((preswap * 100 / frame)) -lt 25 ]; then
+    window="frame"
+  fi
+
+  mkdir -p "$out/$bench-$adapter/run-$run"
+  cp "$D/$bench-$adapter-frame.txt" "$D/$bench-$adapter-preswap.txt" \
+     "$D/$bench-$adapter-swap.txt" "$out/$bench-$adapter/run-$run/" 2>/dev/null || true
   {
     echo "bench=$bench"
     echo "adapter=$adapter"
     echo "run=$run"
     echo "instrumented=$instrument"
-    echo "$summary"
+    echo "display=on"
+    if [ "$adapter" = "raylib" ]; then
+      echo "vsync=on"   # raylib's EndDrawing waits on eglSwapInterval; the swap time confirms it
+    else
+      echo "vsync=$([ "$vsync" = "1" ] && echo on || echo off)"
+    fi
+    echo "window=$window"
+    echo "p50_frame_us=$frame"
+    echo "p50_preswap_us=$preswap"
+    echo "p50_swap_us=$swap"
     echo "model=$BENCH_MODEL"
     echo "cfw=$BENCH_CFW"
     echo "toolchain=$toolchain"
-    echo "library=pspsdk"
+    echo "library=$([ "$adapter" = "raylib" ] && echo raylib || echo pspsdk)"
+    echo "counts=$([ "$adapter" = "raylib" ] && echo partial || echo exact)"
     echo "git_commit=$commit"
     echo "date=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   } > "$out/$bench-$adapter/run-$run/result.txt"
-  echo "run $run: $summary"
+
+  echo "run $run: frame=$frame preswap=$preswap swap=$swap window=$window"
 done
