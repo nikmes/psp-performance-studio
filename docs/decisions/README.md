@@ -27,6 +27,7 @@ An Architecture Decision Record (ADR) captures one decision, the context that fo
 | [0017](0017-flow-control-on-file-channel.md) | Flow control on a file channel: drop and report, credits deferred | Accepted |
 | [0018](0018-sampling-requires-kernel.md) | CPU sampling requires a kernel module; the profiler block is dead | Accepted |
 | [0019](0019-sampling-deferred.md) | PC sampling is deferred; instrumentation is the profiling method | Accepted |
+| [0020](0020-ui-order-model-first.md) | UI order: model and Qt reference front end first; Win32 shell in Phase 7 | Accepted |
 
 ## Status values
 

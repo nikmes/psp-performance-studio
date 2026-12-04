@@ -82,6 +82,12 @@ nav:
           - 17 Vsync-free window: sprints/sprint-17-vsync-free-window.md
       - Interface v1:
           - Overview: sprints/phase-6.md
+          - 18 Presentation model: sprints/sprint-18-presentation-model.md
+          - 19 Instrument widgets: sprints/sprint-19-instrument-widgets.md
+          - 20 Reference shell: sprints/sprint-20-reference-shell.md
+          - 21 GE and timeline: sprints/sprint-21-ge-and-timeline.md
+          - 22 Memory and recorder: sprints/sprint-22-memory-usb-recorder.md
+          - 23 Benchmarks and gate: sprints/sprint-23-benchmarks-console-and-gate.md
       - Interface:
           - Overview: sprints/phase-6.md
       - Platforms:
@@ -147,6 +153,7 @@ nav:
           - ADR-0017 — Flow control on a file channel: decisions/0017-flow-control-on-file-channel.md
           - ADR-0018 — Sampling requires a kernel module: decisions/0018-sampling-requires-kernel.md
           - ADR-0019 — Sampling deferred: decisions/0019-sampling-deferred.md
+          - ADR-0020 — UI order: decisions/0020-ui-order-model-first.md
       - Specifications:
           - Overview: specs/README.md
           - Protocol: specs/protocol.md

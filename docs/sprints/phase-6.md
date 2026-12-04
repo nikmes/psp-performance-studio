@@ -1,27 +1,41 @@
 # Phase 6 — Windows UI v1
 
-> **Status:** Planned · **Indicative sprints:** 18–23 · **Phase definition:** [Phases](../phases.md)
+> **Status:** In progress — 18–19 Ready, 20–23 Blocked on Qt 6 · **Indicative sprints:** 18–23 · **Phase definition:** [Phases](../phases.md)
 
-Ship the native front end as a pure consumer of the core.
+Ship the front end as a pure consumer of the core: the presentation model and
+parity first, then a Qt 6 reference shell. The Win32/Direct2D production shell
+moves to Phase 7 per [ADR-0020](../decisions/0020-ui-order-model-first.md),
+because no Windows environment exists here to build or verify it.
 
 ## Sprint sequence
 
 | Sprint | Focus | Status |
 |---|---|---|
-| 18 | Win32/Direct2D shell, navigation rail, status bar and transport bar | Planned |
-| 19 | Overview and CPU views | Planned |
-| 20 | GE view, frame timeline and capture controls | Planned |
-| 21 | Memory, USB, recorder and replay views | Planned |
-| 22 | Benchmarks, console, modules and system information | Planned |
-| 23 | Accessibility, high-DPI, provenance rendering and Phase 6 gate | Planned |
+| 18 | [Presentation model, provenance and CLI parity](sprint-18-presentation-model.md) | **Ready** |
+| 19 | [Instrument widgets as data and deterministic rendering](sprint-19-instrument-widgets.md) | **Ready** |
+| 20 | [Reference shell, Overview and CPU](sprint-20-reference-shell.md) | **Blocked — Qt 6** |
+| 21 | [GE view, frame timeline and capture controls](sprint-21-ge-and-timeline.md) | **Blocked — after 20** |
+| 22 | [Memory, USB, recorder and replay](sprint-22-memory-usb-recorder.md) | **Blocked — after 21** |
+| 23 | [Benchmarks, console, accessibility and the gate](sprint-23-benchmarks-console-and-gate.md) | **Blocked — after 22** |
 
 ## Phase gate
 
-No view computes its own measurement; CLI/UI parity holds; keyboard operation, high-DPI and provenance rendering are verified; unavailable, estimated, synthetic and stale states are distinct.
+Met by the model, the parity harness, deterministic widget rendering and the Qt
+reference shell:
+
+- no view computes its own measurement, proven by `tools/ui-parity`;
+- CLI/UI parity holds for every view;
+- keyboard operation, high-DPI (100/150/200 %) and provenance rendering are
+  verified with snapshots;
+- unavailable, estimated, synthetic and stale states are distinct.
+
+Win32-specific items (DirectWrite text, UI Automation, DirectComposition) move
+with the production shell to Phase 7 and are listed there.
 
 ## Links
 
 - [Sprint process](README.md)
 - [Phase 5](phase-5.md)
 - [UI and experience](../ui.md)
+- [UI order decision](../decisions/0020-ui-order-model-first.md)
 - [Windows-first decision](../decisions/0003-windows-first-native-ui.md)

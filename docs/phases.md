@@ -237,18 +237,23 @@ The harness and the first two adapters (native GU and raylib-psp) start in Phase
 
 ---
 
-## Phase 6 — Windows UI v1
+## Phase 6 — UI v1 (model and reference front end)
 
-**Goal:** ship the native front end as a pure consumer of the core.
+**Goal:** ship the front end as a pure consumer of the core, with the production
+Win32 shell scheduled in Phase 7 per [ADR-0020](decisions/0020-ui-order-model-first.md).
 
 **Deliverables**
 
-- Win32 + Direct2D + DirectWrite shell with DirectComposition where needed.
+- Toolkit-free presentation model and CLI parity harness in the core.
+- Instrument widgets as geometry and text, rendered deterministically.
+- Qt 6 reference shell with the v1 views; Win32 + Direct2D + DirectWrite shell
+  with DirectComposition moves to Phase 7.
 - Navigation rail and the v1 views defined in [`project-overview.md`](project-overview.md), fed by core snapshots. Remote Screen and the plugin surface are Phase 7.
 - Reusable instrument widgets: LED meters, dot-matrix readouts, oscilloscope graphs, memory map, timeline.
 - Recorder controls, threshold triggers, replay transport and trace browser.
 - Theme system with the documented palette and non-color status encoding.
-- Keyboard navigation and a Windows UI Automation baseline.
+- Keyboard navigation and accessible names on the reference front end; the
+  Windows UI Automation baseline travels with the Win32 shell.
 
 **Exit criteria**
 
