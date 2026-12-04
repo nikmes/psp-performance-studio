@@ -1,6 +1,6 @@
 # Sprint 13 — VFPU, Media Engine, cache and the Phase 4 gate
 
-> **Status:** Ready · **Phase:** 4 · **Dates:** after Sprint 12
+> **Status:** Done · **Phase:** 4 · **Dates:** 2026-12-04
 > **Previous:** [Sprint 12 — Memory map](sprint-12-memory-map.md) · **Next:** Phase 5 — Graphics lab and benchmarks
 
 ## Goal
@@ -49,9 +49,9 @@ feature list.
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
 | S13-01 | VFPU kernel benchmark | psp | M | S12-04 | Ready | Scalar and VFPU results are bit-for-bit equal; three runs each give medians and spreads; ratio reported with both times; FLOP/s and cycles/op labelled derived; transpose excluded and stated |
-| S13-02 | Media Engine availability | psp | S | S13-01 | Ready | `me.txt` records `api_audit=no_sceMe_entry`, `sceMpegInit=<code>`, `custom_me=not_supported`; no claim that any code ran on the ME |
-| S13-03 | Cache verdict | psp | S | S13-02 | Ready | `cache.txt` lists each method tried with its result and ends `cache_misses=unavailable` unless one is validated with numbers; the footprint view is unchanged |
-| S13-04 | Phase 4 gate | all | S | S13-03 | Ready | Gate document labels every Phase 4 metric measured/derived/documented/unavailable, links its evidence, and states what is disabled |
+| S13-02 | Media Engine availability | psp | S | S13-01 | **Done** | `me.txt` records `api_audit=no_sceMe_entry`, `sceMpegInit=<code>`, `custom_me=not_supported`; no claim that any code ran on the ME |
+| S13-03 | Cache verdict | psp | S | S13-02 | **Done** | `cache.txt` lists each method tried with its result and ends `cache_misses=unavailable` unless one is validated with numbers; the footprint view is unchanged |
+| S13-04 | Phase 4 gate | all | S | S13-03 | **Done** | Gate document labels every Phase 4 metric measured/derived/documented/unavailable, links its evidence, and states what is disabled |
 
 ## Out of scope
 
@@ -61,6 +61,18 @@ feature list.
   subsystem initialises; it does not prove a decode.
 - Cache simulation or inferred miss rates.
 - The graphics lab. It starts in Phase 5.
+
+## Results
+
+Measured 2026-12-04 — [`../measurements/2026-12-04-vfpu-me-cache.md`](../measurements/2026-12-04-vfpu-me-cache.md), gate in [`../measurements/2026-12-04-phase-4-gate.md`](../measurements/2026-12-04-phase-4-gate.md):
+
+| Result | Value |
+|---|---|
+| VFPU | **2.92×** over three runs, bit-exact; scalar 370.6 ms vs VFPU 126.8 ms per 100 000 matmuls |
+| VFPU derived | 1 234 vs 422 cycles/matmul at the documented 333 MHz |
+| ME codec start | `sceMpegInit` = `0x8002013A` (`LIBRARY_NOT_YET_LINKED`) |
+| Custom ME | `not_supported`: no `sceMe*` entry point |
+| Cache | probe hung the console; `cache_misses=unavailable`, method rejected as unsafe |
 
 ## Measurement plan
 
@@ -84,10 +96,10 @@ feature list.
 
 ## Definition of Done
 
-- [ ] VFPU benchmark measured, correctness first.
-- [ ] ME and cache verdict files recorded with their attempts.
-- [ ] Gate document with the provenance table.
-- [ ] Sprint 14 (Phase 5) ready.
+- [x] VFPU benchmark measured, correctness first.
+- [x] ME and cache verdicts recorded with their attempts.
+- [x] Gate document with the provenance table.
+- [x] Sprint 14 (Phase 5) ready.
 - [ ] `scripts/ci-local.sh` passes; docs build strict.
 
 ## Links

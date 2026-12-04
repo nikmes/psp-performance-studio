@@ -141,6 +141,9 @@ Use for the Phase 9 transport/privilege spike:
 - On the PSP-1000, check free memory before allocating the ring; fall back to 128–256 KiB and report the actual size.
 - Record external power and clock on both; do not assume 333 MHz.
 - The ARK-5 `power` temperature reading was invalid (`-2147483644`); do not use it as a thermal measurement.
+- **Never load `target/psp/cacheprobe`**: on 2026-12-04 it left the console
+  unresponsive to `reset` and required a power cycle. The cache-miss method is
+  rejected as unsafe; see [`measurements/2026-12-04-vfpu-me-cache.md`](measurements/2026-12-04-vfpu-me-cache.md).
 
 ## 7. Open items
 

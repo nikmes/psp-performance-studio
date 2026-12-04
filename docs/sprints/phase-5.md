@@ -1,6 +1,6 @@
 # Phase 5 — Graphics lab and benchmarks
 
-> **Status:** Planned · **Indicative sprints:** 14–16 · **Phase definition:** [Phases](../phases.md)
+> **Status:** In progress · **Indicative sprints:** 14–16 · **Phase definition:** [Phases](../phases.md)
 
 Turn measurements into reproducible cross-library evidence. The harness and the first two adapters start in Phase 0–1 as a parallel track.
 
@@ -8,7 +8,7 @@ Turn measurements into reproducible cross-library evidence. The harness and the 
 
 | Sprint | Focus | Status |
 |---|---|---|
-| 14 | Harness, native GU and raylib-psp adapters, B01–B30 subset and environment capture | Planned |
+| 14 | [Harness, native GU and raylib-psp adapters](sprint-14-benchmark-harness.md) | **Ready** |
 | 15 | PSPGL, OSLib MODv2 and openTRI adapters; equivalent-workload and best-native modes | Planned |
 | 16 | Cross-library comparison, baselines, CI gates and Phase 5 gate | Planned |
 

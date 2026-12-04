@@ -76,6 +76,7 @@ nav:
           - 13 VFPU and gate: sprints/sprint-13-vfpu-me-cache.md
       - Benchmarks:
           - Overview: sprints/phase-5.md
+          - 14 Benchmark harness: sprints/sprint-14-benchmark-harness.md
       - Interface:
           - Overview: sprints/phase-6.md
       - Platforms:
@@ -109,6 +110,8 @@ nav:
           - 2026-12-04 Timeline: measurements/2026-12-04-timeline.md
           - 2026-12-04 Phase 3 gate: measurements/2026-12-04-phase-3-gate.md
           - 2026-12-04 Memory: measurements/2026-12-04-memory.md
+          - 2026-12-04 VFPU, ME and cache: measurements/2026-12-04-vfpu-me-cache.md
+          - 2026-12-04 Phase 4 gate: measurements/2026-12-04-phase-4-gate.md
   - Architecture:
       - System architecture: architecture.md
       - Repository structure: repository-structure.md
