@@ -47,6 +47,13 @@ if(NOT CMAKE_CROSSCOMPILING)
   add_subdirectory(tools/trace-analyzer)
   add_subdirectory(tools/ui-parity)
 
+  find_package(Qt6 QUIET COMPONENTS Widgets)
+  if(Qt6Widgets_FOUND)
+    add_subdirectory(platform/linux)
+  else()
+    message(STATUS "Qt6 Widgets not found: front-end target skipped")
+  endif()
+
   include(CTest)
   if(BUILD_TESTING)
     add_subdirectory(tests)

@@ -1,6 +1,6 @@
 # Sprint 21 — GE view, frame timeline and capture controls
 
-> **Status:** Blocked — after Sprint 20 · **Phase:** 6 · **Dates:** after Sprint 20
+> **Status:** Ready · **Phase:** 6 · **Dates:** after Sprint 20
 > **Previous:** [Sprint 20 — Reference shell](sprint-20-reference-shell.md) · **Next:** Sprint 22 — Memory, USB, recorder
 
 ## Goal
@@ -31,10 +31,10 @@ user open and step a capture — without the UI computing anything.
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S21-01 | GE table | host | M | S20-04 | Blocked | Rows equal `timeline` output for the evidence trace (200 windows, 2 lists); `no list` rows present; window banner shows the same fields as the trace metadata |
-| S21-02 | Timeline and cursor | host | M | S21-01 | Blocked | Selecting row 42 moves the cursor to 42; stepping moves both views; overlapping spans keep input order |
-| S21-03 | Capture controls | host | S | S21-02 | Blocked | Play/pause/step operate on the loaded trace; jump-to-slowest selects the same index `frames` reports; export writes text with provenance |
-| S21-04 | Window-mismatch guard | host | S | S21-03 | Blocked | A view given rows with two different `window=` values prints `not comparable` and disables the ratio; tested with a constructed mix |
+| S21-01 | GE table | host | M | S20-04 | Ready | Rows equal `timeline` output for the evidence trace (200 windows, 2 lists); `no list` rows present; window banner shows the same fields as the trace metadata |
+| S21-02 | Timeline and cursor | host | M | S21-01 | Ready | Selecting row 42 moves the cursor to 42; stepping moves both views; overlapping spans keep input order |
+| S21-03 | Capture controls | host | S | S21-02 | Ready | Play/pause/step operate on the loaded trace; jump-to-slowest selects the same index `frames` reports; export writes text with provenance |
+| S21-04 | Window-mismatch guard | host | S | S21-03 | Ready | A view given rows with two different `window=` values prints `not comparable` and disables the ratio; tested with a constructed mix |
 
 ## Out of scope
 

@@ -33,6 +33,20 @@ CAP="$repo_root/build/host-debug/tools/cli/psp-studio-cli"
 "$UI" --cli "$CLI" counts "$repo_root/tests/fixtures/ui/counters.txt" >/dev/null
 "$UI" --cli "$CLI" memory "$repo_root/tests/fixtures/ui/memory.txt" >/dev/null
 
+step "ui smoke: parity, self-test and an offscreen snapshot"
+UI_APP="$repo_root/build/host-debug/platform/linux/psp-studio-ui"
+if [ -x "$UI_APP" ]; then
+  parity=$(QT_QPA_PLATFORM=offscreen "$UI_APP" --open "$repo_root/tests/fixtures/ui/frames.txt" --parity)
+  echo "$parity" | grep -q '^iterations=3$'
+  echo "$parity" | grep -q '^p50_us=35$'
+  QT_QPA_PLATFORM=offscreen "$UI_APP" --open "$repo_root/tests/fixtures/ui/frames.txt" --self-test >/dev/null
+  QT_QPA_PLATFORM=offscreen "$UI_APP" --open "$repo_root/tests/fixtures/ui/frames.txt" \
+      --snapshot /tmp/psp-studio-ui-smoke.png 2>/dev/null
+  test -s /tmp/psp-studio-ui-smoke.png
+else
+  echo "SKIP ui app (Qt not available)"
+fi
+
 step "docs: strict build"
 mkdocs build --strict
 

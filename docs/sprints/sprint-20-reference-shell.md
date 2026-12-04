@@ -1,6 +1,6 @@
 # Sprint 20 — Reference shell, Overview and CPU
 
-> **Status:** Blocked — needs Qt 6 installed · **Phase:** 6 · **Dates:** after Sprint 19
+> **Status:** Done · **Phase:** 6 · **Dates:** 2026-12-04
 > **Previous:** [Sprint 19 — Instrument widgets](sprint-19-instrument-widgets.md) · **Next:** Sprint 21 — GE view and timeline
 
 ## Goal
@@ -9,12 +9,11 @@ Stand up the reference front end: one window, the navigation rail, the status an
 transport bars, and the first two views — all reading the Sprint 18 model, with
 no measurement code in the UI.
 
-## Blocked on
+## Toolkit
 
-Qt 6 (`qt6-base-dev`, `qt6-tools`) is not installed on this machine
-(`qmake6` and `pkg-config Qt6Widgets` both absent). The sprint is written and
-ready; it starts the moment the toolkit is present. Until then its state is
-**Blocked**, not "in progress".
+Qt 6.4.2 was installed during this sprint (`qt6-base-dev`,
+`qt6-base-dev-tools`), with the offscreen platform plugin. The blocker recorded
+in the sprint's first draft is closed.
 
 ## Readiness
 
@@ -49,6 +48,19 @@ ready; it starts the moment the toolkit is present. Until then its state is
 | S20-02 | Overview view | host | M | S20-01 | Blocked | Values equal the model for the chosen file; provenance text is visible for each metric; a missing source shows an explanation, not zero |
 | S20-03 | CPU hotpaths view | host | M | S20-02 | Blocked | Table matches `trace-analyzer counts` row for row; sorting is stable; empty state says what is missing |
 | S20-04 | Keyboard, DPI and snapshots | host | M | S20-03 | Blocked | Keyboard-only traversal reaches every primary action; snapshots at 1.0/1.5/2.0 render without clipping; `--parity` matches the CLI |
+
+## Results
+
+Verified 2026-12-04 — [`../measurements/2026-12-04-ui-smoke.md`](../measurements/2026-12-04-ui-smoke.md):
+
+- The app builds against Qt 6.4.2 and runs offscreen; `--parity` matches
+  `trace-analyzer frames` on every field (p50 16 682 µs, p99 16 688, slowest
+  index 53), which is the parity contract.
+- Self-test: 12 rail destinations, only Overview and CPU enabled, the ten
+  others disabled with their reason; page switching works.
+- Snapshots at 1.0/1.5/2.0 scale factors render without clipping
+  (71/129/183 KB) and the CPU page displays the counts table.
+- `scripts/ci-local.sh` runs the UI parity, self-test and a snapshot smoke.
 
 ## Out of scope
 
