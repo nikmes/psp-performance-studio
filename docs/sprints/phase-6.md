@@ -1,6 +1,6 @@
 # Phase 6 — Windows UI v1
 
-> **Status:** In progress — 23 Ready · **Indicative sprints:** 18–23 · **Phase definition:** [Phases](../phases.md)
+> **Status:** Done · **Indicative sprints:** 18–23 · **Phase definition:** [Phases](../phases.md)
 
 Ship the front end as a pure consumer of the core: the presentation model and
 parity first, then a Qt 6 reference shell. The Win32/Direct2D production shell
@@ -16,7 +16,7 @@ because no Windows environment exists here to build or verify it.
 | 20 | [Reference shell, Overview and CPU](sprint-20-reference-shell.md) | **Done** |
 | 21 | [GE view, frame timeline and capture controls](sprint-21-ge-and-timeline.md) | **Done** |
 | 22 | [Memory, USB, recorder and replay](sprint-22-memory-usb-recorder.md) | **Done** |
-| 23 | [Benchmarks, console, accessibility and the gate](sprint-23-benchmarks-console-and-gate.md) | **Ready** |
+| 23 | [Benchmarks, console, accessibility and the gate](sprint-23-benchmarks-console-and-gate.md) | **Done** |
 
 ## Phase gate
 
@@ -31,6 +31,10 @@ reference shell:
 
 Win32-specific items (DirectWrite text, UI Automation, DirectComposition) move
 with the production shell to Phase 7 and are listed there.
+
+## Gate evidence
+
+[`../measurements/2026-12-04-phase-6-gate.md`](../measurements/2026-12-04-phase-6-gate.md) — passed with four recorded gaps (`stale` and `synthetic` not surfaced, DPI clipping manual, Win32 deferred to Phase 7).
 
 ## Links
 

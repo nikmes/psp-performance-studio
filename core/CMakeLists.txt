@@ -19,6 +19,7 @@ add_library(
     src/analysis/timeline_join.cpp
     src/analysis/usb.cpp
     src/analysis/recording.cpp
+    src/analysis/bench_results.cpp
     src/ui/presentation.cpp
     src/ui/widgets.cpp
     src/sim/simulator.cpp

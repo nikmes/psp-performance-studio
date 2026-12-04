@@ -9,6 +9,7 @@
 #include <optional>
 #include <vector>
 
+#include "pspstudio/analysis/bench_results.hpp"
 #include "pspstudio/counters/counters.hpp"
 #include "pspstudio/ge/list_file.hpp"
 #include "pspstudio/mem/report.hpp"
@@ -38,6 +39,9 @@ Usage:
   trace-analyzer counts <file>    Rank instrumented functions by cost. Lines
                                   are `name calls ticks_us`; malformed lines are
                                   counted, never dropped.
+  trace-analyzer bench <results-dir> [--baseline <dir>]
+                                  Median benchmark rows, or verdicts against a
+                                  baseline directory.
   trace-analyzer memory <memory.txt> [--allocations <allocations.txt>]
                                   Print a memmap inventory and, when given, an
                                   allocprobe report; unknown and malformed lines
@@ -410,6 +414,48 @@ bool is_allocation_key(const std::string& key) {
     }
   }
   return key.rfind("bucket_", 0) == 0;
+}
+
+int bench(const std::string& root, int argc, char** argv) {
+  std::string baseline;
+  for (int i = 3; i < argc; ++i) {
+    const std::string arg = argv[i];
+    if (arg == "--baseline" && i + 1 < argc) {
+      baseline = argv[++i];
+    } else {
+      std::cerr << "bench: unknown option " << arg << "\n";
+      return 2;
+    }
+  }
+  std::string error;
+  if (baseline.empty()) {
+    std::vector<pspstudio::analysis::BenchRow> rows;
+    if (!pspstudio::analysis::load_results(root, rows, error)) {
+      std::cerr << "bench: " << error << "\n";
+      return kExitFailure;
+    }
+    for (const auto& row : rows) {
+      std::cout << "bench=" << row.bench << " adapter=" << row.adapter
+                << " window=" << row.window << " preswap_us=" << row.preswap_us
+                << " frame_us=" << row.frame_us << " runs=" << row.runs << "\n";
+    }
+    return 0;
+  }
+  pspstudio::analysis::BenchComparison comparison;
+  if (!pspstudio::analysis::compare_benchmarks(root, baseline, comparison, error)) {
+    std::cerr << "bench: " << error << "\n";
+    return kExitFailure;
+  }
+  for (const auto& row : comparison.rows) {
+    std::cout << "bench=" << row.row.bench << " adapter=" << row.row.adapter
+              << " baseline=" << row.baseline_preswap_us
+              << " new=" << row.row.preswap_us << " delta=" << row.delta_percent
+              << " verdict=" << pspstudio::analysis::to_string(row.kind) << "\n";
+  }
+  if (comparison.mixed_benchmarks != 0) {
+    std::cout << "mixed_benchmarks=" << comparison.mixed_benchmarks << "\n";
+  }
+  return 0;
 }
 
 int memory(const std::string& path, int argc, char** argv) {
@@ -814,6 +860,9 @@ int main(int argc, char** argv) {
   }
   if (args[0] == "frames") {
     return frames(args[1]);
+  }
+  if (args[0] == "bench") {
+    return bench(args[1], argc, argv);
   }
   if (args[0] == "memory") {
     return memory(args[1], argc, argv);

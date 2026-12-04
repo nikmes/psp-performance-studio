@@ -1,0 +1,12 @@
+bench=B01
+adapter=native
+run=1
+window=frame
+p50_frame_us=16682
+p50_preswap_us=452
+model=PSP Street (E1000), 64 MB
+cfw=ARK-5
+toolchain=psp-gcc 15.2.0
+library=pspsdk
+git_commit=fixture
+date=2026-12-04T00:00:00Z

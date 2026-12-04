@@ -18,9 +18,12 @@
 #include <QFontDatabase>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QKeyEvent>
+#include <QLineEdit>
 #include <QListWidget>
 #include <QMainWindow>
 #include <QPainter>
+#include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSlider>
 #include <QStackedWidget>
@@ -32,6 +35,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <span>
 #include <filesystem>
 #include <cstdlib>
 #include <fstream>
@@ -42,12 +46,14 @@
 #include <vector>
 
 #include "pspstudio/analysis/frames.hpp"
+#include "pspstudio/analysis/bench_results.hpp"
 #include "pspstudio/analysis/recording.hpp"
 #include "pspstudio/analysis/timeline_join.hpp"
 #include "pspstudio/analysis/usb.hpp"
 #include "pspstudio/mem/report.hpp"
 #include "pspstudio/counters/counters.hpp"
 #include "pspstudio/trace/frame_times.hpp"
+#include "pspstudio/trace/samples.hpp"
 #include "pspstudio/trace/timeline.hpp"
 #include "pspstudio/ui/presentation.hpp"
 
@@ -60,6 +66,11 @@ struct Options {
   std::string memory_file;
   std::string allocations_file;
   std::string usb_file;
+  std::string benchmarks_dir;
+  std::string baseline_dir;
+  std::string modules_file;
+  std::string system_file;
+  std::string log_file;
   std::string snapshot;
   int page = 0;
   bool parity = false;
@@ -82,6 +93,16 @@ Options parse_options(int argc, char** argv) {
       options.allocations_file = argv[++i];
     } else if (arg == "--usb" && i + 1 < argc) {
       options.usb_file = argv[++i];
+    } else if (arg == "--benchmarks" && i + 1 < argc) {
+      options.benchmarks_dir = argv[++i];
+    } else if (arg == "--baseline" && i + 1 < argc) {
+      options.baseline_dir = argv[++i];
+    } else if (arg == "--modules" && i + 1 < argc) {
+      options.modules_file = argv[++i];
+    } else if (arg == "--system" && i + 1 < argc) {
+      options.system_file = argv[++i];
+    } else if (arg == "--log" && i + 1 < argc) {
+      options.log_file = argv[++i];
     } else if (arg == "--snapshot" && i + 1 < argc) {
       options.snapshot = argv[++i];
     } else if (arg == "--page" && i + 1 < argc) {
@@ -389,6 +410,198 @@ QWidget* make_recorder(const pspstudio::analysis::RecordingSummary* recording,
   return page;
 }
 
+
+QWidget* make_benchmarks(const std::string& results_dir, const std::string& baseline_dir) {
+  using namespace pspstudio::ui;
+  auto* page = new QWidget;
+  auto* layout = new QVBoxLayout(page);
+  auto* title = new QLabel("BENCHMARKS");
+  QFont title_font = title->font();
+  title_font.setBold(true);
+  title->setFont(title_font);
+  layout->addWidget(title);
+
+  pspstudio::analysis::BenchComparison comparison;
+  std::string error;
+  const bool with_baseline = !baseline_dir.empty();
+  if (results_dir.empty()) {
+    layout->addWidget(new QLabel(QString::fromStdString(
+        "no results: pass --benchmarks <dir>. " + provenance_label(Provenance::unavailable))));
+    return page;
+  }
+  if (with_baseline) {
+    if (!pspstudio::analysis::compare_benchmarks(results_dir, baseline_dir, comparison, error)) {
+      layout->addWidget(new QLabel(QString::fromStdString(error)));
+      return page;
+    }
+  } else {
+    std::vector<pspstudio::analysis::BenchRow> rows;
+    if (!pspstudio::analysis::load_results(results_dir, rows, error)) {
+      layout->addWidget(new QLabel(QString::fromStdString(error)));
+      return page;
+    }
+    for (const auto& row : rows) {
+      pspstudio::analysis::BenchVerdict verdict;
+      verdict.row = row;
+      comparison.rows.push_back(verdict);
+    }
+  }
+
+  if (comparison.mixed_benchmarks != 0) {
+    layout->addWidget(new QLabel(QString::fromStdString(
+        std::to_string(comparison.mixed_benchmarks) +
+        " benchmark(s) mix windows and print not comparable " +
+        provenance_label(Provenance::unavailable))));
+  }
+
+  auto* table = new QTableWidget(static_cast<int>(comparison.rows.size()), 7);
+  table->setHorizontalHeaderLabels(
+      {"bench", "adapter", "window", "preswap_us", "frame_us", "verdict", "delta"});
+  table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+  table->setAccessibleName("benchmark table");
+  for (int i = 0; i < static_cast<int>(comparison.rows.size()); ++i) {
+    const auto& verdict = comparison.rows[static_cast<std::size_t>(i)];
+    table->setItem(i, 0, new QTableWidgetItem(QString::fromStdString(verdict.row.bench)));
+    table->setItem(i, 1, new QTableWidgetItem(QString::fromStdString(verdict.row.adapter)));
+    table->setItem(i, 2, new QTableWidgetItem(QString::fromStdString(verdict.row.window)));
+    table->setItem(i, 3, new QTableWidgetItem(QString::number(verdict.row.preswap_us)));
+    table->setItem(i, 4, new QTableWidgetItem(QString::number(verdict.row.frame_us)));
+    table->setItem(i, 5, new QTableWidgetItem(
+                              QString::fromUtf8(pspstudio::analysis::to_string(verdict.kind))));
+    table->setItem(i, 6, new QTableWidgetItem(
+                              verdict.kind == pspstudio::analysis::BenchVerdict::Kind::incomparable ||
+                                      verdict.kind == pspstudio::analysis::BenchVerdict::Kind::missing
+                                  ? "-"
+                                  : QString::number(verdict.delta_percent) + "%"));
+  }
+  table->resizeColumnsToContents();
+  layout->addWidget(table, 1);
+  layout->addWidget(new QLabel(
+      QString::fromStdString("no winner is declared; rows show numbers, windows and deltas " +
+                             provenance_label(Provenance::documented))));
+  return page;
+}
+
+QWidget* make_modules(const std::string& samples_file) {
+  using namespace pspstudio::ui;
+  auto* page = new QWidget;
+  auto* layout = new QVBoxLayout(page);
+  auto* title = new QLabel("MODULES");
+  QFont title_font = title->font();
+  title_font.setBold(true);
+  title->setFont(title_font);
+  layout->addWidget(title);
+  if (samples_file.empty()) {
+    layout->addWidget(new QLabel(QString::fromStdString(
+        "no module table: pass --modules <samples.bin>. " +
+        provenance_label(Provenance::unavailable))));
+    return page;
+  }
+  const std::string bytes = read_file(samples_file);
+  if (bytes.empty()) {
+    layout->addWidget(new QLabel(QString::fromStdString(
+        "cannot read " + samples_file + " " + provenance_label(Provenance::unavailable))));
+    return page;
+  }
+  const auto span = std::span<const std::byte>(
+      reinterpret_cast<const std::byte*>(bytes.data()), bytes.size());
+  std::string error;
+  const auto file = pspstudio::trace::SamplesFile::parse(span, error);
+  if (!file.has_value()) {
+    layout->addWidget(new QLabel(QString::fromStdString(error)));
+    return page;
+  }
+  auto* table = new QTableWidget(static_cast<int>(file->modules.size()), 3);
+  table->setHorizontalHeaderLabels({"name", "base", "size"});
+  table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+  table->setAccessibleName("module table");
+  for (int i = 0; i < static_cast<int>(file->modules.size()); ++i) {
+    const auto& module = file->modules[static_cast<std::size_t>(i)];
+    table->setItem(i, 0, new QTableWidgetItem(QString::fromStdString(module.name)));
+    table->setItem(i, 1, new QTableWidgetItem(QString::number(module.base, 16)));
+    table->setItem(i, 2, new QTableWidgetItem(QString::number(module.size)));
+  }
+  table->resizeColumnsToContents();
+  layout->addWidget(table, 1);
+  layout->addWidget(new QLabel(QString::fromStdString(
+      std::to_string(file->modules.size()) + " modules " + provenance_label(Provenance::measured))));
+  return page;
+}
+
+QWidget* make_system(const std::string& result_file) {
+  using namespace pspstudio::ui;
+  auto* page = new QWidget;
+  auto* layout = new QVBoxLayout(page);
+  auto* title = new QLabel("SYSTEM INFORMATION");
+  QFont title_font = title->font();
+  title_font.setBold(true);
+  title->setFont(title_font);
+  layout->addWidget(title);
+  if (result_file.empty()) {
+    layout->addWidget(new QLabel(QString::fromStdString(
+        "no system block: pass --system <result.txt>. " +
+        provenance_label(Provenance::unavailable))));
+    return page;
+  }
+  const auto values = pspstudio::mem::parse_report(read_file(result_file));
+  const char* keys[] = {"model", "cfw", "toolchain", "library", "git_commit", "date"};
+  for (const char* key : keys) {
+    const auto* value = pspstudio::mem::find(values, key);
+    layout->addWidget(new QLabel(QString::fromStdString(
+        std::string(key) + ": " + (value != nullptr ? *value : "unknown") + " " +
+        provenance_label(value != nullptr ? Provenance::measured : Provenance::unavailable))));
+  }
+  layout->addStretch(1);
+  return page;
+}
+
+QWidget* make_console(const std::string& log_file) {
+  using namespace pspstudio::ui;
+  auto* page = new QWidget;
+  auto* layout = new QVBoxLayout(page);
+  auto* title = new QLabel("PSPLINK CONSOLE (READ ONLY)");
+  QFont title_font = title->font();
+  title_font.setBold(true);
+  title->setFont(title_font);
+  layout->addWidget(title);
+  if (log_file.empty()) {
+    layout->addWidget(new QLabel(QString::fromStdString(
+        "no log loaded: pass --log <file>. " + provenance_label(Provenance::unavailable))));
+    return page;
+  }
+  auto* search = new QLineEdit;
+  search->setPlaceholderText("search");
+  search->setAccessibleName("log search");
+  auto* reload = new QPushButton("Reload");
+  reload->setAccessibleName("reload log");
+  auto* row = new QHBoxLayout;
+  row->addWidget(search, 1);
+  row->addWidget(reload);
+  layout->addLayout(row);
+  auto* view = new QPlainTextEdit;
+  view->setReadOnly(true);
+  view->setAccessibleName("console output");
+  layout->addWidget(view, 1);
+
+  const auto load = [view, log_file](const QString& filter) {
+    std::ifstream in(log_file);
+    std::stringstream stream;
+    std::string line;
+    const std::string needle = filter.toStdString();
+    while (std::getline(in, line)) {
+      if (!needle.empty() && line.find(needle) == std::string::npos) continue;
+      stream << line << '\n';
+    }
+    view->setPlainText(QString::fromStdString(stream.str()));
+  };
+  load("");
+  QObject::connect(search, &QLineEdit::textChanged, view, [load](const QString& text) {
+    load(text);
+  });
+  QObject::connect(reload, &QPushButton::clicked, view, [load]() { load(""); });
+  return page;
+}
+
 /// Timeline strip: one x-scale, build and wait spans per window, list markers.
 class TimelineStrip : public QWidget {
  public:
@@ -604,6 +817,10 @@ class MainWindow : public QMainWindow {
     pages_->addWidget(make_usb(usb, options.timeline_file));
     pages_->addWidget(
         make_recorder(recording, joined != nullptr ? &joined->windows : nullptr));
+    pages_->addWidget(make_benchmarks(options.benchmarks_dir, options.baseline_dir));
+    pages_->addWidget(make_modules(options.modules_file));
+    pages_->addWidget(make_system(options.system_file));
+    pages_->addWidget(make_console(options.log_file));
     body->addWidget(pages_, 1);
     outer->addLayout(body, 1);
 
@@ -640,9 +857,14 @@ class MainWindow : public QMainWindow {
          usb != nullptr ? "" : "unavailable: pass --usb <file>"},
         {"Recorder", recording != nullptr ? 5 : -1,
          recording != nullptr ? "" : "unavailable: pass --timeline <trace>"},
-        {"Benchmarks", -1, "unavailable: not implemented in this sprint"},
-        {"Modules & Threads", -1, "unavailable: not implemented in this sprint"},
-        {"System Information", -1, "unavailable: not implemented in this sprint"}};
+        {"Benchmarks", options.benchmarks_dir.empty() ? -1 : 6,
+         options.benchmarks_dir.empty() ? "unavailable: pass --benchmarks <dir>" : ""},
+        {"Console", options.log_file.empty() ? -1 : 9,
+         options.log_file.empty() ? "unavailable: pass --log <file>" : ""},
+        {"Modules & Threads", options.modules_file.empty() ? -1 : 7,
+         options.modules_file.empty() ? "unavailable: pass --modules <samples.bin>" : ""},
+        {"System Information", options.system_file.empty() ? -1 : 8,
+         options.system_file.empty() ? "unavailable: pass --system <result.txt>" : ""}};
     for (const auto& destination : destinations) {
       auto* item = new QListWidgetItem(destination.name);
       if (destination.page < 0) {
@@ -655,6 +877,7 @@ class MainWindow : public QMainWindow {
       }
       rail_->addItem(item);
     }
+    rail_->setAccessibleName("navigation rail");
     rail_->setCurrentRow(0);
     connect(rail_, &QListWidget::currentRowChanged, this, [this](int row) {
       if (row < 0) return;
@@ -687,6 +910,13 @@ class MainWindow : public QMainWindow {
     return false;
   }
   GraphicsPage* graphics() const { return graphics_; }
+  bool keyboard_down_moves_rail() {
+    rail_->setFocus();
+    const int before = rail_->currentRow();
+    QKeyEvent event(QEvent::KeyPress, Qt::Key_Down, Qt::NoModifier);
+    QApplication::sendEvent(rail_, &event);
+    return rail_->currentRow() != before;
+  }
 
  private:
   QListWidget* rail_;
@@ -786,6 +1016,44 @@ int main(int argc, char** argv) {
                 << "recorder_records=" << recording.trace.records << "\n"
                 << "recorder_drops=" << recording.trace.drops << "\n";
     }
+    if (!options.benchmarks_dir.empty()) {
+      pspstudio::analysis::BenchComparison comparison;
+      std::string bench_error;
+      const std::string baseline =
+          options.baseline_dir.empty() ? options.benchmarks_dir : options.baseline_dir;
+      if (pspstudio::analysis::compare_benchmarks(options.benchmarks_dir, baseline, comparison,
+                                                  bench_error)) {
+        std::size_t fails = 0;
+        for (const auto& row : comparison.rows) {
+          if (row.kind == pspstudio::analysis::BenchVerdict::Kind::fail) ++fails;
+        }
+        std::cout << "bench_rows=" << comparison.rows.size() << "\n"
+                  << "bench_fail=" << fails << "\n"
+                  << "bench_mixed=" << comparison.mixed_benchmarks << "\n";
+      }
+    }
+    if (!options.modules_file.empty()) {
+      const std::string bytes = read_file(options.modules_file);
+      const auto span = std::span<const std::byte>(
+          reinterpret_cast<const std::byte*>(bytes.data()), bytes.size());
+      std::string module_error;
+      const auto file = pspstudio::trace::SamplesFile::parse(span, module_error);
+      if (file.has_value()) {
+        std::cout << "modules=" << file->modules.size() << "\n";
+      }
+    }
+    if (!options.system_file.empty()) {
+      const auto values = pspstudio::mem::parse_report(read_file(options.system_file));
+      const auto* model = pspstudio::mem::find(values, "model");
+      std::cout << "system_model=" << (model != nullptr ? *model : "unknown") << "\n";
+    }
+    if (!options.log_file.empty()) {
+      std::istringstream stream(read_file(options.log_file));
+      std::string line;
+      std::size_t lines = 0;
+      while (std::getline(stream, line)) ++lines;
+      std::cout << "log_lines=" << lines << "\n";
+    }
     return 0;
   }
 
@@ -806,11 +1074,14 @@ int main(int argc, char** argv) {
       std::cout << (ok ? "ok " : "FAIL ") << what << "\n";
       if (!ok) ++failed;
     };
-    check(window.rail_count() == 12, "rail has 12 destinations");
-    const int expected_enabled = 2 + (has_timeline ? 2 : 0) + (has_memory ? 1 : 0) +
-                                 (has_usb ? 1 : 0);
+    const int expected_enabled =
+        2 + (has_timeline ? 2 : 0) + (has_memory ? 1 : 0) + (has_usb ? 1 : 0) +
+        (options.benchmarks_dir.empty() ? 0 : 1) + (options.modules_file.empty() ? 0 : 1) +
+        (options.system_file.empty() ? 0 : 1) + (options.log_file.empty() ? 0 : 1);
+    check(window.rail_count() == 13, "rail has 13 destinations");
     check(window.enabled_count() == expected_enabled, "enabled destinations match sources");
-    check(window.page_count() == 6, "six pages exist, unavailable ones explain themselves");
+    check(window.page_count() == 10, "ten pages exist, unavailable ones explain themselves");
+    check(window.keyboard_down_moves_rail(), "a Down key event moves the rail selection");
     check(window.switch_to(1), "selecting CPU switches the page");
     check(window.switch_to(0), "selecting Overview switches back");
     if (window.graphics() != nullptr) {

@@ -54,7 +54,22 @@ if [ -x "$UI_APP" ]; then
   echo "$memory_parity" | grep -q '^memory_free_before=786432$'
   QT_QPA_PLATFORM=offscreen "$UI_APP" --open "$repo_root/tests/fixtures/ui/frames.txt" \
       --memory "$repo_root/tests/fixtures/ui/memory.txt" \
-      --usb "$repo_root/tests/fixtures/ui/usb.txt" --self-test >/dev/null
+      --usb "$repo_root/tests/fixtures/ui/usb.txt" \
+      --benchmarks "$repo_root/tests/fixtures/bench" \
+      --baseline "$repo_root/tests/fixtures/baseline" \
+      --modules "$repo_root/tests/fixtures/ui/modules.bin" \
+      --system "$repo_root/tests/fixtures/ui/system.txt" \
+      --log "$repo_root/tests/fixtures/ui/log.txt" --self-test >/dev/null
+  final_parity=$(QT_QPA_PLATFORM=offscreen "$UI_APP" \
+      --open "$repo_root/tests/fixtures/ui/frames.txt" \
+      --benchmarks "$repo_root/tests/fixtures/bench" \
+      --baseline "$repo_root/tests/fixtures/baseline" \
+      --modules "$repo_root/tests/fixtures/ui/modules.bin" \
+      --system "$repo_root/tests/fixtures/ui/system.txt" \
+      --log "$repo_root/tests/fixtures/ui/log.txt" --parity)
+  echo "$final_parity" | grep -q '^bench_rows=1$'
+  echo "$final_parity" | grep -q '^modules=2$'
+  echo "$final_parity" | grep -q '^log_lines=3$'
   QT_QPA_PLATFORM=offscreen "$UI_APP" --open "$repo_root/tests/fixtures/ui/frames.txt" \
       --snapshot /tmp/psp-studio-ui-smoke.png 2>/dev/null
   test -s /tmp/psp-studio-ui-smoke.png

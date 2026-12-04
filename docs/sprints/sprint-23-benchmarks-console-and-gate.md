@@ -1,6 +1,6 @@
 # Sprint 23 — Benchmarks, console, modules, accessibility and the Phase 6 gate
 
-> **Status:** Ready · **Phase:** 6 · **Dates:** after Sprint 22
+> **Status:** Done · **Phase:** 6 · **Dates:** 2026-12-04
 > **Previous:** [Sprint 22 — Memory, USB, recorder](sprint-22-memory-usb-recorder.md) · **Next:** Phase 7 — platforms and the Win32 shell
 
 ## Goal
@@ -44,6 +44,24 @@ the parity gate — or record precisely what is not met.
 | S23-02 | Console, modules, system | host | M | S23-01 | Ready | Console loads `--log`, searches and reloads; module rows equal the `PSPSAMP1` table (name/base/size); system block equals the result file's environment keys, with `unknown` for gaps |
 | S23-03 | Accessibility and DPI | host | M | S23-02 | Ready | A `QKeyEvent` sequence moves the rail and returns; accessible names non-empty for every enabled control; snapshots at 1.0/1.5/2.0 archived, clipping reviewed and recorded |
 | S23-04 | Provenance audit and Phase 6 gate | all | M | S23-03 | Ready | Audit matrix names which views render each state and proves no numeric cell carries `unavailable`; parity holds for frames, counts, memory, timeline and benchmarks; gate lists counterparts, evidence and unverified items |
+
+## Results
+
+Verified 2026-12-04 — [`../measurements/2026-12-04-phase-6-gate.md`](../measurements/2026-12-04-phase-6-gate.md):
+
+- **Benchmarks page**: core comparison, rows with window and verdict, "no
+  winner" note, mixed-window count; verdicts and deltas identical to
+  `bench-regress` on fixtures and to `trace-analyzer bench` on the Phase 5
+  results.
+- **Console, modules, system**: read-only log with search and reload (3 lines on
+  the fixture), module table (2 rows from `PSPSAMP1`), environment block with
+  `unknown` for missing keys.
+- **Accessibility**: a real `QKeyEvent` moves the rail; accessible names on rail,
+  tables, search, buttons, slider.
+- **DPI**: snapshots at 1.0/1.5/2.0 archived; clipping reviewed manually.
+- **Provenance**: four of six states rendered; `stale` and `synthetic` absent
+  with reasons recorded in the gate.
+- `ci-local.sh` runs the full fixture set through parity and self-test.
 
 ## Out of scope
 
