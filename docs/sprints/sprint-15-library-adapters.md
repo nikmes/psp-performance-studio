@@ -1,72 +1,114 @@
-# Sprint 15 — raylib, PSPGL, OSLib and the display-mode decision
+# Sprint 15 — raylib, OSLib, PSPGL and the display-mode experiment
 
 > **Status:** Ready · **Phase:** 5 · **Dates:** after Sprint 14
 > **Previous:** [Sprint 14 — Harness and native adapter](sprint-14-benchmark-harness.md) · **Next:** Sprint 16 — Cross-library comparison and Phase 5 gate
 
 ## Goal
 
-Add the library adapters — starting with the one Sprint 14 could not do — and
-settle how a library that needs a display is compared with one that does not.
+Add the library adapters and settle, by measurement rather than assumption, which
+part of a frame is comparable between an adapter that never touches the display
+and one that must.
 
 ## The problem Sprint 14 found
 
-raylib-psp's PSP platform ends a frame with `eglSwapBuffers`. It cannot render
-offscreen, so it cannot be timed in the same window as the native adapter, which
-never touches the display. Comparing them without saying so would compare a
-frame that waits for a screen with one that does not.
+raylib-psp ends a frame with `eglSwapBuffers`; it cannot render offscreen. But
+there is a second, quieter problem: raylib batches geometry and flushes it at a
+point this repository has not established. Timing "up to the last draw call" may
+measure bookkeeping, not submission. Sprint 14 assumed the flush was before the
+swap; that assumption does not belong in a contract.
 
-## Decision
+## Readiness
 
-**Both adapters use the display, at the same mode, with swap excluded from the
-window.** Concretely:
+- `libGL.a`, `libGLU.a`, `libglut.a` (PSPGL) and `libosl.a` with `include/oslib/`
+  are installed in the shared SDK, so both adapter candidates exist.
+- raylib-psp links against PSPGL (`libGL`) rather than issuing GU calls directly;
+  its flush point is not documented here and is measured in S15-01.
+- OSLib offers `oslInitGfx(pixelFormat, bDoubleBuffer)` and
+  `OSL_IF_NOVBLANKIRQ`, a documented path to a display without a vblank wait.
+- Sprint 14's native adapter is the offscreen reference: `display=off`,
+  `window=submission`, p50 measured for four benchmarks.
 
-- `sceDisplaySetMode(0, 480, 272)` and a 16-bit framebuffer once, before the
-  loop; the same for both adapters.
-- The measured window ends at the last draw submission: for native, after
-  `sceGuSync`; for raylib, after the last draw call and **before**
-  `EndDrawing()`'s swap.
-- `EndDrawing()` still runs, outside the window, so the library is used as its
-  users use it.
-- The result records `display=on`, `window=submission`, `swap=excluded`, and the
-  display mode.
-- The native adapter is re-run under this mode so the comparison is like with
-  like; its Sprint 14 offscreen numbers stay as the pre-display baseline.
+## How the window is chosen
 
-If excluding the swap turns out not to be possible for raylib (for example if
-drawing is deferred until `EndDrawing`), the fallback is stated in the result:
-`window=frame_with_swap` for both adapters, and the ratio is then about
-end-to-end frame cost, not submission cost.
+S15-01 records **three timings in every run** for whichever adapter is built:
+
+| Field | Ends at |
+|---|---|
+| `pre_swap_us` | immediately before the swap (`EndDrawing`, `oslSyncFrame`, or native's sync) |
+| `swap_us` | the swap call alone |
+| `frame_us` | after the swap returns |
+
+The rule, fixed before any adapter runs:
+
+- If raylib's `pre_swap` p50 on B10 is **below 25 %** of its own `frame` p50, the
+  batch is deferred to the swap. The comparable window is then **`frame`** for
+  every adapter, and native gains a display and a swap so its `frame` includes
+  the same wait.
+- Otherwise submission happens before the swap; the comparable window is
+  **`submission`** (native: to `sceGuSync`; library: to `pre_swap`), and native
+  stays as Sprint 14 measured it.
+- If the rule cannot decide — display init fails, or the two timings are within
+  noise of each other — the run writes `contract=violated` with the numbers that
+  made it undecidable, and no comparison is produced.
+
+How the three timings are carried: the device writes **three frame files per
+run** — `<bench>-<adapter>-frame.txt`, `-preswap.txt`, `-swap.txt` — each in the
+5-field format the importer already reads. The harness runs `frames` on each and
+puts the three p50 values in the result. No new percentile code and no format
+change.
+
+The native adapter gains a `display=on` request option: with it, it sets the
+display mode and calls `sceGuSwapBuffers` after the sync, so its `frame` timing
+includes the same swap as a library adapter. Without it, native is unchanged
+from Sprint 14.
+
+Every result carries `display=`, `window=`, `swap=`, and the three p50 values, so
+a later reader can re-derive the choice. A comparison between rows with
+different `window=` values prints `not comparable`.
 
 ## Committed scope
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S15-01 | Display-mode contract | psp+host | M | S14-04 | Ready | Both adapters set the same display mode; results carry `display=on`, `window=`, `swap=`; a run that cannot honour the contract writes `contract=violated` instead of numbers |
-| S15-02 | raylib-psp adapter, B01/B05/B10 | psp | L | S15-01 | Ready | The three scenes build against raylib-psp, run 200 frames, and report draw counts or `counts=partial`; B27 stays native-only because it has no library-specific work |
-| S15-03 | PSPGL and OSLib adapters | psp | L | S15-02 | Ready | At least one of the two builds and runs B10; draw counts and frame times recorded; a missing library is reported `adapter=absent` with the reason |
-| S15-04 | Groom Sprint 16 | psp | S | S15-03 | Ready | Sprint 16 Ready: cross-library comparison, baselines, regression detection, Phase 5 gate |
+| S15-01 | Window experiment and contract | psp+host | M | S14-04 | Ready | One native run and one library run record all three timings; the 25 % rule picks a window; the result names `display=`, `window=`, `swap=`; an undecidable run writes `contract=violated` with its numbers |
+| S15-02 | raylib-psp adapter, B01/B05/B10 | psp | L | S15-01 | Ready | The three scenes build against raylib-psp, run 200 frames under the chosen window, and report draw counts or `counts=partial`; B27 stays native-only |
+| S15-03 | OSLib adapter (PSPGL if time) | psp | L | S15-02 | Ready | OSLib builds and runs B10 under the chosen window, with the `oslInitGfx` result recorded; PSPGL is attempted only if OSLib lands; a missing library is `adapter=absent` with the reason |
+| S15-04 | Groom Sprint 16 | psp | S | S15-03 | Ready | Sprint 16 Ready: comparison, baselines, regression detection, Phase 5 gate |
 
 ## Out of scope
 
 - openTRI. It is an engine, not a drop-in adapter; it would measure the engine.
-- Declaring a winner. Sprint 16 compares with evidence.
+- Declaring a winner.
 - Best-native implementations.
+- Removing the vblank wait by patching libraries. If it cannot be disabled
+  through a documented flag, the result says `window=frame_vsync` and the
+  comparison is described as an upper bound on library overhead.
 
 ## Measurement plan
 
 | Question | How |
 |---|---|
-| Does the display contract hold? | Result fields checked by the harness; a violation is an error |
-| Is raylib's work the same? | Scene draw counts where visible; a difference is reported |
-| Is the window comparable? | Both adapters report the same `window=` value; a mismatch fails the comparison |
+| Where does raylib flush? | `pre_swap` versus `frame` on B10, three runs |
+| Is the chosen window honest? | Both adapters report the same `window=`; mismatches print `not comparable` |
+| Does OSLib initialise? | `oslInitGfx` return value recorded |
+| Is vsync dominating? | `swap_us` relative to `frame_us`; a swap near 16.7 ms is the vblank |
 
 ## Dependencies and risks
 
 | Item | Impact | Mitigation | Status |
 |---|---|---|---|
-| raylib defers draws to `EndDrawing` | Excluding the swap is impossible | Fallback window stated in the result for both adapters | Open |
-| Display mode needs the framebuffer and may fail on some CFW | A run with no display | Error code recorded; the benchmark does not silently fall back | Open |
-| PSPGL/OSLib availability | A missing library blocks an adapter | `adapter=absent` with the reason; one of the two suffices | Known |
+| raylib defers to the swap | A submission window that measures nothing | The 25 % rule; fall back to `frame` for both | Resolved by measurement |
+| Vblank makes every frame 16.7 ms | A comparison that hides library differences | Try `bDoubleBuffer=0` / `OSL_IF_NOVBLANKIRQ`; if unavailable, label `frame_vsync` and call the result an upper bound | Open |
+| PSPGL needs an egl context | Adapter builds but cannot draw | OSLib is first; PSPGL attempted second | Known |
+| Display mode differs between libraries | Rows that look comparable and are not | The result records the mode; the comparison refuses mixed modes | Known |
+
+## Definition of Done
+
+- [ ] Window experiment recorded for native and one library adapter.
+- [ ] raylib adapter runs B01/B05/B10 under the chosen window.
+- [ ] OSLib (or PSPGL) adapter runs B10.
+- [ ] Measurement file under `docs/measurements/` with provenance.
+- [ ] Sprint 16 ready.
 
 ## Links
 
