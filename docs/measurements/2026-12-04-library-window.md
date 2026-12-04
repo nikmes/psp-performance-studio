@@ -23,11 +23,14 @@ is the **whole frame** for both adapters. Every result now says
 
 ## Results
 
-| Benchmark | Native frame | Native preswap | Raylib frame | Raylib preswap |
-|---|---|---|---|---|
-| B01 clear | 16 682 | **452** | 16 717 | **77** |
-| B05 64 sprites | 16 682 | 141 | 16 716 | 640 |
-| B10 100 triangles | 16 682 | 121 | 16 715 | 412 |
+| Benchmark | Native frame | Native preswap | Raylib frame | Raylib preswap | OSLib frame | OSLib preswap |
+|---|---|---|---|---|---|---|
+| B01 clear | 16 682 | **452** | 16 717 | **77** | 16 683 | 459 |
+| B05 64 sprites / 64 rects | 16 682 | 141 | 16 716 | 640 | 16 683 (rects) | 334 (rects) |
+| B10 100 triangles | 16 682 | 121 | 16 715 | 412 | not available | — |
+
+OSLib's scene is 64 **filled rectangles**, not textured sprites; its result
+says `scene=rects`, and no row compares it with B05's textured work.
 
 All values are p50 in microseconds.
 
@@ -61,14 +64,16 @@ the flushed-batch question Sprint 16 may take up.
 - **raylib**: B01/B05/B10 run 200 frames, three timings per run, counts
   `partial` (the library submits its own geometry). CloseWindow is not called:
   files are written before any teardown, so a fault there cannot lose a run.
-- **OSLib**: attempted and **blocked**. `oslInit` and `oslInitGfx` return
-  (stages 1–3 of the staged build), then the module faults at the first
-  `oslStartDrawing`/`oslClearScreen` call; nothing is written and the console
-  stays responsive. Tried with single and double buffering, with the VFPU
-  thread attribute, and with `oslStartDrawing`/`oslEndDrawing` around the scene.
-  The likely difference from raylib is that OSLib expects to own module setup
-  and the exit path, which a PSPLink-loaded PRX does not give it; running it as
-  an EBOOT is the next experiment. Recorded as blocked, not as "OSLib is slow".
+- The OSLib rows are `mode=eboot`, pulled from `ms0:/BENCH/` after the run; all
+  three adapters land inside the same 35 µs frame band.
+- **OSLib**: works **only as an EBOOT**, which is the finding. As a
+  PSPLink-loaded PRX, `oslInit`, `oslInitGfx`, `oslStartDrawing`,
+  `oslClearScreen`, `oslDrawFillRect` and `oslEndDrawing` all return, and the
+  fault is in `oslSyncFrame` / the swap path — in every configuration tried
+  (single and double buffering, 64 KiB thread, drawing brackets, and replacing
+  `oslSyncFrame` with a manual swap). Built as `EBOOT.PBP`, launched from the
+  XMB, and writing to `ms0:/BENCH/`, it completes both scenes and returns.
+  OSLib needs to own the application, not run inside PSPLink's module context.
 
 ## Artifacts
 

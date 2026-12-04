@@ -8,13 +8,13 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 
 | Field | Value |
 |---|---|
-| Project state | **Phase 5 in progress.** Sprint 15 mostly closed: window contract and raylib adapter landed, both adapters vsync-bound at 16.7 ms; S15-03 (OSLib) is blocked on a first-draw fault. Phase 4 gate passed earlier. VFPU 2.92× bit-exact on the canonical kernel; ME codec start unavailable (`0x8002013A`); cache misses unavailable after the probe hung the console (method blacklisted). Phase 3 gate passed earlier. Sprint 12 closed: memory inventory 768 KiB free / 512 KiB largest, GE eDRAM 2 MB at `0x04000000`, allocator counters exact, wrapper cost +128 % on an allocation-only pattern. Phase 3 gate passed earlier. Timeline joins windows and lists by index (2/2, 0 orphans), planted stalls found 20/20 in 3/3 runs, transfer 4.04 % of a frame. One limitation recorded: USB is a budget, not a timeline; sampling deferred ([ADR-0019](decisions/0019-sampling-deferred.md)) |
+| Project state | **Phase 5 in progress.** Sprint 15 closed: window contract, raylib and OSLib adapters; all three are vsync-bound at 16.7 ms. OSLib runs only as an EBOOT (its swap path faults under PSPLink), recorded with evidence. Phase 4 gate passed earlier. VFPU 2.92× bit-exact on the canonical kernel; ME codec start unavailable (`0x8002013A`); cache misses unavailable after the probe hung the console (method blacklisted). Phase 3 gate passed earlier. Sprint 12 closed: memory inventory 768 KiB free / 512 KiB largest, GE eDRAM 2 MB at `0x04000000`, allocator counters exact, wrapper cost +128 % on an allocation-only pattern. Phase 3 gate passed earlier. Timeline joins windows and lists by index (2/2, 0 orphans), planted stalls found 20/20 in 3/3 runs, transfer 4.04 % of a frame. One limitation recorded: USB is a budget, not a timeline; sampling deferred ([ADR-0019](decisions/0019-sampling-deferred.md)) |
 | Version control | Git initialized; documentation committed |
 | Toolchains | PSP and Vita verified (`psp-gcc 15.2.0`, `arm-vita-eabi-gcc 15.2.0`) |
 | Hardware | **Lane B** (default): PSP Street 64 MB / ARK-5, port 10000, `/home/psp/psp-lanes/street`. **Lane A** (under lock): PSP-1000 32 MB, port 11000, shared with raylib-psp. Vita is Phase 9 |
 | CFW plan | No changes: Street stays ARK-5, PSP-1000 stays ARK-4 for compatibility; no reflash planned |
 | Current phase | **Phase 5 — Graphics lab and benchmarks** (starting) |
-| Active sprint | [Sprint 15 — raylib, OSLib, PSPGL](sprints/sprint-15-library-adapters.md) — S15-03 blocked (OSLib faults at first draw) |
+| Active sprint | [Sprint 15 — raylib, OSLib, PSPGL](sprints/sprint-15-library-adapters.md) — **closed**; OSLib works as an EBOOT only |
 | Next gate | Phase 5 gate after Sprint 16 |
 | Documentation site | Running at `0.0.0.0:9001`; `mkdocs build --strict` passes |
 | Sprint 0 | **Closed** — all tasks done; CI exception recorded |

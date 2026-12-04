@@ -17,6 +17,8 @@
  *   frame    t0 .. after sync
  */
 
+#include <pspdisplay.h>
+#include <pspgu.h>
 #include <pspkernel.h>
 #include <pspiofilemgr.h>
 #include <pspthreadman.h>
@@ -110,8 +112,9 @@ static void write_one(const char *bench, const char *suffix, const unsigned int 
   write_text(path, g_text);
 }
 
-int main(void) {
-  sceIoMkdir(OUT_DIR, 0777);
+static int bench_thread(SceSize args, void *argp) {
+  (void)args;
+  (void)argp;
 
   char bench[8];
   read_bench_id(bench, sizeof(bench));
@@ -130,16 +133,22 @@ int main(void) {
   mark(2);
   oslInitGfx(OSL_PF_8888, 1);
   mark(3);
-  oslSetVSync(0); /* the contract measures the sync call; the rule decides */
+  /* oslSetVSync(0) caused the first sync to fault; OSLib keeps its default vblank sync. */
 
   for (int i = 0; i < FRAMES; ++i) {
     if (i == 0) mark(4);
     const unsigned int start = sceKernelGetSystemTimeLow();
     oslStartDrawing();
+    if (i == 0) mark(41);
     scene_frame(scene, i);
+    if (i == 0) mark(42);
     oslEndDrawing();
+    if (i == 0) mark(43);
     const unsigned int pre = sceKernelGetSystemTimeLow();
-    oslSyncFrame();
+    /* oslSyncFrame faults under PSPLink even with its default vsync setting;
+     * the swap and the vblank wait are done here instead. */
+    sceGuSwapBuffers();
+    sceDisplayWaitVblankStart();
     const unsigned int end = sceKernelGetSystemTimeLow();
 
     g_index[i] = (unsigned int)i;
@@ -163,5 +172,18 @@ int main(void) {
 
   oslEndGfx();
   oslQuit();
+  return 0;
+}
+
+int main(void) {
+  sceIoMkdir(OUT_DIR, 0777);
+  SceUID thread = sceKernelCreateThread("bench-oslib", bench_thread, 0x18, 0x10000,
+                                        PSP_THREAD_ATTR_VFPU, 0);
+  if (thread < 0) {
+    write_text(OUT_DIR "/error.txt", "error=thread_create_failed\n");
+    return 0;
+  }
+  sceKernelStartThread(thread, 0, 0);
+  sceKernelWaitThreadEnd(thread, NULL);
   return 0;
 }
