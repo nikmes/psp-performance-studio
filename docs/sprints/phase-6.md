@@ -1,4 +1,4 @@
-# Phase 6 — Windows UI v1
+# Phase 6 — UI v1 (model and reference front end)
 
 > **Status:** Done · **Indicative sprints:** 18–23 · **Phase definition:** [Phases](../phases.md)
 

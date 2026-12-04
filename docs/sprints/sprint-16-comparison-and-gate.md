@@ -1,7 +1,7 @@
 # Sprint 16 — Cross-library comparison, baselines and the Phase 5 gate
 
 > **Status:** Done · **Phase:** 5 · **Dates:** 2026-12-04
-> **Previous:** [Sprint 15 — Library adapters](sprint-15-library-adapters.md) · **Next:** Phase 6 — Windows UI v1
+> **Previous:** [Sprint 15 — Library adapters](sprint-15-library-adapters.md) · **Next:** Phase 6 — UI v1 (model and reference front end)
 
 ## Goal
 

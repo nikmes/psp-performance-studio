@@ -212,8 +212,9 @@ The exact paths are environment-specific. Record them, with commit hashes, in [`
 | `core/ge/` | Phase 3 | GE counters and frame timeline |
 | `core/memory/`, `core/vfpu/`, `core/media/`, `core/cache/` | Phase 4 | Remaining subsystems |
 | `core/benchmarks/` | Phase 5 | Studio-side benchmark integration |
-| `platform/windows/` | Phase 6 | Production Windows UI |
-| `platform/linux/`, `platform/macos/` | Phase 7 | Additional front ends |
+| `platform/linux/` | Phase 6 | Qt 6 reference front end (offscreen-verified) |
+| `platform/windows/` | Phase 7 | Production Windows UI (Win32/Direct2D) |
+| `platform/macos/` | Phase 7 | macOS front end |
 | `target/vita/` | Phase 9 | Vita backend and transport |
 | `third_party/` | First external dependency | Pinned, licensed, no build outputs |
 

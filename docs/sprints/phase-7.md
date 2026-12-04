@@ -1,6 +1,6 @@
 # Phase 7 — Platforms and extensions
 
-> **Status:** Planned · **Indicative sprints:** 23–26 · **Phase definition:** [Phases](../phases.md)
+> **Status:** Next · **Indicative sprints:** 24–27 · **Phase definition:** [Phases](../phases.md)
 
 Broaden without forking the engine.
 
@@ -10,10 +10,10 @@ Sprints are planned after the Phase 6 review. Indicative focus:
 
 | Sprint | Focus | Status |
 |---|---|---|
-| 23 | Stable C ABI or documented service boundary | Planned |
-| 24 | Linux Qt 6 front end | Planned |
-| 25 | Plugin/extension API and Remote Screen under USB QoS | Planned |
-| 26 | macOS front end, installer, release process and Phase 7 gate | Planned |
+| 24 | Win32 + Direct2D shell with DirectWrite, DirectComposition and UI Automation, consuming the Phase 6 model | Planned |
+| 25 | Stable C ABI and Linux/macOS production front ends | Planned |
+| 26 | Plugin/extension API and Remote Screen under USB QoS | Planned |
+| 27 | Installer, release process and Phase 7 gate | Planned |
 
 ## Phase gate
 

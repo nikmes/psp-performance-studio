@@ -43,11 +43,11 @@ PSP is the v1 reference target. PS Vita is a planned second target backend in Ph
 | **[2 — SDK instrumentation and CPU](phase-2.md)** | 6–8 | GU/GUM hooks, sampling, symbols, code-size view, profiler-block probe |
 | **[3 — GE analyzer and frame timeline](phase-3.md)** | 9–11 | Counters, triggered capture, stall classification, time alignment |
 | **[4 — Memory, VFPU, ME, cache](phase-4.md)** | 12–13 | Memory map, allocations, VFPU/ME views, honest unavailable states |
-| **[5 — Graphics lab and benchmarks](phase-5.md)** | 14–16 | Adapters, B01–B30 subset, cross-library comparison, regression gates |
-| **[6 — Windows UI v1](phase-6.md)** | 17–22 | Direct2D shell, views, widgets, recorder controls, accessibility |
-| **[7 — Platforms and extensions](phase-7.md)** | 23–26 | C ABI, Linux Qt, macOS, plugin API, Remote Screen, release |
+| **[5 — Graphics lab and benchmarks](phase-5.md)** | 14–17 | Adapters, B01–B30 subset, cross-library comparison, regression gates |
+| **[6 — UI v1 (model and reference front end)](phase-6.md)** | 18–23 | Toolkit-free model, parity harness, widgets, Qt reference shell, accessibility |
+| **[7 — Platforms and extensions](phase-7.md)** | 24–27 | Win32 production shell, C ABI, Linux/macOS, plugin API, Remote Screen, release |
 | **[8 — Optimization and ecosystem evolution](phase-8.md)** | 27+ | PSPSDK/raylib-psp improvements, engine features, optimization catalog |
-| **[9 — PS Vita target backend](phase-9.md)** | 31+ | Vita toolchain, target agent, transport, device-aware protocol/UI |
+| **[9 — PS Vita target backend](phase-9.md)** | 32+ | Vita toolchain, target agent, transport, device-aware protocol/UI |
 
 Sprint 0–2 are specified in detail:
 

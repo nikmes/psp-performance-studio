@@ -1,6 +1,6 @@
 # Phase 3 — GE analyzer and frame timeline
 
-> **Status:** Planned · **Indicative sprints:** 9–11 · **Phase definition:** [Phases](../phases.md)
+> **Status:** Done · **Indicative sprints:** 9–11 · **Phase definition:** [Phases](../phases.md)
 
 Connect graphics behaviour to the frame.
 

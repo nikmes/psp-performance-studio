@@ -33,7 +33,7 @@ Phase 4  Memory, VFPU, Media Engine, cache
 Phase 5  Graphics lab and benchmarks
    │
    ▼
-Phase 6  Windows UI v1
+Phase 6  UI v1 (model and reference front end)
    │
    ▼
 Phase 7  Platforms and extensions
@@ -51,14 +51,14 @@ Phases are sequential gates, not calendar promises. A phase may run some work in
 
 | Phase | Name | Primary outcome | Status |
 |---|---|---|---|
-| 0 | Research and foundations | Repos pinned, measured USB baseline, protocol/trace v0, headless synthetic pipeline | Not started |
-| 1 | Transport and telemetry | PSPLink/USBHostFS prototype, live capture, recorder, replay, crash preservation | Not started |
+| 0 | Research and foundations | Repos pinned, measured USB baseline, protocol/trace v0, headless synthetic pipeline | **Done** |
+| 1 | Transport and telemetry | PSPLink/USBHostFS prototype, live capture, recorder, replay, crash preservation | **Done** |
 | 2 | SDK instrumentation and CPU | GU/GUM hooks, hotpaths, symbols, code-size view | **Done** |
-| 3 | GE analyzer and frame timeline | Draw-call and synchronization analysis on one timeline | **In progress** |
-| 4 | Memory, VFPU, Media Engine, cache | Subsystem views with honest provenance | Not started |
-| 5 | Graphics lab and benchmarks | Reproducible cross-library comparison and regression gates | Not started |
-| 6 | Windows UI v1 | Native Direct2D front end consuming the core | Not started |
-| 7 | Platforms and extensions | Linux/macOS front ends, plugin API, remote execution | Not started |
+| 3 | GE analyzer and frame timeline | Draw-call and synchronization analysis on one timeline | **Done** |
+| 4 | Memory, VFPU, Media Engine, cache | Subsystem views with honest provenance | **Done** |
+| 5 | Graphics lab and benchmarks | Reproducible cross-library comparison and regression gates | **Done** |
+| 6 | UI v1 (model and reference front end) | Toolkit-free model, parity harness and Qt reference front end; Win32 shell moved to Phase 7 | **Done** |
+| 7 | Platforms and extensions | Win32 production shell, Linux/macOS front ends, plugin API, remote execution | **Next** |
 | 8 | Optimization and ecosystem evolution | Verified techniques shipped into PSPSDK and raylib-psp | Not started |
 | 9 | PS Vita target backend | Vita capture, analysis and device-aware UI without forking the core | Not started |
 
@@ -274,7 +274,10 @@ Win32 shell scheduled in Phase 7 per [ADR-0020](decisions/0020-ui-order-model-fi
 **Deliverables**
 
 - Stable C ABI (or documented service boundary) for non-C++ front ends.
-- Linux Qt 6 front end consuming the same core.
+- **Win32 + Direct2D production shell** with DirectWrite, DirectComposition and
+  UI Automation (moved here by [ADR-0020](decisions/0020-ui-order-model-first.md);
+  the Qt reference front end already exists from Phase 6).
+- Linux and macOS production front ends consuming the same core.
 - macOS Swift/AppKit front end where justified.
 - Plugin/extension API for third-party analyses and exporters.
 - Remote execution and Remote Screen integration under the USB QoS policy.
@@ -282,6 +285,8 @@ Win32 shell scheduled in Phase 7 per [ADR-0020](decisions/0020-ui-order-model-fi
 
 **Exit criteria**
 
+- The Win32 shell passes its gate items (DirectWrite text, UI Automation,
+  DirectComposition) and consumes the same core as the reference front end.
 - A second front end consumes the core without measurement code duplication.
 - The ABI/versioning policy is documented and tested.
 - Remote Screen cannot starve control or telemetry traffic.

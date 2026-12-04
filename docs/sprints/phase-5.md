@@ -9,7 +9,7 @@ Turn measurements into reproducible cross-library evidence. The harness and the 
 | Sprint | Focus | Status |
 |---|---|---|
 | 14 | [Harness and native adapter](sprint-14-benchmark-harness.md) | **Done** |
-| 15 | [raylib, PSPGL and OSLib adapters; display-mode contract](sprint-15-library-adapters.md) | **Ready** |
+| 15 | [raylib, PSPGL and OSLib adapters; display-mode contract](sprint-15-library-adapters.md) | **Done** |
 | 16 | [Cross-library comparison and the gate](sprint-16-comparison-and-gate.md) | **Done** |
 | 17 | [Is a vsync-free window reachable?](sprint-17-vsync-free-window.md) | **Done** |
 

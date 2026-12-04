@@ -27,7 +27,7 @@ If a program phase and a Studio phase disagree, the Studio phase governs this re
 
 **Studio MVP** — a thin diagnostic UI or data-shape spike used to validate that the core snapshots are usable. It is not the production UI and may use Dear ImGui. It exists to catch bad data contracts early.
 
-**Studio UI v1** — the production Windows front end: Win32, Direct2D, DirectWrite, DirectComposition, accessibility, high-DPI and CLI parity. This is Phase 6 in [`phases.md`](phases.md).
+**Studio UI v1** — the production Windows front end: Win32, Direct2D, DirectWrite, DirectComposition, accessibility, high-DPI and CLI parity. The model and Qt reference front end are Phase 6; the Win32 shell is Phase 7 per [ADR-0020](decisions/0020-ui-order-model-first.md).
 
 The program roadmap puts a “Studio MVP” at program phase 4. The maintained Studio plan keeps the full UI at Phase 6. Both are true because they mean different things; this definition resolves the apparent conflict.
 

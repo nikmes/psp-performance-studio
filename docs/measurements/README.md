@@ -4,7 +4,8 @@
 
 This directory holds measured evidence: USB baselines, overhead measurements, benchmark runs and other results that must not be reconstructed from memory. One file per baseline, named `YYYY-MM-DD-<subject>.md`.
 
-Nothing here is measured yet. The first expected entry is the Sprint 1 USB baseline.
+Entries exist from the USB baseline onwards; each carries its environment,
+provenance and raw artifacts. The newest gates are the Phase 2–6 reviews.
 
 ## 1. Rules
 
