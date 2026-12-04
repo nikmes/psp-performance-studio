@@ -33,11 +33,19 @@ returns only at the next vblank. PSPGL evidently ignores `eglSwapInterval(0)`,
 or the wait is not the interval at all. Patching PSPGL is another repository,
 so the stopping rule applies: **raylib is `swap=blocking`** on this build.
 
-## OSLib: pending
+## OSLib: not reachable through its API
 
-The EBOOT on `ms0:/PSP/GAME/OSLBENCH/` now asks for `oslSetVSync(0)` and calls
-`oslSyncFrameEx(0, 0, 0)`. It needs a launch from the XMB; until it runs, the
-OSLib row is blank with that reason, not a guess.
+The EBOOT was rebuilt with `oslSetVSync(0)` and `oslSyncFrameEx(0, 0, 0)`,
+launched from the XMB, and completed both scenes. Result:
+
+| Benchmark | preswap | swap | frame |
+|---|---|---|---|
+| B01 clear | 460 µs | **16 223 µs** | 16 682 µs |
+| B05 rects | 334 µs | **16 348 µs** | 16 682 µs |
+
+The first frame after startup is fast (882 µs frame, 50 µs swap), then every
+frame returns to ~16.2 ms. OSLib's sync still waits for the display, whatever
+the vsync argument says — the same outcome as raylib, by a different route.
 
 ## Capability table
 
@@ -45,13 +53,14 @@ OSLib row is blank with that reason, not a guess.
 |---|---|---|---|
 | native | **yes** | swap 6–7 µs, frame 110–465 µs | `frame_novsync` |
 | raylib | **no, through its API** | two attempts, swap 16.5–16.6 ms | `frame` (vsync-bound) only |
-| OSLib | pending | EBOOT prepared, not yet run | — |
+| OSLib | **no, through its API** | `oslSetVSync(0)` + `oslSyncFrameEx(0,0,0)`; swap 16.2 ms | `frame` (vsync-bound) only |
 
-Consequence for comparisons: native can now be raced against another adapter
-only if that adapter also reaches `frame_novsync`. raylib cannot, so **no
-cross-library frame race exists yet**; the useful comparison that remains is
-native's work-bound frame against raylib's `preswap` for the *same scene*, with
-the window difference stated — or a future common "list submitted" window.
+Consequence for comparisons: **only native reaches `frame_novsync`**, so no
+cross-library frame race exists. What remains possible is a common
+**list-submitted** window: native stops at `sceGuFinish` (before `sceGuSync`),
+OSLib stops after `oslEndDrawing`; raylib cannot be split this way because its
+flush happens inside `EndDrawing` with the swap. That is a separate design
+decision, not something this sprint can declare.
 
 ## What a vsync-free number is not
 

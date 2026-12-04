@@ -1,6 +1,6 @@
 # Sprint 17 — Is a vsync-free window reachable?
 
-> **Status:** In progress — OSLib pending · **Phase:** 5 follow-up · **Dates:** 2026-12-04
+> **Status:** Done · **Phase:** 5 follow-up · **Dates:** 2026-12-04
 > **Previous:** [Sprint 16 — Comparison and gate](sprint-16-comparison-and-gate.md) · **Next:** Phase 6 UI (renumbered to Sprint 18)
 
 ## Why this sprint exists
@@ -55,8 +55,8 @@ whatever the API returned.
 |---|---|---|---|---|---|---|
 | S17-01 | Native vsync-free baseline | psp | S | S16-04 | **Done** | B01 and B10, `vsync=off`, three runs: frame p50 < 1 000 µs on all six; window=`frame_novsync` |
 | S17-02 | raylib attempts and stopping rule | psp | M | S17-01 | **Done** | At most three documented attempts; either frame p50 < 1 000 µs, or `swap=blocking` recorded with the numbers and the APIs tried |
-| S17-03 | OSLib EBOOT attempt | psp | S | S17-02 | **Open** | `oslSetVSync(0)` or `oslSyncFrameEx(0,0,0)` gives frame p50 < 1 000 µs, or the fault is recorded with the stage |
-| S17-04 | Capability table and gate addendum | all | S | S17-03 | Ready | One table per adapter: achievable window, swap time, evidence; Phase 5 gate gains an addendum naming which comparisons became possible and which did not |
+| S17-03 | OSLib EBOOT attempt | psp | S | S17-02 | **Done** | `oslSetVSync(0)` or `oslSyncFrameEx(0,0,0)` gives frame p50 < 1 000 µs, or the fault is recorded with the stage |
+| S17-04 | Capability table and gate addendum | all | S | S17-03 | **Done** | One table per adapter: achievable window, swap time, evidence; Phase 5 gate gains an addendum naming which comparisons became possible and which did not |
 
 ## Out of scope
 
@@ -77,8 +77,10 @@ Measured 2026-12-04 — [`../measurements/2026-12-04-vsync-free.md`](../measurem
 | raylib B10, two attempts | 16 575 / 16 577 µs | 16 713 µs | `frame` (blocking) |
 
 Native is work-bound by two orders of magnitude. raylib is **`swap=blocking`**:
-`PSP_SetVsync(0)` moves submission (412 → 136 µs) but not the wait. OSLib's
-EBOOT is on the memory stick, awaiting a launch.
+`PSP_SetVsync(0)` moves submission (412 → 136 µs) but not the wait. OSLib is
+also **`swap=blocking`**: `oslSetVSync(0)` with `oslSyncFrameEx(0,0,0)` still
+waits 16.2 ms. Only native reaches a work-bound frame; no cross-library frame
+race exists yet.
 
 ## Measurement plan
 
