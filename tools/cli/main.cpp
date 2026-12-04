@@ -15,6 +15,7 @@
 #include "pspstudio/protocol/payload.hpp"
 #include "pspstudio/sim/simulator.hpp"
 #include "pspstudio/trace/live_import.hpp"
+#include "pspstudio/ge/list_file.hpp"
 #include "pspstudio/trace/frame_times.hpp"
 #include "pspstudio/trace/retention.hpp"
 #include "pspstudio/trace/samples.hpp"
@@ -39,6 +40,9 @@ Usage:
   psp-studio-cli capture --frame-times <iterations.txt> --output <file>
                                   Import gu-scene per-iteration records as
                                   kind-3 events; malformed lines are counted.
+  psp-studio-cli capture --frame-times <iterations.txt> --ge-lists <lists.bin> --output <file>
+                                  Also attach captured GE lists as kind-4 events,
+                                  joined to windows by index.
   psp-studio-cli capture --simulator --output <file> [--duration 10s]
                          [--seed 1] [--rate 60] [--drop-every <n>]
   psp-studio-cli replay <file> --summary
@@ -84,7 +88,8 @@ bool take_value(const std::vector<std::string>& args, std::size_t index, std::st
 }
 
 int import_frames(const std::string& frames_path, const std::string& output, bool pin);
-int import_frame_times(const std::string& path, const std::string& output, bool pin);
+int import_frame_times(const std::string& path, const std::string& output, bool pin,
+                       const std::string& ge_lists);
 int import_samples(const std::string& path, const std::string& output);
 int run_live(const std::string& directory, const std::string& output, std::uint64_t duration_us,
              const pspstudio::trace::RetentionPolicy& retention, bool pin);
@@ -95,6 +100,7 @@ int run_capture(const std::vector<std::string>& args) {
   std::string frames;
   std::string samples_path;
   std::string frame_times;
+  std::string ge_lists;
   std::string watch;
   bool simulator = false;
   bool pin = false;
@@ -116,6 +122,9 @@ int run_capture(const std::vector<std::string>& args) {
       ++i;
     } else if (arg == "--frame-times" && take_value(args, i, value)) {
       frame_times = value;
+      ++i;
+    } else if (arg == "--ge-lists" && take_value(args, i, value)) {
+      ge_lists = value;
       ++i;
     } else if (arg == "--watch" && take_value(args, i, value)) {
       watch = value;
@@ -166,8 +175,12 @@ int run_capture(const std::vector<std::string>& args) {
   if (!samples_path.empty()) {
     return import_samples(samples_path, output);
   }
+  if (!ge_lists.empty() && frame_times.empty()) {
+    std::cerr << "capture: --ge-lists needs --frame-times to join against\n";
+    return kExitUsage;
+  }
   if (!frame_times.empty()) {
-    return import_frame_times(frame_times, output, pin);
+    return import_frame_times(frame_times, output, pin, ge_lists);
   }
   if (!watch.empty()) {
     return run_live(watch, output, options.duration_us, retention, pin);
@@ -372,6 +385,32 @@ std::vector<std::byte> event_payload(const std::uint8_t kind, const std::uint32_
   return payload;
 }
 
+std::vector<std::byte> split_payload(const pspstudio::trace::FrameTime& frame) {
+  std::vector<std::byte> payload(13);
+  payload[0] = std::byte{5};
+  const std::uint32_t values[3] = {frame.index, frame.build_us, frame.wait_us};
+  for (int field = 0; field < 3; ++field) {
+    for (int i = 0; i < 4; ++i) {
+      payload[1 + field * 4 + i] = static_cast<std::byte>((values[field] >> (8 * i)) & 0xFF);
+    }
+  }
+  return payload;
+}
+
+std::vector<std::byte> list_payload(const pspstudio::ge::CaptureList& list,
+                                    std::uint32_t commands, std::uint32_t draw_commands) {
+  std::vector<std::byte> payload(17);
+  payload[0] = std::byte{4};
+  const std::uint32_t values[4] = {list.index, static_cast<std::uint32_t>(list.words.size()),
+                                   commands, draw_commands};
+  for (int field = 0; field < 4; ++field) {
+    for (int i = 0; i < 4; ++i) {
+      payload[1 + field * 4 + i] = static_cast<std::byte>((values[field] >> (8 * i)) & 0xFF);
+    }
+  }
+  return payload;
+}
+
 std::vector<std::byte> frame_payload(const pspstudio::trace::FrameTime& frame) {
   std::vector<std::byte> payload(21);
   payload[0] = std::byte{3};
@@ -386,7 +425,8 @@ std::vector<std::byte> frame_payload(const pspstudio::trace::FrameTime& frame) {
   return payload;
 }
 
-int import_frame_times(const std::string& path, const std::string& output, bool pin) {
+int import_frame_times(const std::string& path, const std::string& output, bool pin,
+                       const std::string& ge_lists) {
   const auto bytes = read_file_bytes(path);
   if (bytes.empty()) {
     std::cerr << "capture: cannot read " << path << "\n";
@@ -400,9 +440,29 @@ int import_frame_times(const std::string& path, const std::string& output, bool 
     return kExitFailure;
   }
 
-  const std::string metadata = "source=frame_times\nframes=" +
-                               std::to_string(table->frames.size()) +
-                               "\nmalformed=" + std::to_string(table->malformed) + "\n";
+  pspstudio::ge::ListFile lists;
+  bool have_lists = false;
+  if (!ge_lists.empty()) {
+    const auto list_bytes = read_file_bytes(ge_lists);
+    if (list_bytes.empty()) {
+      std::cerr << "capture: cannot read " << ge_lists << "; windows only\n";
+    } else {
+      std::string list_error;
+      if (!pspstudio::ge::parse_lists(list_bytes, lists, list_error)) {
+        std::cerr << "capture: " << list_error << " in " << ge_lists << "; windows only\n";
+      } else {
+        have_lists = true;
+      }
+    }
+  }
+
+  std::string metadata = "source=frame_times\nframes=" +
+                         std::to_string(table->frames.size()) +
+                         "\nmalformed=" + std::to_string(table->malformed) + "\n";
+  if (have_lists) {
+    metadata += "lists=" + std::to_string(lists.lists.size()) +
+                "\nlists_malformed=" + std::to_string(lists.malformed) + "\n";
+  }
   std::vector<std::byte> meta_bytes;
   for (const char ch : metadata) meta_bytes.push_back(static_cast<std::byte>(ch));
 
@@ -425,6 +485,33 @@ int import_frame_times(const std::string& path, const std::string& output, bool 
       std::cerr << "capture: " << error << "\n";
       return kExitFailure;
     }
+    if (frame.has_split) {
+      pspstudio::trace::Record split;
+      split.type = pspstudio::trace::RecordType::event;
+      split.payload = split_payload(frame);
+      split.device_ts_us = timestamp;
+      split.provenance = 1;
+      if (!writer.add(split, error)) {
+        std::cerr << "capture: " << error << "\n";
+        return kExitFailure;
+      }
+    }
+  }
+
+  if (have_lists) {
+    for (const auto& list : lists.lists) {
+      const auto histogram = pspstudio::ge::walk(list.words);
+      const auto draw = histogram.counts.find(0x04);
+      const std::uint32_t draw_commands = draw == histogram.counts.end() ? 0 : draw->second;
+      pspstudio::trace::Record record;
+      record.type = pspstudio::trace::RecordType::event;
+      record.payload = list_payload(list, histogram.commands, draw_commands);
+      record.provenance = 1;
+      if (!writer.add(record, error)) {
+        std::cerr << "capture: " << error << "\n";
+        return kExitFailure;
+      }
+    }
   }
   if (!writer.finish(error)) {
     std::cerr << "capture: " << error << "\n";
@@ -433,6 +520,9 @@ int import_frame_times(const std::string& path, const std::string& output, bool 
   std::cout << "imported " << table->frames.size() << " iterations from " << path;
   if (table->malformed > 0) {
     std::cout << " (" << table->malformed << " malformed lines)";
+  }
+  if (have_lists) {
+    std::cout << " and " << lists.lists.size() << " lists";
   }
   std::cout << " to " << output << "\n";
   return 0;

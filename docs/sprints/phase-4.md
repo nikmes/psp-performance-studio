@@ -1,6 +1,6 @@
 # Phase 4 — Memory, VFPU, Media Engine and cache
 
-> **Status:** Planned · **Indicative sprints:** 12–13 · **Phase definition:** [Phases](../phases.md)
+> **Status:** In progress · **Indicative sprints:** 12–13 · **Phase definition:** [Phases](../phases.md)
 
 Cover the remaining subsystems without inventing measurements.
 
@@ -8,7 +8,7 @@ Cover the remaining subsystems without inventing measurements.
 
 | Sprint | Focus | Status |
 |---|---|---|
-| 12 | Memory map, pools, allocations and fragmentation | Planned |
+| 12 | [Memory map, pools and fragmentation](sprint-12-memory-map.md) | **Ready** |
 | 13 | VFPU, Media Engine, cache availability, provenance audit and Phase 4 gate | Planned |
 
 ## Phase gate

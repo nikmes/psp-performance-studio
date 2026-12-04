@@ -12,6 +12,7 @@
 #include "pspstudio/counters/counters.hpp"
 #include "pspstudio/ge/list_file.hpp"
 #include "pspstudio/trace/frame_times.hpp"
+#include "pspstudio/trace/timeline.hpp"
 #include "pspstudio/trace/retention.hpp"
 #include "pspstudio/symbols/elf.hpp"
 #include "pspstudio/trace/trace.hpp"
@@ -36,6 +37,10 @@ Usage:
   trace-analyzer counts <file>    Rank instrumented functions by cost. Lines
                                   are `name calls ticks_us`; malformed lines are
                                   counted, never dropped.
+  trace-analyzer timeline <trace>
+                                  Join windows, build/wait splits and captured
+                                  lists by index; classify each window against
+                                  its own work group.
   trace-analyzer gelists <file> [--draw-opcode 0xNN]
                                   Count captured GE lists per opcode. Every word
                                   is one command; 0x04 is the draw command as
@@ -376,6 +381,115 @@ int symbols(const std::string& path, int argc, char** argv) {
   return 0;
 }
 
+int timeline(const std::string& path) {
+  std::string error;
+  auto reader = pspstudio::trace::Reader::open(path, error);
+  if (reader == nullptr) {
+    std::cerr << "timeline: " << error << "\n";
+    return kExitFailure;
+  }
+
+  std::map<std::uint32_t, pspstudio::trace::TimelineWindow> windows;
+  struct ListFacts {
+    std::uint32_t words = 0;
+    std::uint32_t commands = 0;
+    std::uint32_t draws = 0;
+  };
+  std::map<std::uint32_t, ListFacts> lists;
+
+  for (std::size_t i = 0; i < reader->chunks().size(); ++i) {
+    std::vector<pspstudio::trace::Record> records;
+    if (!reader->read_chunk(i, records, error)) {
+      continue;
+    }
+    for (const auto& record : records) {
+      if (record.type != pspstudio::trace::RecordType::event || record.payload.size() < 1) {
+        continue;
+      }
+      const auto kind = static_cast<std::uint8_t>(record.payload[0]);
+      if (kind == 3 && record.payload.size() == 21) {
+        auto& window = windows[payload_u32(record.payload, 1)];
+        window.index = payload_u32(record.payload, 1);
+        window.elapsed_us = payload_u32(record.payload, 5);
+        window.draws = payload_u32(record.payload, 9);
+      } else if (kind == 5 && record.payload.size() == 13) {
+        auto& window = windows[payload_u32(record.payload, 1)];
+        window.index = payload_u32(record.payload, 1);
+        window.build_us = payload_u32(record.payload, 5);
+        window.wait_us = payload_u32(record.payload, 9);
+        window.has_split = true;
+      } else if (kind == 4 && record.payload.size() == 17) {
+        ListFacts facts;
+        facts.words = payload_u32(record.payload, 5);
+        facts.commands = payload_u32(record.payload, 9);
+        facts.draws = payload_u32(record.payload, 13);
+        lists[payload_u32(record.payload, 1)] = facts;
+      }
+    }
+  }
+
+  if (windows.empty()) {
+    std::cerr << "timeline: no window records in " << path << "\n";
+    return kExitFailure;
+  }
+
+  std::vector<pspstudio::trace::TimelineWindow> ordered;
+  ordered.reserve(windows.size());
+  for (const auto& [index, window] : windows) {
+    static_cast<void>(index);
+    ordered.push_back(window);
+  }
+  const auto classes = pspstudio::trace::classify(ordered);
+
+  std::map<std::string, std::size_t> totals;
+  std::size_t joined = 0;
+  for (std::size_t i = 0; i < ordered.size(); ++i) {
+    const auto& window = ordered[i];
+    ++totals[pspstudio::trace::class_name(classes[i])];
+    std::cout << "i=" << window.index << " elapsed=" << window.elapsed_us;
+    if (window.has_split) {
+      std::cout << " build=" << window.build_us << " wait=" << window.wait_us;
+    } else {
+      std::cout << " build=- wait=-";
+    }
+    std::cout << " draws=";
+    if (pspstudio::trace::is_uninstrumented(window.draws)) {
+      std::cout << "-";
+    } else {
+      std::cout << window.draws;
+    }
+    std::cout << " class=" << pspstudio::trace::class_name(classes[i]);
+    const auto list = lists.find(window.index);
+    if (list != lists.end()) {
+      ++joined;
+      std::cout << " list=" << list->second.words << "w/" << list->second.commands << "c/"
+                << list->second.draws << "d";
+    } else {
+      std::cout << " list=-";
+    }
+    std::cout << "\n";
+  }
+
+  std::size_t orphans = 0;
+  for (const auto& [index, facts] : lists) {
+    static_cast<void>(facts);
+    if (windows.find(index) == windows.end()) {
+      ++orphans;
+    }
+  }
+
+  std::cout << "windows=" << ordered.size();
+  for (const auto& [name, total] : totals) {
+    std::cout << " " << name << "=" << total;
+  }
+  std::cout << " lists=" << lists.size() << " joined=" << joined << " orphans=" << orphans;
+  if (totals.count("uniform") != 0) {
+    std::cout << " (uniform, no outlier)";
+  }
+  std::cout << "\n";
+  return 0;
+}
+
 int gelists(const std::string& path, int argc, char** argv) {
   /* Measured 2026-11-30: a ten-draw list has forty more words and ten more
    * occurrences of 0x04 than the same list with draws disabled. */
@@ -558,6 +672,9 @@ int main(int argc, char** argv) {
   }
   if (args[0] == "frames") {
     return frames(args[1]);
+  }
+  if (args[0] == "timeline") {
+    return timeline(args[1]);
   }
   if (args[0] == "gelists") {
     return gelists(args[1], argc, argv);

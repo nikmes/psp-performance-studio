@@ -63,9 +63,19 @@ std::optional<FrameTimes> parse_frame_times(std::string_view text, std::string& 
 
     const auto parts = fields(line);
     FrameTime record;
-    if (parts.size() != 5 || !parse_u32(parts[0], record.index) ||
-        !parse_u32(parts[1], record.elapsed_us) || !parse_u32(parts[2], record.draws) ||
-        !parse_u32(parts[3], record.vertices) || !parse_u32(parts[4], record.teximages)) {
+    bool ok = false;
+    if (parts.size() == 5) {
+      ok = parse_u32(parts[0], record.index) && parse_u32(parts[1], record.elapsed_us) &&
+           parse_u32(parts[2], record.draws) && parse_u32(parts[3], record.vertices) &&
+           parse_u32(parts[4], record.teximages);
+    } else if (parts.size() == 7) {
+      ok = parse_u32(parts[0], record.index) && parse_u32(parts[1], record.elapsed_us) &&
+           parse_u32(parts[2], record.build_us) && parse_u32(parts[3], record.wait_us) &&
+           parse_u32(parts[4], record.draws) && parse_u32(parts[5], record.vertices) &&
+           parse_u32(parts[6], record.teximages);
+      record.has_split = ok;
+    }
+    if (!ok) {
       ++table.malformed;
       continue;
     }

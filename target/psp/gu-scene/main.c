@@ -35,6 +35,15 @@ PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER);
 #define DRAWS_PER_ITERATION 10
 #endif
 
+/* A planted stall: every STALL_EVERY-th iteration sleeps STALL_US before the
+ * list is built, so the delay lands inside build_us. 0 disables it. */
+#ifndef STALL_EVERY
+#define STALL_EVERY 0
+#endif
+#ifndef STALL_US
+#define STALL_US 5000
+#endif
+
 #define ITERATIONS 200
 #define UNINSTRUMENTED 0xFFFFFFFFu
 #define MAX_LISTS 2
@@ -51,9 +60,9 @@ static unsigned int g_list[LIST_WORDS] __attribute__((aligned(16)));
 static short g_vertices[9] = {0, 0, 64, 0, 0, 64};
 static unsigned short g_texture[64 * 64] __attribute__((aligned(16)));
 
-/* index, elapsed_us, draws, vertices, teximages */
-static unsigned int g_records[ITERATIONS][5];
-static char g_text[ITERATIONS * 48 + 160];
+/* index, elapsed_us, build_us, wait_us, draws, vertices, teximages */
+static unsigned int g_records[ITERATIONS][7];
+static char g_text[ITERATIONS * 64 + 224];
 
 static unsigned int g_capture[MAX_LISTS][LIST_WORDS];
 static CaptureMeta g_capture_meta[MAX_LISTS];
@@ -188,6 +197,11 @@ int main(void) {
   const long long start = sceKernelGetSystemTimeWide();
   for (int iteration = 0; iteration < ITERATIONS; ++iteration) {
     const unsigned int t0 = sceKernelGetSystemTimeLow();
+#if STALL_EVERY > 0
+    if (iteration % STALL_EVERY == 0) {
+      sceKernelDelayThread(STALL_US);
+    }
+#endif
     sceGuStart(GU_DIRECT, g_list);
     for (int draw = 0; draw < DRAWS_PER_ITERATION; ++draw) {
       sceGuDrawArray(GU_TRIANGLES, GU_VERTEX_16BIT | GU_TRANSFORM_2D | GU_TEXTURE_16BIT, 3, 0,
@@ -195,9 +209,12 @@ int main(void) {
     }
     sceGuTexImage(0, 64, 64, 64, g_texture);
     const int finished_bytes = sceGuFinish();
+    const unsigned int t_finish = sceKernelGetSystemTimeLow();
     sceGuSync(GU_SYNC_FINISH, GU_SYNC_WHAT_DONE);
     const unsigned int t1 = sceKernelGetSystemTimeLow();
     const unsigned int elapsed_us = t1 - t0;
+    const unsigned int build_us = t_finish - t0;
+    const unsigned int wait_us = t1 - t_finish;
 
     if (g_capture_on && elapsed_us >= g_threshold_us) {
       const unsigned int bytes = (unsigned int)finished_bytes;
@@ -226,9 +243,11 @@ int main(void) {
 
     g_records[iteration][0] = (unsigned int)iteration;
     g_records[iteration][1] = elapsed_us;
-    g_records[iteration][2] = draws;
-    g_records[iteration][3] = vertices;
-    g_records[iteration][4] = teximages;
+    g_records[iteration][2] = build_us;
+    g_records[iteration][3] = wait_us;
+    g_records[iteration][4] = draws;
+    g_records[iteration][5] = vertices;
+    g_records[iteration][6] = teximages;
   }
   const long long elapsed = sceKernelGetSystemTimeWide() - start;
   sceGuTerm();
@@ -245,14 +264,15 @@ int main(void) {
 #endif
   int at = snprintf(g_text, sizeof(g_text),
                     "# gu-scene iterations=%d instrumented=%d capture=%s threshold_us=%u "
-                    "max_lists=%u captured=%u dropped=%u\n",
+                    "max_lists=%u captured=%u dropped=%u stall_every=%d stall_us=%d\n",
                     ITERATIONS, instrumented, g_capture_on ? "on" : "off", g_threshold_us,
-                    g_max_lists, g_capture_count, g_capture_dropped);
+                    g_max_lists, g_capture_count, g_capture_dropped, STALL_EVERY, STALL_US);
   for (int iteration = 0; iteration < ITERATIONS; ++iteration) {
-    const int written = snprintf(g_text + at, sizeof(g_text) - (size_t)at, "%u %u %u %u %u\n",
-                                 g_records[iteration][0], g_records[iteration][1],
-                                 g_records[iteration][2], g_records[iteration][3],
-                                 g_records[iteration][4]);
+    const int written =
+        snprintf(g_text + at, sizeof(g_text) - (size_t)at, "%u %u %u %u %u %u %u\n",
+                 g_records[iteration][0], g_records[iteration][1], g_records[iteration][2],
+                 g_records[iteration][3], g_records[iteration][4], g_records[iteration][5],
+                 g_records[iteration][6]);
     if (written <= 0 || (size_t)written >= sizeof(g_text) - (size_t)at) {
       break;
     }

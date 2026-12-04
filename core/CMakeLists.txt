@@ -11,6 +11,7 @@ add_library(
     src/trace/retention.cpp
     src/trace/samples.cpp
     src/trace/frame_times.cpp
+    src/trace/timeline.cpp
     src/counters/counters.cpp
     src/ge/list_file.cpp
     src/sim/simulator.cpp

@@ -7,6 +7,12 @@ CFLAGS = -O2 -G0 -Wall -Wextra
 # opcode by experiment rather than by guess.
 DRAWS ?= 10
 CFLAGS += -DDRAWS_PER_ITERATION=$(DRAWS)
+
+# Planted stall: every STALL_EVERY-th iteration sleeps STALL_US before building
+# its list. 0 disables it, which is the busy fixture.
+STALL_EVERY ?= 0
+STALL_US ?= 5000
+CFLAGS += -DSTALL_EVERY=$(STALL_EVERY) -DSTALL_US=$(STALL_US)
 LIBS = -lpspgu
 
 # Switching INSTRUMENT changes CFLAGS, so run `make clean` between the two

@@ -1,6 +1,6 @@
 # Sprint 11 — Timeline, stall classification and the Phase 3 gate
 
-> **Status:** Ready · **Phase:** 3 · **Dates:** after Sprint 10
+> **Status:** Done · **Phase:** 3 · **Dates:** 2026-12-04
 > **Previous:** [Sprint 10 — Triggered GE list capture](sprint-10-ge-list-capture.md) · **Next:** Phase 4 — Memory, VFPU, Media Engine and cache
 
 ## Goal
@@ -50,10 +50,10 @@ implying a three-way clock alignment that was never measured.
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S11-01 | Split, import and join | psp+host | M | S10-03 | Ready | `iterations.txt` carries 7 fields; `capture --frame-times --ge-lists` writes kind 3, 4 and 5 through one writer with one metadata block; `timeline` prints per window index, build, wait, draws, class, and list words or `no list`; every captured list index joins; a 5-field file imports with `no split` rows; `--ge-lists` alone is a usage error |
-| S11-02 | Stall classification | psp+host | M | S11-01 | Ready | Busy run: 0 `stall` in 3/3. Mixed run (`STALL_EVERY=10`): exactly 20 `stall` and 180 non-stall per run, 3/3; the cpu/ge-wait split of the 180 is reported, not fixed by assumption. All-stall run (`STALL_EVERY=1`): tool prints `uniform, no outlier` and classifies none as `cpu` |
-| S11-03 | Transfer budget | host | S | S11-01 | Ready | Trace bytes per 200 windows divided by 27.0 MiB/s, reported as a percentage of 16.7 ms, with the rate and its date; the gate target is ≤ 5 % |
-| S11-04 | Phase 3 gate | all | S | S11-03 | Ready | Gate document lists: per-iteration time, bounded list capture, the draw-opcode experiment, stall classification, bandwidth, index-join percentage, and the explicit statement that GE busy time is not measured |
+| S11-01 | Split, import and join | psp+host | M | S10-03 | **Done** | `iterations.txt` carries 7 fields; `capture --frame-times --ge-lists` writes kind 3, 4 and 5 through one writer with one metadata block; `timeline` prints per window index, build, wait, draws, class, and list words or `no list`; every captured list index joins; a 5-field file imports with `no split` rows; `--ge-lists` alone is a usage error |
+| S11-02 | Stall classification | psp+host | M | S11-01 | **Done** | Busy run: 0 `stall` in 3/3. Mixed run (`STALL_EVERY=10`): exactly 20 `stall` and 180 non-stall per run, 3/3; the cpu/ge-wait split of the 180 is reported, not fixed by assumption. All-stall run (`STALL_EVERY=1`): tool prints `uniform, no outlier` and classifies none as `cpu` |
+| S11-03 | Transfer budget | host | S | S11-01 | **Done** | Trace bytes per 200 windows divided by 27.0 MiB/s, reported as a percentage of 16.7 ms, with the rate and its date; the gate target is ≤ 5 % |
+| S11-04 | Phase 3 gate | all | S | S11-03 | **Done** | Gate document lists: per-iteration time, bounded list capture, the draw-opcode experiment, stall classification, bandwidth, index-join percentage, and the explicit statement that GE busy time is not measured |
 
 ## Out of scope
 
@@ -61,6 +61,19 @@ implying a three-way clock alignment that was never measured.
   privilege and timing work.
 - Display frames and vsync. Nothing in this phase touches the display.
 - A GUI timeline view. It starts in Phase 6.
+
+## Results
+
+Measured 2026-12-04 — [`../measurements/2026-12-04-timeline.md`](../measurements/2026-12-04-timeline.md), gate in [`../measurements/2026-12-04-phase-3-gate.md`](../measurements/2026-12-04-phase-3-gate.md):
+
+| Result | Value |
+|---|---|
+| Split exactness | 1 400 windows, `build + wait == elapsed`, 0 mismatches |
+| Join | 2/2 lists joined in every run, 0 orphans |
+| Mixed fixture | **20 stalls, 180 non-stall, 3/3 runs** |
+| Busy fixture | 0 stalls, 3/3; two runs were `uniform`, one `cpu` |
+| All-stall fixture | `uniform, no outlier`, none called cpu |
+| Transfer | 19 118 bytes → 4.04 % of one 16.7 ms frame at 27.0 MiB/s |
 
 ## Measurement plan
 
@@ -86,11 +99,11 @@ implying a three-way clock alignment that was never measured.
 
 ## Definition of Done
 
-- [ ] Busy, mixed and all-stall runs, 3/3/1, with the expected class counts.
-- [ ] Join percentage and transfer percentage in the measurement file.
-- [ ] Gate document under `docs/measurements/` with provenance.
-- [ ] Sprint 12 (Phase 4) ready.
-- [ ] `scripts/ci-local.sh` passes; docs build strict.
+- [x] Busy, mixed and all-stall runs, 3/3/1, with the expected class counts.
+- [x] Join percentage and transfer percentage in the measurement file.
+- [x] Gate document under `docs/measurements/` with provenance.
+- [x] Sprint 12 (Phase 4) ready.
+- [x] `scripts/ci-local.sh` passes; docs build strict.
 
 ## Links
 

@@ -13,6 +13,7 @@ add_executable(
   symbols_test.cpp
   counters_test.cpp
   frame_times_test.cpp
+  timeline_test.cpp
   ge_list_file_test.cpp
 )
 
