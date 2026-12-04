@@ -1,0 +1,4 @@
+# synthetic fixture for ui-parity; tests only, not a hardware measurement
+0 35 0 0 0
+1 36 0 0 0
+2 34 0 0 0

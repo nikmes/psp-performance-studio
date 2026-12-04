@@ -25,6 +25,14 @@ ctest --preset host-release --output-on-failure
 step "cli smoke test"
 "$repo_root/build/host-release/tools/cli/psp-studio-cli" --version
 
+step "ui parity: model against the CLI on committed fixtures"
+UI="$repo_root/build/host-debug/tools/ui-parity/ui-parity"
+CLI="$repo_root/build/host-debug/tools/trace-analyzer/trace-analyzer"
+CAP="$repo_root/build/host-debug/tools/cli/psp-studio-cli"
+"$UI" --cli "$CLI" --capture "$CAP" frames "$repo_root/tests/fixtures/ui/frames.txt" >/dev/null
+"$UI" --cli "$CLI" counts "$repo_root/tests/fixtures/ui/counters.txt" >/dev/null
+"$UI" --cli "$CLI" memory "$repo_root/tests/fixtures/ui/memory.txt" >/dev/null
+
 step "docs: strict build"
 mkdocs build --strict
 

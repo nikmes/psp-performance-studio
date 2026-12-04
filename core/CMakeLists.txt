@@ -15,6 +15,7 @@ add_library(
     src/counters/counters.cpp
     src/ge/list_file.cpp
     src/mem/report.cpp
+    src/ui/presentation.cpp
     src/sim/simulator.cpp
     src/symbols/elf.cpp
 )

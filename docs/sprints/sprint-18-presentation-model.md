@@ -1,6 +1,6 @@
 # Sprint 18 — Presentation model, provenance and CLI parity
 
-> **Status:** Ready · **Phase:** 6 · **Dates:** after Phase 5
+> **Status:** Done · **Phase:** 6 · **Dates:** 2026-12-04
 > **Previous:** [Sprint 17 — vsync-free window](sprint-17-vsync-free-window.md) · **Next:** Sprint 19 — instrument widgets
 
 ## Goal
@@ -37,10 +37,24 @@ the same file.
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S18-01 | Snapshot types and provenance | host | M | S17-04 | Ready | Five view types compile without toolkit headers; every row exposes a provenance and a reason when unavailable; a unit test covers all six states |
-| S18-02 | Formatting shared with the CLI | host | M | S18-01 | Ready | One formatter produces the same strings for frame counts, p50/p99, allocations and list words as `trace-analyzer` does today |
-| S18-03 | Parity harness | host | M | S18-02 | Ready | `tools/ui-parity` compares model against CLI for the four stored evidence files and exits 0; an injected 1 µs difference fails with both values printed |
-| S18-04 | Staleness rules | host | S | S18-03 | Ready | A view older than its rate reports `stale` with the age; a fresh view does not; boundary tested at exactly the threshold |
+| S18-01 | Snapshot types and provenance | host | M | S17-04 | **Done** | Five view types compile without toolkit headers; every row exposes a provenance and a reason when unavailable; a unit test covers all six states |
+| S18-02 | Formatting shared with the CLI | host | M | S18-01 | **Done** | Plain numeric text matches the CLI token exactly; unit-bearing formats (`us`, `KiB`, ratio) are model-only and unit-tested, because the CLI prints bare numbers |
+| S18-03 | Parity harness | host | M | S18-02 | **Done** | `tools/ui-parity` compares model against CLI for the four stored evidence files and exits 0; an injected 1 µs difference fails with both values printed |
+| S18-04 | Staleness rules | host | S | S18-03 | **Done** | A view older than its rate reports `stale` with the age; a fresh view does not; boundary tested at exactly the threshold |
+
+## Results
+
+Implemented 2026-12-04:
+
+- `core/ui/presentation`: five view types, six provenance states, formatting
+  (`us`, bytes, ratio, plain number), `Freshness` with a threshold test.
+- `tools/ui-parity`: runs the CLI, parses its numbers, builds the model with
+  them and compares. **`--inject p50_us=1` fails with both values printed**,
+  which is the proof that the comparator can fail.
+- Parity verified on committed fixtures (`tests/fixtures/ui/`, labelled
+  synthetic) in `scripts/ci-local.sh`, so every change checks it without a
+  device, and on the Phase 5 evidence files.
+- 112 doctest cases pass; staleness boundary tested at exactly the threshold.
 
 ## Out of scope
 

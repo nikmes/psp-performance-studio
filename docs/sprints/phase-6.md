@@ -1,6 +1,6 @@
 # Phase 6 — Windows UI v1
 
-> **Status:** In progress — 18–19 Ready, 20–23 Blocked on Qt 6 · **Indicative sprints:** 18–23 · **Phase definition:** [Phases](../phases.md)
+> **Status:** In progress — 19 Ready, 20–23 Blocked on Qt 6 · **Indicative sprints:** 18–23 · **Phase definition:** [Phases](../phases.md)
 
 Ship the front end as a pure consumer of the core: the presentation model and
 parity first, then a Qt 6 reference shell. The Win32/Direct2D production shell
@@ -11,7 +11,7 @@ because no Windows environment exists here to build or verify it.
 
 | Sprint | Focus | Status |
 |---|---|---|
-| 18 | [Presentation model, provenance and CLI parity](sprint-18-presentation-model.md) | **Ready** |
+| 18 | [Presentation model, provenance and CLI parity](sprint-18-presentation-model.md) | **Done** |
 | 19 | [Instrument widgets as data and deterministic rendering](sprint-19-instrument-widgets.md) | **Ready** |
 | 20 | [Reference shell, Overview and CPU](sprint-20-reference-shell.md) | **Blocked — Qt 6** |
 | 21 | [GE view, frame timeline and capture controls](sprint-21-ge-and-timeline.md) | **Blocked — after 20** |

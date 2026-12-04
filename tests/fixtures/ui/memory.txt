@@ -1,0 +1,10 @@
+# synthetic fixture for ui-parity; tests only
+module=memmap
+context=module
+free_before=786432
+max_block_before=524288
+largest_ok=524288
+free_after=786432
+edram_ge_size=2097152
+edram_me=not_exposed
+done=1
