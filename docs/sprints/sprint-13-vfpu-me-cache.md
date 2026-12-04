@@ -5,45 +5,60 @@
 
 ## Goal
 
-Price the VFPU honestly, state what the Media Engine and cache can and cannot be
-asked, and close Phase 4 with a provenance audit rather than a feature list.
+Price the VFPU honestly, record exactly what the Media Engine and cache APIs do
+and do not allow, and close Phase 4 with a provenance audit rather than a
+feature list.
 
 ## Readiness
 
-- [ADR-0015](../decisions/0015-vfpu-canonical-benchmark.md) fixes the VFPU
-  benchmark's shape; the toolchain compiles VFPU assembly through `psp-gcc`.
-- The Media Engine is a second Allegrex without the VFPU; no ME-side component
-  exists in this repository yet.
-- Cache miss counters are not exposed by any validated method; the profiler
-  reports footprint against 16 KB and says so.
+- [ADR-0015](../decisions/0015-vfpu-canonical-benchmark.md) fixes the shape: a
+  4×4 matrix multiply, scalar and VFPU on the same data, cycles per operation
+  and FLOP/s, and whether transpose cost is included.
+- `pspvfpu.h` and `libpspvfpu.a` provide context and matrix-set management, not
+  maths; this toolchain ships no VFPU sample, so the kernel is hand-written
+  inline assembly.
+- `PSP_THREAD_ATTR_VFPU` is `0x4000` in `pspthreadman.h`; the main thread is not
+  created with it.
+- **Media Engine:** a header scan finds no `sceMe*` entry point. PSPSDK exposes
+  only codec wrappers — `libpspmpeg.a` (`sceMpegInit`), `pspaudiocodec.h`
+  (`sceAudiocodecInit`) and `pspvideocodec.h` (`sceVideocodecInit`) — and the
+  MPEG one is callable without data.
+- **Cache:** no miss-counter API exists in this SDK; cache calls are
+  maintenance operations, not counters.
 - Sprint 12's memory report gives the execution context for any VFPU timing.
 
 ## How it will work
 
 | Concern | Decision |
 |---|---|
-| VFPU workload | one canonical kernel: 4×4 matrix multiply, scalar C and VFPU versions, same inputs, 100 000 iterations |
-| VFPU exactness | both versions must produce identical results for integer-friendly inputs; a mismatch fails the benchmark before any timing is quoted |
-| VFPU timing | `sceKernelGetSystemTimeLow` around the loop; three runs each; median and spread; ratio quoted with both times |
-| VFPU thread attribute | the VFPU version runs in a thread created with `PSP_THREAD_ATTR_VFPU`; without it state is corrupted across switches |
-| Media Engine availability | attempt a minimal ME start with an existing pattern; if it cannot be started from this context, record `not available` with the error code and stop |
-| Cache verdict | search for a validated counter method; if none works, record `unavailable` and keep the footprint view |
-| Provenance audit | every Phase 4 metric gets a `measured / derived / documented / unavailable` label and a link |
-| Gate | the Phase 4 gate document lists each metric with its label; unsupported metrics are disabled with a reason |
+| Thread | the benchmark runs in a thread created with `PSP_THREAD_ATTR_VFPU`; the main thread is not VFPU-attributed, and a test without the attribute is not attempted because it corrupts state invisibly |
+| Inputs | matrices of small integers 0–7 held as floats; every partial product and sum is exact in float32, so scalar and VFPU results must match bit-for-bit regardless of summation order |
+| Kernel | scalar triple loop versus VFPU `vmmul.q`; B is transposed before the timed loop, so transpose cost is **excluded** and the ADR's requirement to state that is met |
+| Smoke first | a one-instruction VFPU test compiles and runs before the kernel, so an assembly-syntax error fails immediately instead of after 100 000 iterations |
+| Iterations | 100 000 multiplies per mode, same data |
+| Timing | `sceKernelGetSystemTimeLow` around the loop; three runs per mode; median, spread and the ratio with both times |
+| Derived metrics | 112 floating-point operations per matmul; FLOP/s and cycles per operation are **derived** from the time and the documented 333 MHz clock, and labelled derived |
+| Media Engine check | two facts, no aspiration: the header scan result (`no sceMe entry point`) and `sceMpegInit()`'s return code, followed by `sceMpegFinish()` |
+| Custom ME code | **not attempted**: no supported entry point, and an undocumented boot path is out of scope and unsafe. The file says `custom_me=not_supported` |
+| Cache check | list the methods tried — cache maintenance calls, any CPU counter register read — with each result; the verdict is `unavailable` unless a method is validated |
+| Provenance audit | every Phase 4 metric gets `measured / derived / documented / unavailable` and a link |
+| Gate | the Phase 4 gate document labels each metric and states what is disabled |
 
 ## Committed scope
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S13-01 | VFPU kernel benchmark | psp | M | S12-04 | Ready | Scalar and VFPU versions agree bit-for-bit on the same inputs; three runs each give medians and spreads; the ratio is reported with both times and the thread attribute is stated |
-| S13-02 | Media Engine availability | psp | S | S13-01 | Ready | A minimal ME start either runs a trivial workload and reports it, or reports `not available` with the error code; no partial claim |
-| S13-03 | Cache verdict | psp | S | S13-02 | Ready | Either a validated method with numbers and its validation, or `unavailable` with the method that was tried and why it failed |
+| S13-01 | VFPU kernel benchmark | psp | M | S12-04 | Ready | Scalar and VFPU results are bit-for-bit equal; three runs each give medians and spreads; ratio reported with both times; FLOP/s and cycles/op labelled derived; transpose excluded and stated |
+| S13-02 | Media Engine availability | psp | S | S13-01 | Ready | `me.txt` records `api_audit=no_sceMe_entry`, `sceMpegInit=<code>`, `custom_me=not_supported`; no claim that any code ran on the ME |
+| S13-03 | Cache verdict | psp | S | S13-02 | Ready | `cache.txt` lists each method tried with its result and ends `cache_misses=unavailable` unless one is validated with numbers; the footprint view is unchanged |
 | S13-04 | Phase 4 gate | all | S | S13-03 | Ready | Gate document labels every Phase 4 metric measured/derived/documented/unavailable, links its evidence, and states what is disabled |
 
 ## Out of scope
 
 - A general VFPU math library. The benchmark prices the unit; it does not become one.
-- ME audio or video work. A trivial start is the whole ME scope here.
+- Running custom code on the Media Engine.
+- Decoding audio or video to exercise the codecs. `sceMpegInit` proves the
+  subsystem initialises; it does not prove a decode.
 - Cache simulation or inferred miss rates.
 - The graphics lab. It starts in Phase 5.
 
@@ -52,23 +67,25 @@ asked, and close Phase 4 with a provenance audit rather than a feature list.
 | Question | How |
 |---|---|
 | How much faster is VFPU? | Same kernel, same inputs, three runs each, medians quoted |
-| Is the VFPU result correct? | Bit-for-bit comparison before timing |
-| Can the ME be started? | One attempt, error code recorded if not |
-| Is there a cache counter? | Documented search and attempt; `unavailable` is an acceptable result |
+| Is the result correct? | Bit-for-bit comparison before timing |
+| What does the ME allow? | Header audit plus `sceMpegInit`'s return code; one run each way |
+| Is there a cache counter? | Methods tried and their results; `unavailable` is a valid answer |
 
 ## Dependencies and risks
 
 | Item | Impact | Mitigation | Status |
 |---|---|---|---|
-| VFPU state across threads | Corruption that never appears in a single-thread test | `PSP_THREAD_ATTR_VFPU` on the thread; state it in the result | Known |
-| Optimiser removing the scalar loop | A fake speedup | `noinline`, volatile accumulation, bit-for-bit check first | Known |
-| ME start needs kernel privilege or microcode | `not available` may be the answer | Record the error code; that is a valid gate result | Known |
-| Cache "unavailable" read as failure | A gate item that looks unmet | The gate's criterion is an honest label, not a number | Known |
+| VFPU state across threads | Corruption that never appears single-threaded | `PSP_THREAD_ATTR_VFPU` on the benchmark thread; state it in the result | Known |
+| Inline-assembly syntax | A failed build after a long session | One-instruction smoke build first | Resolved |
+| Float summation order | A false bit-for-bit failure | Integer-valued inputs make every partial exact | Resolved |
+| The optimiser removes the scalar loop | A fake speedup | `noinline`, volatile accumulation, correctness check first | Known |
+| `sceMpegInit` fails on this CFW | A recorded error code, not a failure to hide | The code is the result; no retry loop | Known |
+| "Unavailable" read as failure | A gate item that looks unmet | The gate's criterion is an honest label, not a number | Known |
 
 ## Definition of Done
 
 - [ ] VFPU benchmark measured, correctness first.
-- [ ] ME and cache verdicts recorded with their attempts.
+- [ ] ME and cache verdict files recorded with their attempts.
 - [ ] Gate document with the provenance table.
 - [ ] Sprint 14 (Phase 5) ready.
 - [ ] `scripts/ci-local.sh` passes; docs build strict.
