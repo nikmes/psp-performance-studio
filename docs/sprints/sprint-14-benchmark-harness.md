@@ -35,24 +35,30 @@ Anything beyond these four is Sprint 15's job.
 
 | Concern | Decision |
 |---|---|
-| Scene definition | each benchmark is one C file with `bench_setup()` and `bench_frame(int frame)`, compiled into both adapters |
-| Adapters | `native/` uses sceGu/sceGum directly; `raylib/` uses the raylib-psp API for the same draw calls |
-| Frame loop | 200 frames (B27: 100), `sceGuSync(GU_SYNC_FINISH, …)` closes each frame, timing from before `sceGuStart` to after the sync |
-| Offscreen | no display, no swap: the same reason as Phase 3 — vsync would dominate the measurement |
-| Instrumentation | counters compiled out by default; an `INSTRUMENT=1` build wraps the same symbols as `gu-scene` |
-| Result file | `host0:/bench/<bench>-<adapter>.txt`: `bench=`, `adapter=`, `frames=`, `p50_us=`, `p99_us=`, `draws=`, `vertices=`, plus the environment block |
-| Environment block | model, CFW, toolchain string, library name and version, build hash, date — written by the harness, not by hand |
-| Harness | `scripts/bench.sh --bench B05 --adapter native|raylib --runs 3` builds if needed, resets, runs, collects, and refuses to run without the lane lock |
-| Comparison | the harness prints each adapter's p50 side by side and the ratio; it does **not** declare a winner |
-| Missing adapter | a benchmark with no raylib implementation prints `adapter=absent`, never a zero |
+| Layout | `target/psp/bench/`: `bench.h` (the scene interface), `scenes/b01_clear.c` … `b27_matmul.c`, `native/main.c`, `raylib/main.c` |
+| Scene interface | `bench_setup()`, `bench_frame(int frame)`, `bench_frames()`; each scene also declares its expected draws and vertices, so the counter check has a reference |
+| Selection | one PRX per adapter (not per benchmark); `host0:/bench/request.txt` carries `bench=B05`, read at start. Four scenes compile in, one runs |
+| Thread | the whole benchmark runs in a thread created with **`PSP_THREAD_ATTR_VFPU`**, because B27 uses VFPU; GU calls from that thread are fine, and the main thread only creates and waits |
+| Adapters | `native/` uses sceGu/sceGum directly; `raylib/` uses raylib-psp for the same visual work. Both are linked against the copies already installed in the shared SDK (`psp/lib/libraylib.a`, `psp/include/raylib.h`) |
+| Frame loop | 200 frames (B27: 100). For GU scenes, `t0` before `sceGuStart`, `t1` after `sceGuSync(GU_SYNC_FINISH, GU_SYNC_WHAT_DONE)` — the same window as Sprint 9 |
+| B27's window | no GE work at all: the frame is the 100 000-matmul loop alone, and its result says `ge=none` rather than pretending a sync happened |
+| Offscreen | no display, no swap: vsync would dominate the measurement, as in Phase 3 |
+| Instrumentation | `INSTRUMENT=0` by default; `INSTRUMENT=1` adds the same `--wrap` counters as `gu-scene`. For raylib, the counters see calls the library makes to the GU symbols at link time; if a call is resolved inside the archive, the result says `counts=partial` |
+| Device output | `host0:/bench/<bench>-<adapter>-frames.txt`, 5-field lines (`index elapsed_us draws vertices teximages`) — the format `capture --frame-times` already reads |
+| Percentiles | host-side: `capture --frame-times` → `trace-analyzer frames`, which already reports p50/p99 and total draws. No second percentile implementation |
+| Result file | `/home/psp/evidence/benchmarks/<date>/<bench>-<adapter>/run-N.txt`, written by the harness: the `frames` numbers plus the environment block. Results are evidence, not repository content |
+| Environment block | `model` and `cfw` from `scripts/bench-env.sh` (one maintained file), `toolchain` from `psp-gcc --version`, `git_commit` from `git rev-parse --short HEAD`, `library` plus `raylib_version` parsed from `raylib.h` for that adapter, and `date` |
+| Harness | `scripts/bench.sh --bench B05 --adapter native --runs 3` builds if needed, takes the lane lock, resets per run, writes the request file, loads, imports and analyses, then writes one result file per run; it refuses without the lock and without a git commit |
+| Comparison | `scripts/bench.sh --compare B05` prints both adapters' p50 side by side and the ratio; it does **not** declare a winner |
+| Missing adapter | a benchmark with no raylib scene prints `adapter=absent`, never a zero |
 
 ## Committed scope
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S14-01 | Harness and result format | host | M | S13-04 | Ready | `scripts/bench.sh` runs one benchmark on one adapter three times, writes the result file with the full environment block, and refuses without a lane lock; a missing adapter prints `absent`, not a number |
-| S14-02 | Native GU adapter, four benchmarks | psp | L | S14-01 | Ready | B01, B05, B10, B27 build and run; draw and vertex counts match the scene arithmetic; three runs give p50 and spread |
-| S14-03 | raylib-psp adapter, four benchmarks | psp | L | S14-02 | Ready | The same four scenes build against raylib-psp, report the same draw counts where the API allows, and state where it does not |
+| S14-01 | Harness and result format | host | M | S13-04 | Ready | `scripts/bench.sh` runs one benchmark on one adapter three times, writes one result file per run with the full environment block, refuses without a lane lock or a git commit, and prints `adapter=absent` when the adapter has no scene |
+| S14-02 | Native GU adapter, four benchmarks | psp | L | S14-01 | Ready | One PRX runs any of B01/B05/B10/B27 by request file; counts match each scene's declared expectation; three runs per benchmark give p50 and spread, and B27 reports `ge=none` |
+| S14-03 | raylib-psp adapter, four benchmarks | psp | L | S14-02 | Ready | The same four requests build and run against raylib-psp; draw counts are reported when the linker sees the GU calls and `counts=partial` when it does not; any count difference from native is reported, not smoothed |
 | S14-04 | Groom Sprint 15 | psp | S | S14-03 | Ready | Sprint 15 Ready: PSPGL, OSLib MODv2, openTRI adapters; equivalent-workload and best-native modes |
 
 ## Out of scope
@@ -80,6 +86,9 @@ Anything beyond these four is Sprint 15's job.
 | The bench scenes drift from `gu-scene` | Two scenes, two truths | `gu-scene` stays as the instrumented reference; benches state which scene produced a number | Known |
 | Build hashes missing | Results that cannot be reproduced | Harness refuses to write a result without a hash | Resolved |
 | Lane contention | A run that silently measures another session | The harness takes the lock before reset and holds it for all runs | Known |
+| VFPU without the thread attribute | B27 corrupts state invisibly | The benchmark thread is created with `PSP_THREAD_ATTR_VFPU`, the same rule as Sprint 13 | Resolved |
+| raylib resolves GU calls inside its archive | Counter totals that miss library draws | The result says `counts=partial`; the comparison then rests on frame time, not counts | Resolved |
+| Two scenes for one idea (`gu-scene` and a bench) | Numbers compared across instruments | Bench results name their scene; `gu-scene` stays the instrumented reference | Known |
 
 ## Definition of Done
 
