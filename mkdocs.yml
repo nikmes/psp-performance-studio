@@ -79,6 +79,7 @@ nav:
           - 14 Benchmark harness: sprints/sprint-14-benchmark-harness.md
           - 15 Library adapters: sprints/sprint-15-library-adapters.md
           - 16 Comparison and gate: sprints/sprint-16-comparison-and-gate.md
+          - 17 Vsync-free window: sprints/sprint-17-vsync-free-window.md
       - Interface v1:
           - Overview: sprints/phase-6.md
       - Interface:
