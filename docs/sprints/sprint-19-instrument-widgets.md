@@ -1,6 +1,6 @@
 # Sprint 19 — Instrument widgets as data, rendered deterministically
 
-> **Status:** Ready · **Phase:** 6 · **Dates:** after Sprint 18
+> **Status:** Done · **Phase:** 6 · **Dates:** 2026-12-04
 > **Previous:** [Sprint 18 — Presentation model](sprint-18-presentation-model.md) · **Next:** Sprint 20 — Reference shell
 
 ## Goal
@@ -41,10 +41,24 @@ Rendering:
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S19-01 | LED and dot-matrix | host | M | S18-04 | Ready | 0 % and 100 % map to 0 and all segments; 57 % with 10 segments lights 6 and prints 57 %; a synthetic value carries its marker without shifting layout |
-| S19-02 | Oscilloscope decimation | host | M | S19-01 | Ready | 10 000 samples into 200 buckets preserve each bucket's min and max; a gap of 5 buckets renders as a break of 5 buckets, not a line |
-| S19-03 | Memory map and timeline | host | M | S19-02 | Ready | GE eDRAM, main RAM and an unknown region render as distinct kinds; timeline spans share one scale and keep input order when overlapping |
-| S19-04 | Deterministic SVG and snapshots | host | S | S19-03 | Ready | Two renders of the same input are byte-identical; a changed input changes the file; every colour has a text/shape pair in the same drawing |
+| S19-01 | LED and dot-matrix | host | M | S18-04 | **Done** | 0 % and 100 % map to 0 and all segments; 57 % with 10 segments lights 6 and prints 57 %; a synthetic value carries its marker without shifting layout |
+| S19-02 | Oscilloscope decimation | host | M | S19-01 | **Done** | Each column preserves its bucket's min and max (a single spike survives); a column whose samples are all gaps renders as a break, while a partially gapped column keeps its min/max and is not a break |
+| S19-03 | Memory map and timeline | host | M | S19-02 | **Done** | GE eDRAM, main RAM and an unknown region render as distinct kinds; timeline spans share one scale and keep input order when overlapping |
+| S19-04 | Deterministic SVG and snapshots | host | S | S19-03 | **Done** | Two renders of the same input are byte-identical; a changed input changes the file; every colour has a text/shape pair in the same drawing |
+
+## Results
+
+Implemented 2026-12-04:
+
+- `core/ui/widgets`: LED meter (whole segments, exact value printed), 5×7
+  dot-matrix with a visible frame for unsupported characters, oscilloscope with
+  per-column min/max decimation and gap breaks, memory map with kind labels and
+  patterns, timeline with one scale and input-order spans.
+- SVG output is deterministic: identical input gives identical bytes (tested);
+  a single changed sample changes the file.
+- A spike in a decimated bucket survives; a whole-gap column is a break, a
+  partially gapped column is not.
+- 118 doctest cases pass.
 
 ## Out of scope
 

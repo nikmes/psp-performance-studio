@@ -16,6 +16,7 @@ add_library(
     src/ge/list_file.cpp
     src/mem/report.cpp
     src/ui/presentation.cpp
+    src/ui/widgets.cpp
     src/sim/simulator.cpp
     src/symbols/elf.cpp
 )
