@@ -11,6 +11,7 @@
 
 #include "pspstudio/counters/counters.hpp"
 #include "pspstudio/ge/list_file.hpp"
+#include "pspstudio/mem/report.hpp"
 #include "pspstudio/trace/frame_times.hpp"
 #include "pspstudio/trace/timeline.hpp"
 #include "pspstudio/trace/retention.hpp"
@@ -37,6 +38,10 @@ Usage:
   trace-analyzer counts <file>    Rank instrumented functions by cost. Lines
                                   are `name calls ticks_us`; malformed lines are
                                   counted, never dropped.
+  trace-analyzer memory <memory.txt> [--allocations <allocations.txt>]
+                                  Print a memmap inventory and, when given, an
+                                  allocprobe report; unknown and malformed lines
+                                  are counted.
   trace-analyzer timeline <trace>
                                   Join windows, build/wait splits and captured
                                   lists by index; classify each window against
@@ -381,6 +386,143 @@ int symbols(const std::string& path, int argc, char** argv) {
   return 0;
 }
 
+bool is_inventory_key(const std::string& key) {
+  static const char* const known[] = {
+      "module",     "context",        "free_before",    "max_block_before", "ladder",
+      "largest_ok", "free_after",     "max_block_after", "edram_ge_size",   "edram_ge_base",
+      "edram_me",   "modules",        "done"};
+  for (const char* each : known) {
+    if (key == each) {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool is_allocation_key(const std::string& key) {
+  static const char* const known[] = {
+      "module",          "scope",           "pattern",        "malloc_calls",
+      "calloc_calls",    "realloc_calls",   "free_calls",     "requested_bytes",
+      "live_bytes",      "peak_live_bytes", "table_overflow", "done"};
+  for (const char* each : known) {
+    if (key == each) {
+      return true;
+    }
+  }
+  return key.rfind("bucket_", 0) == 0;
+}
+
+int memory(const std::string& path, int argc, char** argv) {
+  std::string allocations_path;
+  for (int i = 3; i < argc; ++i) {
+    const std::string arg = argv[i];
+    if (arg == "--allocations" && i + 1 < argc) {
+      allocations_path = argv[++i];
+    } else {
+      std::cerr << "memory: unknown option " << arg << "\n";
+      return 2;
+    }
+  }
+
+  std::ifstream inventory_in(path);
+  if (!inventory_in) {
+    std::cerr << "memory: cannot open " << path << "\n";
+    return kExitFailure;
+  }
+  const std::string inventory_text((std::istreambuf_iterator<char>(inventory_in)),
+                                   std::istreambuf_iterator<char>());
+  const auto inventory = pspstudio::mem::parse_report(inventory_text);
+
+  std::size_t unknown = 0;
+  for (const auto& [key, value] : inventory.values) {
+    static_cast<void>(value);
+    if (!is_inventory_key(key)) {
+      ++unknown;
+    }
+  }
+
+  std::cout << "report " << path
+            << (pspstudio::mem::is_done(inventory) ? " (complete)" : " (TRUNCATED)")
+            << " unknown=" << unknown << " malformed=" << inventory.malformed
+            << " duplicates=" << inventory.duplicates << "\n";
+  std::cout << "context=" << (pspstudio::mem::find(inventory, "context")
+                                  ? *pspstudio::mem::find(inventory, "context")
+                                  : "?")
+            << "\n";
+  const auto free_before = pspstudio::mem::number_or(inventory, "free_before", 0);
+  const auto max_before = pspstudio::mem::number_or(inventory, "max_block_before", 0);
+  const auto free_after = pspstudio::mem::number_or(inventory, "free_after", 0);
+  const auto max_after = pspstudio::mem::number_or(inventory, "max_block_after", 0);
+  const auto largest = pspstudio::mem::number_or(inventory, "largest_ok", 0);
+  std::cout << "free=" << free_before << "->" << free_after << "  max_block=" << max_before
+            << "->" << max_after << "  largest_ok=" << largest << "\n";
+  std::cout << "fragmentation=largest_ok(" << largest << ")/max_block_before(" << max_before
+            << ")=";
+  if (max_before == 0) {
+    std::cout << "n/a";
+  } else {
+    std::cout << std::fixed << std::setprecision(3)
+              << (static_cast<double>(largest) / static_cast<double>(max_before));
+  }
+  std::cout << std::defaultfloat << "\n";
+  const auto* ladder = pspstudio::mem::find(inventory, "ladder");
+  std::cout << "ladder=" << (ladder ? *ladder : "?") << "\n";
+  const auto* ge_size = pspstudio::mem::find(inventory, "edram_ge_size");
+  const auto* ge_base = pspstudio::mem::find(inventory, "edram_ge_base");
+  const auto* me = pspstudio::mem::find(inventory, "edram_me");
+  std::cout << "edram_ge=" << (ge_size ? *ge_size : "?") << "B at "
+            << (ge_base ? *ge_base : "?") << "  edram_me=" << (me ? *me : "?") << "\n";
+
+  if (allocations_path.empty()) {
+    std::cout << "allocations=not provided\n";
+    return 0;
+  }
+
+  std::ifstream allocations_in(allocations_path);
+  if (!allocations_in) {
+    std::cerr << "memory: cannot open " << allocations_path << "\n";
+    return kExitFailure;
+  }
+  const std::string allocations_text((std::istreambuf_iterator<char>(allocations_in)),
+                                     std::istreambuf_iterator<char>());
+  const auto allocations = pspstudio::mem::parse_report(allocations_text);
+  std::size_t alloc_unknown = 0;
+  for (const auto& [key, value] : allocations.values) {
+    static_cast<void>(value);
+    if (!is_allocation_key(key)) {
+      ++alloc_unknown;
+    }
+  }
+  std::cout << "allocations " << allocations_path
+            << (pspstudio::mem::is_done(allocations) ? " (complete)" : " (TRUNCATED)")
+            << " unknown=" << alloc_unknown << " malformed=" << allocations.malformed
+            << "\n";
+  const auto scope = pspstudio::mem::find(allocations, "scope");
+  const auto pattern = pspstudio::mem::find(allocations, "pattern");
+  std::cout << "scope=" << (scope ? *scope : "?") << " pattern=" << (pattern ? *pattern : "?")
+            << "\n";
+  std::cout << "calls malloc=" << pspstudio::mem::number_or(allocations, "malloc_calls", 0)
+            << " calloc=" << pspstudio::mem::number_or(allocations, "calloc_calls", 0)
+            << " realloc=" << pspstudio::mem::number_or(allocations, "realloc_calls", 0)
+            << " free=" << pspstudio::mem::number_or(allocations, "free_calls", 0) << "\n";
+  std::cout << "bytes requested=" << pspstudio::mem::number_or(allocations, "requested_bytes", 0)
+            << " live=" << pspstudio::mem::number_or(allocations, "live_bytes", 0)
+            << " peak=" << pspstudio::mem::number_or(allocations, "peak_live_bytes", 0)
+            << " overflow=" << pspstudio::mem::number_or(allocations, "table_overflow", 0) << "\n";
+  for (int bucket = 0; bucket < 16; ++bucket) {
+    const std::string calls_key = "bucket_" + std::to_string(bucket) + "_calls";
+    const std::string live_key = "bucket_" + std::to_string(bucket) + "_live";
+    const auto* calls = pspstudio::mem::find(allocations, calls_key);
+    const auto* live = pspstudio::mem::find(allocations, live_key);
+    if (calls == nullptr && live == nullptr) {
+      continue;
+    }
+    std::cout << calls_key << "=" << (calls ? *calls : "0") << " " << live_key << "="
+              << (live ? *live : "0") << "\n";
+  }
+  return 0;
+}
+
 int timeline(const std::string& path) {
   std::string error;
   auto reader = pspstudio::trace::Reader::open(path, error);
@@ -672,6 +814,9 @@ int main(int argc, char** argv) {
   }
   if (args[0] == "frames") {
     return frames(args[1]);
+  }
+  if (args[0] == "memory") {
+    return memory(args[1], argc, argv);
   }
   if (args[0] == "timeline") {
     return timeline(args[1]);

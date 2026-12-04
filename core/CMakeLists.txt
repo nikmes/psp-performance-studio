@@ -14,6 +14,7 @@ add_library(
     src/trace/timeline.cpp
     src/counters/counters.cpp
     src/ge/list_file.cpp
+    src/mem/report.cpp
     src/sim/simulator.cpp
     src/symbols/elf.cpp
 )

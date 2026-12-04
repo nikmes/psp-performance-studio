@@ -8,8 +8,8 @@ Cover the remaining subsystems without inventing measurements.
 
 | Sprint | Focus | Status |
 |---|---|---|
-| 12 | [Memory map, pools and fragmentation](sprint-12-memory-map.md) | **Ready** |
-| 13 | VFPU, Media Engine, cache availability, provenance audit and Phase 4 gate | Planned |
+| 12 | [Memory map, pools and fragmentation](sprint-12-memory-map.md) | **Done** |
+| 13 | [VFPU, Media Engine, cache and the gate](sprint-13-vfpu-me-cache.md) | **Ready** |
 
 ## Phase gate
 

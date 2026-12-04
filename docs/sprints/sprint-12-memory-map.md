@@ -1,6 +1,6 @@
 # Sprint 12 — Memory map, pools and fragmentation
 
-> **Status:** Ready · **Phase:** 4 · **Dates:** after Sprint 11
+> **Status:** Done · **Phase:** 4 · **Dates:** 2026-12-04
 > **Previous:** [Sprint 11 — Timeline and gate](sprint-11-timeline-and-gate.md) · **Next:** Sprint 13 — VFPU, Media Engine, cache and gate
 
 ## Goal
@@ -55,7 +55,8 @@ Three pieces, each with one job:
 | Histogram | power-of-two buckets: `bucket_64`, `bucket_128`, … one line each with `calls=` and `live=` |
 | No I/O in wrappers | wrappers touch the table and counters only; the file is written once after the pattern |
 | Plain build | `ALLOC_INSTRUMENT=0` links no wrapper object and writes no `allocations.txt` |
-| What is counted | linker-visible `malloc`/`calloc`/`realloc`/`free`; allocations made inside libc are not intercepted, and the file says `scope=linker_visible` |
+| What is counted | `malloc`/`calloc`/`realloc`/`free` from this module; libc startup allocates before `main`, so the counters are reset at pattern start and the file says `scope=pattern` |
+| Startup allocations | measured 1 002 mallocs and 3 callocs before the reset; they belong to the module's startup, not the pattern, and are excluded deliberately |
 
 ### Host tool
 
@@ -76,8 +77,8 @@ Three pieces, each with one job:
 |---|---|---|---|---|---|---|
 | S12-01 | Heap and pool inventory | psp | M | S11-04 | Ready | `memory.txt` reports free, largest block and the ladder with `largest_ok ≤ max_block_before`, `free_after` within 4 KiB of `free_before`, the same `largest_ok` in a second run after reset, GE eDRAM size/base, and `edram_me=not_exposed`; the 768/512 KiB figure is quoted as that session's context, not asserted as today's |
 | S12-02 | Allocator counters | psp | M | S12-01 | Ready | The pattern reports `malloc_calls=1000`, `free_calls=500`, `requested_bytes=64000`, `live_bytes=32000`, `peak_live_bytes=64000`, `table_overflow=0`; the plain build writes no file |
-| S12-03 | Host summariser | host | M | S12-02 | Ready | Prints the ratio with both inputs; counts unknown and malformed lines; `--allocations` adds the allocation section; a missing file is an error; a file without `done=1` is reported as truncated |
-| S12-04 | Groom Sprint 13 | psp | S | S12-03 | Ready | Sprint 13 Ready: VFPU benchmark, ME availability, cache verdict, Phase 4 gate |
+| S12-03 | Host summariser | host | M | S12-02 | **Done** | Prints the ratio with both inputs; counts unknown and malformed lines; `--allocations` adds the allocation section; a missing file is an error; a file without `done=1` is reported as truncated |
+| S12-04 | Groom Sprint 13 | psp | S | S12-03 | **Done** | Sprint 13 Ready: VFPU benchmark, ME availability, cache verdict, Phase 4 gate |
 
 ## Out of scope
 
@@ -85,6 +86,19 @@ Three pieces, each with one job:
 - Cache miss counting. It stays "unavailable" unless a validated method appears.
 - Leak detection across sessions. It needs a long run and a defined baseline.
 - VRAM residency decisions. They belong to the graphics lab in Phase 5.
+
+## Results
+
+Measured 2026-12-04 — [`../measurements/2026-12-04-memory.md`](../measurements/2026-12-04-memory.md):
+
+| Result | Value |
+|---|---|
+| Heap | 768 KiB free, 512 KiB largest; ladder reaches 512 KiB and fails at 1 MiB; no leak across the ladder |
+| GE eDRAM | 2 097 152 B at `0x04000000`; Media Engine memory `not_exposed` |
+| Allocator counters | 1 000 malloc, 500 free, 64 000 requested, 32 000 live, 64 000 peak, overflow 0 — three runs |
+| Startup finding | 1 002 malloc / 3 calloc before reset; `scope=pattern` after |
+| Plain control | wrote no `allocations.txt`, proven by a run that expected the file |
+| Wrapper cost | +128 % on an allocation-only pattern (1 401 → 3 198 µs) |
 
 ## Measurement plan
 
@@ -109,11 +123,11 @@ Three pieces, each with one job:
 
 ## Definition of Done
 
-- [ ] Inventory and allocator counters measured on lane B, three runs; inventory twice.
-- [ ] Host summariser tested, including malformed and truncated input.
-- [ ] Measurement file under `docs/measurements/` with provenance.
-- [ ] Sprint 13 ready.
-- [ ] `scripts/ci-local.sh` passes; docs build strict.
+- [x] Inventory and allocator counters measured on lane B, three runs; inventory twice.
+- [x] Host summariser tested, including malformed and truncated input.
+- [x] Measurement file under `docs/measurements/` with provenance.
+- [x] Sprint 13 ready.
+- [x] `scripts/ci-local.sh` passes; docs build strict.
 
 ## Links
 
