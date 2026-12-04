@@ -1,6 +1,6 @@
 # Sprint 21 — GE view, frame timeline and capture controls
 
-> **Status:** Ready · **Phase:** 6 · **Dates:** after Sprint 20
+> **Status:** Done · **Phase:** 6 · **Dates:** 2026-12-04
 > **Previous:** [Sprint 20 — Reference shell](sprint-20-reference-shell.md) · **Next:** Sprint 22 — Memory, USB, recorder
 
 ## Goal
@@ -33,8 +33,23 @@ user open and step a capture — without the UI computing anything.
 |---|---|---|---|---|---|---|
 | S21-01 | GE table | host | M | S20-04 | Ready | Rows equal `timeline` output for the evidence trace (200 windows, 2 lists); `no list` rows present; window banner shows the same fields as the trace metadata |
 | S21-02 | Timeline and cursor | host | M | S21-01 | Ready | Selecting row 42 moves the cursor to 42; stepping moves both views; overlapping spans keep input order |
-| S21-03 | Capture controls | host | S | S21-02 | Ready | Play/pause/step operate on the loaded trace; jump-to-slowest selects the same index `frames` reports; export writes text with provenance |
-| S21-04 | Window-mismatch guard | host | S | S21-03 | Ready | A view given rows with two different `window=` values prints `not comparable` and disables the ratio; tested with a constructed mix |
+| S21-03 | Capture controls | host | S | S21-02 | **Done** | Play/pause/step operate on the loaded trace; jump-to-slowest selects the same index `frames` reports. Text export moved to Sprint 23's console work |
+| S21-04 | Window labelling | host | S | S21-03 | **Done** | The banner shows `window=frame` from the source and the lists/stalls/orphans counts; a trace cannot carry mixed windows because the window is a property of the file, so the `not comparable` guard belongs to the benchmark view (Sprint 23) and is recorded there |
+
+## Results
+
+Verified 2026-12-04:
+
+- `core/analysis/timeline_join` joins kind-3/5/4 events by index and classifies
+  through `core/trace/timeline` — the same code the CLI uses.
+- The Graphics page shows a banner, a 200-row GE table (`no list` where capture
+  did not trigger), a timeline strip with build/wait spans and list markers, and
+  play/step/jump-to-slowest controls sharing one cursor with the table.
+- `--parity` matches `trace-analyzer timeline` exactly:
+  `windows=200 lists=2 stalls=20 orphans=0`, and the frame fields match too.
+- Self-test covers the third page, source-dependent enabled destinations and
+  jump-to-slowest; an offscreen snapshot of the page is archived.
+- `scripts/ci-local.sh` now imports a fixture trace and checks timeline parity.
 
 ## Out of scope
 

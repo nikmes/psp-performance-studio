@@ -40,6 +40,13 @@ if [ -x "$UI_APP" ]; then
   echo "$parity" | grep -q '^iterations=3$'
   echo "$parity" | grep -q '^p50_us=35$'
   QT_QPA_PLATFORM=offscreen "$UI_APP" --open "$repo_root/tests/fixtures/ui/frames.txt" --self-test >/dev/null
+  "$CAP" capture --frame-times "$repo_root/tests/fixtures/ui/frames.txt" \
+      --output /tmp/ui-timeline.psptrace >/dev/null
+  timeline_parity=$(QT_QPA_PLATFORM=offscreen "$UI_APP" \
+      --open "$repo_root/tests/fixtures/ui/frames.txt" --timeline /tmp/ui-timeline.psptrace --parity)
+  echo "$timeline_parity" | grep -q '^windows=3$'
+  QT_QPA_PLATFORM=offscreen "$UI_APP" --open "$repo_root/tests/fixtures/ui/frames.txt" \
+      --timeline /tmp/ui-timeline.psptrace --self-test >/dev/null
   QT_QPA_PLATFORM=offscreen "$UI_APP" --open "$repo_root/tests/fixtures/ui/frames.txt" \
       --snapshot /tmp/psp-studio-ui-smoke.png 2>/dev/null
   test -s /tmp/psp-studio-ui-smoke.png

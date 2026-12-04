@@ -1,6 +1,6 @@
 # Sprint 22 — Memory, USB, recorder and replay
 
-> **Status:** Blocked — after Sprint 21 · **Phase:** 6 · **Dates:** after Sprint 21
+> **Status:** Ready · **Phase:** 6 · **Dates:** after Sprint 21
 > **Previous:** [Sprint 21 — GE view and timeline](sprint-21-ge-and-timeline.md) · **Next:** Sprint 23 — Benchmarks, console and gate
 
 ## Goal
@@ -34,10 +34,10 @@ metric explained rather than drawn as zero.
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S22-01 | Memory and allocations view | host | M | S21-04 | Blocked | Values equal `memory` output for the evidence report; ME row says unavailable with its text; ratio shows both inputs; bucket table matches the file |
-| S22-02 | USB and budget view | host | S | S22-01 | Blocked | Rates show value, unit, date and source; the loaded trace's budget shows the calculation and the 5 % verdict; an old measurement is marked stale |
-| S22-03 | Recorder state and replay transport | host | M | S22-02 | Blocked | Session count, drops and quarantine equal the trace summary; play/pause/step move the shared cursor; return-to-live disabled with a reason |
-| S22-04 | Unavailable and stale rendering audit | host | S | S22-03 | Blocked | Every row without data renders `unavailable` + reason, never 0; stale rows show age; both survive a snapshot test |
+| S22-01 | Memory and allocations view | host | M | S21-04 | Ready | Values equal `memory` output for the evidence report; ME row says unavailable with its text; ratio shows both inputs; bucket table matches the file |
+| S22-02 | USB and budget view | host | S | S22-01 | Ready | Rates show value, unit, date and source; the loaded trace's budget shows the calculation and the 5 % verdict; an old measurement is marked stale |
+| S22-03 | Recorder state and replay transport | host | M | S22-02 | Ready | Session count, drops and quarantine equal the trace summary; play/pause/step move the shared cursor; return-to-live disabled with a reason |
+| S22-04 | Unavailable and stale rendering audit | host | S | S22-03 | Ready | Every row without data renders `unavailable` + reason, never 0; stale rows show age; both survive a snapshot test |
 
 ## Out of scope
 
