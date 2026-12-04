@@ -8,9 +8,9 @@ Turn measurements into reproducible cross-library evidence. The harness and the 
 
 | Sprint | Focus | Status |
 |---|---|---|
-| 14 | [Harness, native GU and raylib-psp adapters](sprint-14-benchmark-harness.md) | **Ready** |
-| 15 | PSPGL, OSLib MODv2 and openTRI adapters; equivalent-workload and best-native modes | Planned |
-| 16 | Cross-library comparison, baselines, CI gates and Phase 5 gate | Planned |
+| 14 | [Harness and native adapter](sprint-14-benchmark-harness.md) | **Done** |
+| 15 | [raylib, PSPGL and OSLib adapters; display-mode contract](sprint-15-library-adapters.md) | **Ready** |
+| 16 | [Cross-library comparison and the gate](sprint-16-comparison-and-gate.md) | **Ready** |
 
 ## Phase gate
 

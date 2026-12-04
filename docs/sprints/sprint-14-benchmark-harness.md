@@ -1,13 +1,21 @@
 # Sprint 14 — Benchmark harness and the first two adapters
 
-> **Status:** Ready · **Phase:** 5 · **Dates:** after Sprint 13
+> **Status:** Done · **Phase:** 5 · **Dates:** 2026-12-04
 > **Previous:** [Sprint 13 — VFPU and gate](sprint-13-vfpu-me-cache.md) · **Next:** Sprint 15 — PSPGL, OSLib, openTRI adapters
 
 ## Goal
 
-Make the first four benchmarks run the same work through two different
-libraries on the same console, with an environment block that makes the numbers
-comparable — or visibly incomparable.
+Make the first four benchmarks reproducible through one adapter on the same
+console, with an environment block that makes every number comparable — and
+record, with the reason, why the second adapter moved to Sprint 15.
+
+## Adapter status
+
+`native` (sceGu/sceGum) is implemented here. `raylib-psp` is **deferred to
+Sprint 15**: its PSP platform ends a frame with `eglSwapBuffers`, so it cannot
+render offscreen. Comparing it with an offscreen native run would compare a
+frame that waits for a screen with one that does not. `bench.sh --adapter
+raylib` prints `adapter=absent` with that reason.
 
 ## Readiness
 
@@ -56,10 +64,10 @@ Anything beyond these four is Sprint 15's job.
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S14-01 | Harness and result format | host | M | S13-04 | Ready | `scripts/bench.sh` runs one benchmark on one adapter three times, writes one result file per run with the full environment block, refuses without a lane lock or a git commit, and prints `adapter=absent` when the adapter has no scene |
-| S14-02 | Native GU adapter, four benchmarks | psp | L | S14-01 | Ready | One PRX runs any of B01/B05/B10/B27 by request file; counts match each scene's declared expectation; three runs per benchmark give p50 and spread, and B27 reports `ge=none` |
-| S14-03 | raylib-psp adapter, four benchmarks | psp | L | S14-02 | Ready | The same four requests build and run against raylib-psp; draw counts are reported when the linker sees the GU calls and `counts=partial` when it does not; any count difference from native is reported, not smoothed |
-| S14-04 | Groom Sprint 15 | psp | S | S14-03 | Ready | Sprint 15 Ready: PSPGL, OSLib MODv2, openTRI adapters; equivalent-workload and best-native modes |
+| S14-01 | Harness and result format | host | M | S13-04 | **Done** | `scripts/bench.sh` runs one benchmark on one adapter three times, writes one result file per run with the full environment block, refuses without a lane lock or a git commit, and prints `adapter=absent` when the adapter has no scene |
+| S14-02 | Native GU adapter, four benchmarks | psp | L | S14-01 | **Done** | One PRX runs any of B01/B05/B10/B27 by request file; counts match each scene's declared expectation; three runs per benchmark give p50 and spread, and B27 reports `ge=none` |
+| S14-03 | raylib-psp adapter | psp | L | S14-02 | **Blocked → Sprint 15** | Deferred with the reason recorded: raylib requires a display and `EndDrawing` swaps. Sprint 15 owns the display-mode contract and the adapter |
+| S14-04 | Groom Sprint 15 | psp | S | S14-03 | **Done** | Sprint 15 Ready: PSPGL, OSLib MODv2, openTRI adapters; equivalent-workload and best-native modes |
 
 ## Out of scope
 
@@ -68,6 +76,21 @@ Anything beyond these four is Sprint 15's job.
 - Best-native implementations. Equivalent workload first.
 - Display and vsync.
 - Benchmarks beyond the four listed.
+
+## Results
+
+Measured 2026-12-04 — [`../measurements/2026-12-04-benchmarks-native.md`](../measurements/2026-12-04-benchmarks-native.md):
+
+| Benchmark | p50 (3 runs) | p99 range | Counts per frame |
+|---|---|---|---|
+| B01 clear | 33 / 34 / 33 µs | 35–37 µs | **1 draw, 2 vertices** — gu implements clear as a draw |
+| B05 64 sprites | 121 / 121 / 121 µs | 124–160 µs | 128 draws, 384 vertices, 0 textures |
+| B10 100 triangles | 100 / 100 / 100 µs | 103–139 µs | 100 draws, 300 vertices, 0 textures |
+| B27 100k transforms | 36 024 / 36 024 / 36 025 µs | 36 114–36 118 µs | none (`ge=none`) |
+
+The counted run costs about +7 % on B05/B10; the plain runs are the benchmark.
+The raylib adapter is absent with a recorded reason (display requirement) and
+belongs to Sprint 15.
 
 ## Measurement plan
 
@@ -92,10 +115,10 @@ Anything beyond these four is Sprint 15's job.
 
 ## Definition of Done
 
-- [ ] Four benchmarks on both adapters, three runs each.
-- [ ] Result files with complete environment blocks.
-- [ ] Measurement summary under `docs/measurements/` with provenance.
-- [ ] Sprint 15 ready.
+- [x] Four benchmarks on the native adapter, three runs each plus a counted run.
+- [x] Result files with complete environment blocks.
+- [x] Measurement summary under `docs/measurements/` with provenance.
+- [x] Sprint 15 ready, carrying the raylib adapter and the display-mode decision.
 
 ## Links
 
