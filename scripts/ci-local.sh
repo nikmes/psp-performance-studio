@@ -47,6 +47,14 @@ if [ -x "$UI_APP" ]; then
   echo "$timeline_parity" | grep -q '^windows=3$'
   QT_QPA_PLATFORM=offscreen "$UI_APP" --open "$repo_root/tests/fixtures/ui/frames.txt" \
       --timeline /tmp/ui-timeline.psptrace --self-test >/dev/null
+  memory_parity=$(QT_QPA_PLATFORM=offscreen "$UI_APP" \
+      --open "$repo_root/tests/fixtures/ui/frames.txt" \
+      --memory "$repo_root/tests/fixtures/ui/memory.txt" \
+      --usb "$repo_root/tests/fixtures/ui/usb.txt" --parity)
+  echo "$memory_parity" | grep -q '^memory_free_before=786432$'
+  QT_QPA_PLATFORM=offscreen "$UI_APP" --open "$repo_root/tests/fixtures/ui/frames.txt" \
+      --memory "$repo_root/tests/fixtures/ui/memory.txt" \
+      --usb "$repo_root/tests/fixtures/ui/usb.txt" --self-test >/dev/null
   QT_QPA_PLATFORM=offscreen "$UI_APP" --open "$repo_root/tests/fixtures/ui/frames.txt" \
       --snapshot /tmp/psp-studio-ui-smoke.png 2>/dev/null
   test -s /tmp/psp-studio-ui-smoke.png

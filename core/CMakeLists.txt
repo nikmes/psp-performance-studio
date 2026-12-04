@@ -17,6 +17,8 @@ add_library(
     src/mem/report.cpp
     src/analysis/frames.cpp
     src/analysis/timeline_join.cpp
+    src/analysis/usb.cpp
+    src/analysis/recording.cpp
     src/ui/presentation.cpp
     src/ui/widgets.cpp
     src/sim/simulator.cpp

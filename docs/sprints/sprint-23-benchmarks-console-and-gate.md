@@ -1,6 +1,6 @@
 # Sprint 23 — Benchmarks, console, modules, accessibility and the Phase 6 gate
 
-> **Status:** Blocked — after Sprint 22 · **Phase:** 6 · **Dates:** after Sprint 22
+> **Status:** Ready · **Phase:** 6 · **Dates:** after Sprint 22
 > **Previous:** [Sprint 22 — Memory, USB, recorder](sprint-22-memory-usb-recorder.md) · **Next:** Phase 7 — platforms and the Win32 shell
 
 ## Goal
@@ -34,10 +34,10 @@ the parity gate — or record precisely what is not met.
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S23-01 | Benchmarks view | host | M | S22-04 | Blocked | Table matches `bench-compare` medians for the eight baselined rows; regression column matches `bench-regress` verdicts; mixed windows print `not comparable` |
-| S23-02 | Console, modules, system | host | M | S23-01 | Blocked | Console follows a file and searches; module rows match the trace's module table; system block matches the result's environment block |
-| S23-03 | Accessibility and DPI | host | M | S23-02 | Blocked | Keyboard-only traversal reaches every primary action; accessible names exist for all controls; 1.0/1.5/2.0 snapshots have no clipping |
-| S23-04 | Provenance audit and Phase 6 gate | all | M | S23-03 | Blocked | All six states rendered distinctly in every view with snapshots; parity 100 % for every view; gate document lists each view, its counterpart and its evidence |
+| S23-01 | Benchmarks view | host | M | S22-04 | Ready | Table matches `bench-compare` medians for the eight baselined rows; regression column matches `bench-regress` verdicts; mixed windows print `not comparable` |
+| S23-02 | Console, modules, system | host | M | S23-01 | Ready | Console follows a file and searches; module rows match the trace's module table; system block matches the result's environment block |
+| S23-03 | Accessibility and DPI | host | M | S23-02 | Ready | Keyboard-only traversal reaches every primary action; accessible names exist for all controls; 1.0/1.5/2.0 snapshots have no clipping |
+| S23-04 | Provenance audit and Phase 6 gate | all | M | S23-03 | Ready | All six states rendered distinctly in every view with snapshots; parity 100 % for every view; gate document lists each view, its counterpart and its evidence |
 
 ## Out of scope
 

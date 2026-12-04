@@ -1,6 +1,6 @@
 # Sprint 22 — Memory, USB, recorder and replay
 
-> **Status:** Ready · **Phase:** 6 · **Dates:** after Sprint 21
+> **Status:** Done · **Phase:** 6 · **Dates:** 2026-12-04
 > **Previous:** [Sprint 21 — GE view and timeline](sprint-21-ge-and-timeline.md) · **Next:** Sprint 23 — Benchmarks, console and gate
 
 ## Goal
@@ -38,6 +38,25 @@ metric explained rather than drawn as zero.
 | S22-02 | USB and budget view | host | S | S22-01 | Ready | Rates show value, unit, date and source; the loaded trace's budget shows the calculation and the 5 % verdict; an old measurement is marked stale |
 | S22-03 | Recorder state and replay transport | host | M | S22-02 | Ready | Session count, drops and quarantine equal the trace summary; play/pause/step move the shared cursor; return-to-live disabled with a reason |
 | S22-04 | Unavailable and stale rendering audit | host | S | S22-03 | Ready | Every row without data renders `unavailable` + reason, never 0; stale rows show age; both survive a snapshot test |
+
+## Results
+
+Verified 2026-12-04:
+
+- **Memory page**: free 786 432 → 786 432, largest 524 288, ladder strip,
+  fragmentation `largest(524288)/max(524288)=1.000`, GE eDRAM 2 097 152 B,
+  Media Engine row `not exposed` with its reason; allocation counters
+  (1 000 / 500 calls, 32 000 live, 64 000 peak) when a file is supplied.
+  Matches `trace-analyzer memory` field for field.
+- **USB page**: 27.0 MiB/s read, dated 2026-11-28; the loaded trace's budget is
+  19 118 B → 0.675 ms = 4.04 % of a frame, **within the 5 % target**, labelled
+  derived.
+- **Recorder page**: sessions 0, records 402, drops 0, gaps 0, duration and
+  file size from the trace summary; replay slider with step; live recording
+  disabled with "no live transport in this phase".
+- Self-test passes with all sources; snapshots of the three pages are distinct
+  (79 / 51 / 57 KB), and `ci-local` checks memory parity plus the six-page
+  structure.
 
 ## Out of scope
 

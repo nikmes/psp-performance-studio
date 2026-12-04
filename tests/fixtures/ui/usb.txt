@@ -1,0 +1,4 @@
+# fixture for ui-parity; values from the 2026-11-28 USB baseline measurement
+rate_read_mib=27.0
+rate_write_mib=10.6
+measured_on=2026-11-28
