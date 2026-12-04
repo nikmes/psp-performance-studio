@@ -10,72 +10,107 @@ is fragmented — with a number for each, or an explicit "not exposed".
 
 ## Readiness
 
-- `target/psp/memprobe/` already measures what a PSPLink-loaded module can
-  allocate: **768 KiB free in partition 1, largest block 512 KiB**.
-- The telemetry agent reports free memory per partition every tick.
-- The GE exposes a 2 MB eDRAM pool through `sceGeEdramGetSize`. The project
-  documents a second, Media Engine pool; that is **unverified here**, and this
-  sprint reports only what an API returns.
-- The link-time `--wrap` mechanism is proven (GU counters, exact counts at
-  +7.6 %), so an allocator wrapper is the same technique.
+- `target/psp/memprobe/` measures what a PSPLink-loaded module can allocate:
+  **768 KiB free, largest block 512 KiB in its own module context**.
+- The GE exposes a 2 MB eDRAM pool through `sceGeEdramGetSize` (`libpspge.a`
+  exports it and `sceGeEdramGetAddr`).
+- The project documents a second, Media Engine eDRAM pool; that is
+  **unverified here**. The report does not assert it.
+- Newlib's `malloc`, `calloc`, `realloc` and `free` are present in `libc.a`, so
+  `--wrap` can intercept them at link time.
+- `--wrap` is proven on this toolchain (GU counters, exact counts, +7.6 %).
 
 ## How it will work
 
+Three pieces, each with one job:
+
+| Piece | Runs | Writes |
+|---|---|---|
+| `target/psp/memmap/` | PSP, linked with `-lpspge` | `host0:/memmap/memory.txt` |
+| `target/psp/allocprobe/` | PSP, `--wrap` allocator symbols, `ALLOC_INSTRUMENT=1` | `host0:/allocprobe/allocations.txt` |
+| `trace-analyzer memory` | host | — |
+
+### memmap
+
 | Concern | Decision |
 |---|---|
-| Heap inventory | `sceKernelTotalFreeMemSize()` and `sceKernelMaxFreeMemSize()` take no partition argument: they report the calling module's heap context. The report names it `context=module` and never claims a per-partition breakdown |
-| Module | a new `target/psp/memmap/`, linked with `-lpspge`, writing `host0:/memmap/memory.txt` and leaving `memprobe`'s own file untouched |
-| Block ladder | allocate in powers of two from 4 KiB up, free immediately, record the largest success — the same method as the existing probe |
-| GE eDRAM | size and base from `sceGeEdramGetSize` / `sceGeEdramGetAddr` (`libpspge`); reported as **GE eDRAM**, never as "VRAM" |
-| Media Engine memory | no API exposes it; reported as `not exposed`. Whether the ME owns a private eDRAM pool is **unverified in this repository**, so the report does not assert two pools or print a second one |
-| Fragmentation | `largest_free_block / total_free` per partition, with both numbers beside it so the ratio cannot be quoted alone |
-| Allocator counters | `--wrap` on `malloc`, `calloc`, `realloc`, `free`: calls, bytes, live bytes, peak live bytes, and a size histogram in power-of-two buckets |
-| Counter limits | only allocations that go through the linker-visible symbols are counted; SDK-internal allocations are outside and the report says so |
-| Device file | `host0:/memprobe/allocations.txt`: one `bucket calls bytes_peak` line per size class, plus totals and the live/peak pair |
-| Host summariser | `trace-analyzer memory <file>` prints partitions, ladder, eDRAM facts, fragmentation ratio, allocation totals and an explicit `unknown` count for malformed lines |
-| Model difference | every number is labelled with the console it came from; the 32 MB PSP-1000 will be reported separately if measured, never averaged |
+| Heap inventory | `sceKernelTotalFreeMemSize()` and `sceKernelMaxFreeMemSize()` take no partition argument; they report the calling module's context. The file names it `context=module` and claims no per-partition map |
+| Block ladder | `sceKernelAllocPartitionMemory(PSP_MEMORY_PARTITION_USER, …)` at 4 KiB, 8 KiB … up to 2 MiB; allocate and free each; `largest_ok` is the largest success |
+| Ladder record | `ladder=4096:ok,8192:ok,…,65536:fail:80020190` — one token per size, so a partial ladder is still readable |
+| GE eDRAM | `sceGeEdramGetSize()` and `sceGeEdramGetAddr()`, printed as `edram_ge_size` and `edram_ge_base` |
+| Media Engine memory | `edram_me=not_exposed`; nothing else is printed for it |
+| Fragmentation | `largest_ok / max_block_before` is **not** printed. The report prints `free_before`, `max_block_before`, `free_after`, `max_block_after`; the host tool derives the ratio and prints both inputs beside it |
+| Resident modules | module count from `sceKernelGetModuleIdList`, so a session's context is recorded |
+| File shape | `key=value` lines, one per fact, ending with `done=1`; unknown keys are counted by the host tool, not ignored silently |
+
+### allocprobe
+
+| Concern | Decision |
+|---|---|
+| Pattern | allocate 1 000 blocks of 64 B, then free 500 of them, then write the counters and exit |
+| Per-symbol counts | `malloc_calls`, `calloc_calls`, `realloc_calls`, `free_calls` — separate numbers, so "1 000 calls" is never ambiguous |
+| Byte accounting | `free` carries no size, so a **static pointer→size table** (8 192 slots, linear probing) records each pointer's requested bytes. No allocation happens inside a wrapper, so there is no recursion |
+| Table overflow | every allocation that finds no slot is counted in `table_overflow` and stops byte accounting for that pointer; the report fails its acceptance if the number is non-zero |
+| Peak | `live_bytes` after each change, `peak_live_bytes` as the maximum seen |
+| Histogram | power-of-two buckets: `bucket_64`, `bucket_128`, … one line each with `calls=` and `live=` |
+| No I/O in wrappers | wrappers touch the table and counters only; the file is written once after the pattern |
+| Plain build | `ALLOC_INSTRUMENT=0` links no wrapper object and writes no `allocations.txt` |
+| What is counted | linker-visible `malloc`/`calloc`/`realloc`/`free`; allocations made inside libc are not intercepted, and the file says `scope=linker_visible` |
+
+### Host tool
+
+`trace-analyzer memory <memory.txt> [--allocations <allocations.txt>]`
+
+- Parses `key=value` lines. Unknown keys and lines that are not `key=value` are
+  counted and reported (`unknown=N malformed=M`), never dropped.
+- Prints: context, free/max before and after, ladder with `largest_ok`, the
+  fragmentation ratio **with both inputs**, GE eDRAM size/base, ME status.
+- With `--allocations`: per-symbol counts, requested/live/peak bytes, buckets,
+  table overflow, scope.
+- A missing primary file is an error; a missing allocations file when the flag
+  is given is also an error; omitting the flag prints `allocations=not provided`.
 
 ## Committed scope
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S12-01 | Heap and pool inventory | psp | M | S11-04 | Ready | `memory.txt` reports free, largest block and the allocation ladder with `largest_ok ≤ max_block_before`, `free_after` within 4 KiB of `free_before`, and the same `largest_ok` in a second run after reset; GE eDRAM size/base are printed; ME memory prints `not exposed`; the 768 KiB / 512 KiB Sprint 1 figure is quoted as that session's context, not asserted as today's |
-| S12-02 | Allocator counters | psp | M | S12-01 | Ready | A known pattern (1 000 × 64 B, free half) reports exactly 1 000 calls, 64 000 B allocated, 32 000 B live, 64 000 B peak; a plain build reports no counters |
-| S12-03 | Host summariser | host | M | S12-02 | Ready | `trace-analyzer memory` prints partitions, fractional ratio with both inputs, allocation totals, and counts malformed lines explicitly; a missing file is an error, not an empty report |
+| S12-01 | Heap and pool inventory | psp | M | S11-04 | Ready | `memory.txt` reports free, largest block and the ladder with `largest_ok ≤ max_block_before`, `free_after` within 4 KiB of `free_before`, the same `largest_ok` in a second run after reset, GE eDRAM size/base, and `edram_me=not_exposed`; the 768/512 KiB figure is quoted as that session's context, not asserted as today's |
+| S12-02 | Allocator counters | psp | M | S12-01 | Ready | The pattern reports `malloc_calls=1000`, `free_calls=500`, `requested_bytes=64000`, `live_bytes=32000`, `peak_live_bytes=64000`, `table_overflow=0`; the plain build writes no file |
+| S12-03 | Host summariser | host | M | S12-02 | Ready | Prints the ratio with both inputs; counts unknown and malformed lines; `--allocations` adds the allocation section; a missing file is an error; a file without `done=1` is reported as truncated |
 | S12-04 | Groom Sprint 13 | psp | S | S12-03 | Ready | Sprint 13 Ready: VFPU benchmark, ME availability, cache verdict, Phase 4 gate |
 
 ## Out of scope
 
-- Media Engine eDRAM usage. No host API; reported as not exposed.
+- Media Engine memory usage. No host API; reported as not exposed.
 - Cache miss counting. It stays "unavailable" unless a validated method appears.
 - Leak detection across sessions. It needs a long run and a defined baseline.
-- VRAM residency decisions. Those belong to the graphics lab in Phase 5.
+- VRAM residency decisions. They belong to the graphics lab in Phase 5.
 
 ## Measurement plan
 
 | Question | How |
 |---|---|
-| Is the inventory internally consistent? | `largest_ok ≤ max_block_before`; no leak across the ladder (`free_after ≈ free_before`); a second run after reset reports the same `largest_ok` |
-| Are allocator counts exact? | Known allocation pattern, compare counts and peak |
-| Is fragmentation a real number? | Report largest and total beside the ratio; a ratio without them is not accepted |
-| What does the wrapper cost? | Plain vs instrumented allocation loop, three runs |
+| Is the inventory internally consistent? | `largest_ok ≤ max_block_before`; no leak across the ladder; same `largest_ok` after reset |
+| Are allocator counts exact? | The pattern's arithmetic versus the file, per symbol |
+| Is fragmentation a real number? | Ratio printed only beside `largest` and `total`, never alone |
+| What does the wrapper cost? | Plain versus instrumented pattern, three runs each |
 
 ## Dependencies and risks
 
 | Item | Impact | Mitigation | Status |
 |---|---|---|---|
-| `--wrap` misses SDK-internal allocations | Counts understate real usage | Report "linker-visible allocations" and say what is outside | Known |
-| The free-memory calls take no partition | A "per-partition map" would be invented | Name the context `module`, quote the historical figure with its session, never present it as a map of all partitions | Resolved |
-| Partition 1 is PSPLink's home | Free-memory numbers depend on the toolchain session | Record the loaded module list with the inventory | Known |
-| Whether the ME owns a private eDRAM pool is unverified | The report could invent a second 2 MB pool | Print `not exposed` for ME memory; assert nothing about a pool | Resolved |
-| 32 vs 64 MB models | A ratio from one console quoted for both | Label every row with the model; no averaging | Known |
-| GE and ME eDRAM are distinct | "VRAM used" would be a lie | Two names, two rows, one of them `not exposed` | Known |
-| Wrapping realloc/calloc incorrectly | Double counting or leaked accounting | Tests with a known pattern covering all four symbols | Open |
+| `free` has no size argument | Byte accounting would be wrong | Static pointer→size table; overflow counted and fails acceptance | Resolved |
+| A wrapper allocating or printing | Recursion or a hang inside malloc | Wrappers touch memory and counters only; file written after the pattern | Resolved |
+| `--wrap` misses libc-internal allocations | Counts understate real usage | `scope=linker_visible` in the file; the gate says what is outside | Known |
+| The free-memory calls take no partition | A per-partition map would be invented | `context=module`; historical figure quoted with its session | Resolved |
+| Whether the ME owns a private eDRAM pool is unverified | The report could invent a second pool | `edram_me=not_exposed`; assert nothing about a pool | Resolved |
+| 32 vs 64 MB models | One console's ratio quoted for both | Label every run with the model; no averaging | Known |
+| Table exhaustion on large patterns | Silent gap in accounting | 8 192 slots, `table_overflow` reported and checked | Open |
 
 ## Definition of Done
 
-- [ ] Inventory and allocator counters measured on lane B, three runs.
-- [ ] Host summariser tested, including malformed input.
+- [ ] Inventory and allocator counters measured on lane B, three runs; inventory twice.
+- [ ] Host summariser tested, including malformed and truncated input.
 - [ ] Measurement file under `docs/measurements/` with provenance.
 - [ ] Sprint 13 ready.
 - [ ] `scripts/ci-local.sh` passes; docs build strict.
