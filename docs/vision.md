@@ -14,7 +14,7 @@ Studio is the front end of a broader ecosystem: an instrumented **PSPSDK**, a hi
 
 ## 2. Why this project exists
 
-The PSP is a fixed-function machine with unusual constraints: a main Allegrex CPU (33–333 MHz), a GE and a Media Engine that each own a 2 MB eDRAM pool, a shared USB link, and very little memory to spare. Its performance problems are therefore concrete and learnable — but the evidence is scattered across logs, counters and manual timing.
+The PSP is a fixed-function machine with unusual constraints: a main Allegrex CPU (33–333 MHz), a GE with a 2 MB eDRAM pool, a Media Engine whose memory is not exposed by any API, a shared USB link, and very little memory to spare. Its performance problems are therefore concrete and learnable — but the evidence is scattered across logs, counters and manual timing.
 
 Studio exists to close that gap:
 
