@@ -77,7 +77,7 @@ static void run_scene(const char *name, const char *scene, int rects) {
     scene_frame(rects);
     oslEndDrawing();
     const unsigned int pre = sceKernelGetSystemTimeLow();
-    oslSyncFrame();
+    oslSyncFrameEx(0, 0, 0);
     const unsigned int end = sceKernelGetSystemTimeLow();
 
     g_index[i] = (unsigned int)i;
@@ -93,7 +93,7 @@ static void run_scene(const char *name, const char *scene, int rects) {
   char line[160];
   snprintf(line, sizeof(line),
            "bench=%s\nadapter=oslib\nmode=eboot\ndisplay=on\nlibrary=oslib\nscene=%s\n"
-           "counts=partial\nvsync=oslib_default\nframes=%d\ndone=1\n",
+           "counts=partial\nvsync_requested=off\nframes=%d\ndone=1\n",
            name, scene, FRAMES);
   char path[80];
   snprintf(path, sizeof(path), OUT_DIR "/%s-oslib-result.txt", name);
@@ -106,6 +106,7 @@ int main(void) {
 
   oslInit(0);
   oslInitGfx(OSL_PF_8888, 1);
+  oslSetVSync(0); /* S17-03: ask for a non-blocking sync */
 
   run_scene("B01", "clear", 0);
   run_scene("B05", "rects", 1);

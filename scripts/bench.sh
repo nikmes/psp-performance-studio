@@ -95,9 +95,12 @@ for run in $(seq 1 "$runs"); do
   swap=$(p50_of "$D/$bench-$adapter-swap.txt")
 
   window="submission"
-  if [ "$preswap" != "n/a" ] && [ "$frame" != "n/a" ] && [ "$frame" -gt 0 ] &&
-     [ $((preswap * 100 / frame)) -lt 25 ]; then
-    window="frame"
+  if [ "$preswap" != "n/a" ] && [ "$frame" != "n/a" ] && [ "$frame" -gt 0 ]; then
+    if [ "$swap" != "n/a" ] && [ "$swap" -le 1000 ]; then
+      window="frame_novsync"   # the swap returned without waiting for the screen
+    elif [ $((preswap * 100 / frame)) -lt 25 ]; then
+      window="frame"
+    fi
   fi
 
   mkdir -p "$out/$bench-$adapter/run-$run"

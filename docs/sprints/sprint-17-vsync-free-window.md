@@ -1,6 +1,6 @@
 # Sprint 17 — Is a vsync-free window reachable?
 
-> **Status:** Ready · **Phase:** 5 follow-up · **Dates:** after Sprint 16
+> **Status:** In progress — OSLib pending · **Phase:** 5 follow-up · **Dates:** 2026-12-04
 > **Previous:** [Sprint 16 — Comparison and gate](sprint-16-comparison-and-gate.md) · **Next:** Phase 6 UI (renumbered to Sprint 18)
 
 ## Why this sprint exists
@@ -53,9 +53,9 @@ whatever the API returned.
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S17-01 | Native vsync-free baseline | psp | S | S16-04 | Ready | B01 and B10, `vsync=off`, three runs: frame p50 < 1 000 µs on all six; window=`frame_novsync` |
-| S17-02 | raylib attempts and stopping rule | psp | M | S17-01 | Ready | At most three documented attempts; either frame p50 < 1 000 µs, or `swap=blocking` recorded with the numbers and the APIs tried |
-| S17-03 | OSLib EBOOT attempt | psp | S | S17-02 | Ready | `oslSetVSync(0)` or `oslSyncFrameEx(0,0,0)` gives frame p50 < 1 000 µs, or the fault is recorded with the stage |
+| S17-01 | Native vsync-free baseline | psp | S | S16-04 | **Done** | B01 and B10, `vsync=off`, three runs: frame p50 < 1 000 µs on all six; window=`frame_novsync` |
+| S17-02 | raylib attempts and stopping rule | psp | M | S17-01 | **Done** | At most three documented attempts; either frame p50 < 1 000 µs, or `swap=blocking` recorded with the numbers and the APIs tried |
+| S17-03 | OSLib EBOOT attempt | psp | S | S17-02 | **Open** | `oslSetVSync(0)` or `oslSyncFrameEx(0,0,0)` gives frame p50 < 1 000 µs, or the fault is recorded with the stage |
 | S17-04 | Capability table and gate addendum | all | S | S17-03 | Ready | One table per adapter: achievable window, swap time, evidence; Phase 5 gate gains an addendum naming which comparisons became possible and which did not |
 
 ## Out of scope
@@ -65,6 +65,20 @@ whatever the API returned.
   tear, which is irrelevant to a timing benchmark and stated as such.
 - Claiming a user-visible frame rate from a vsync-free run. These are
   throughput numbers.
+
+## Results so far
+
+Measured 2026-12-04 — [`../measurements/2026-12-04-vsync-free.md`](../measurements/2026-12-04-vsync-free.md):
+
+| Adapter | Swap | Frame | Window |
+|---|---|---|---|
+| native B01 | 7 µs | **465 µs** | `frame_novsync` |
+| native B10 | 6 µs | **110 µs** | `frame_novsync` |
+| raylib B10, two attempts | 16 575 / 16 577 µs | 16 713 µs | `frame` (blocking) |
+
+Native is work-bound by two orders of magnitude. raylib is **`swap=blocking`**:
+`PSP_SetVsync(0)` moves submission (412 → 136 µs) but not the wait. OSLib's
+EBOOT is on the memory stick, awaiting a launch.
 
 ## Measurement plan
 
