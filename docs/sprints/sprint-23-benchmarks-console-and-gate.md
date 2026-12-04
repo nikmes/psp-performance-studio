@@ -13,31 +13,37 @@ the parity gate — or record precisely what is not met.
 
 - Baselines, comparison and the 10 % regression rule exist as files and scripts
   (Sprint 16); results carry model, CFW, window and commit.
-- `BenchView` (Sprint 18) formats them; the shell and other views exist.
-- Module tables come from the `PSPSAMP1` module entries; system info from the
-  environment block of results.
+- `BenchView` (Sprint 18) formats results; the shell and other views exist.
+- A module table exists only in a `PSPSAMP1` file (the samples format carries
+  name/base/size per module); a timeline trace carries no module entries.
+- A system block exists only in a result file's environment fields.
+- Qt 6.4.2 is installed; `QKeyEvent` can be delivered programmatically without
+  the QtTest module.
 
 ## How it will work
 
 | Concern | Decision |
 |---|---|
-| Benchmarks view | table per bench and adapter: p50/frame, window, counts; regression status against the committed baseline (pass/warn/fail) with the delta printed; a mixed-window group prints `not comparable` |
-| No winner | the view never orders adapters as better; it shows numbers, windows and deltas |
-| Console | read-only log pane over a text file or trace markers; follow-tail toggle; search; no command execution (no transport in this phase) |
-| Modules and system | module rows from the trace's module table; system block from the result's environment fields; unknown fields show as unknown |
-| Accessibility | every control has an accessible name; focus order rail → view → transport; shortcuts documented in the UI; keyboard-only pass recorded |
-| DPI | snapshots at 1.0/1.5/2.0 must show no clipped text, no overlapping labels |
-| Provenance audit | for every view, all six states (`measured`, `derived`, `documented`, `synthetic`, `unavailable`, `stale`) rendered with text **and** shape/colour; screenshots recorded |
-| Gate evidence | one document listing each view, its CLI counterpart, the parity result and its snapshot |
+| Benchmarks view | core `analysis::bench_results` parses result and baseline files, takes medians and computes the verdict; the view displays rows: bench, adapter, preswap p50, frame p50, window, verdict, delta |
+| No winner | rows are grouped by benchmark, never ordered as "better library" |
+| Mixed windows | a benchmark whose rows disagree on `window=` prints `not comparable` and suppresses the delta |
+| Two implementations, one test | `bench-compare.sh`/`bench-regress.sh` stay the reference; a parity test compares the view's printed rows with their output, so drift fails |
+| Console | `--log <file>`: read-only pane, search field, reload button; no command execution and no follow-tail pretence for a static file |
+| Modules | `--modules <samples.bin>`: rows from `core/trace/samples` (name, base, size); a timeline trace cannot supply them, and the empty state says which file to pass |
+| System | `--system <result.txt>`: environment keys (model, cfw, toolchain, library, commit, date); missing keys print `unknown`, never blank |
+| Accessibility | `setAccessibleName` on the rail, tables, buttons, slider and search; `--self-test` sends a `QKeyEvent` Down/Return sequence and asserts the rail selection moved |
+| DPI | snapshots at 1.0/1.5/2.0, archived; clipping reviewed manually and recorded in the gate, because pixel-level text clipping has no reliable automated test here |
+| Provenance audit | every state must be renderable with text and shape; the audit matrix records which views show which states, and no view may print a number for `unavailable` |
+| Gate evidence | one document listing each view, its CLI counterpart, the parity result, the snapshot and what stays unverified |
 
 ## Committed scope
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S23-01 | Benchmarks view | host | M | S22-04 | Ready | Table matches `bench-compare` medians for the eight baselined rows; regression column matches `bench-regress` verdicts; mixed windows print `not comparable` |
-| S23-02 | Console, modules, system | host | M | S23-01 | Ready | Console follows a file and searches; module rows match the trace's module table; system block matches the result's environment block |
-| S23-03 | Accessibility and DPI | host | M | S23-02 | Ready | Keyboard-only traversal reaches every primary action; accessible names exist for all controls; 1.0/1.5/2.0 snapshots have no clipping |
-| S23-04 | Provenance audit and Phase 6 gate | all | M | S23-03 | Ready | All six states rendered distinctly in every view with snapshots; parity 100 % for every view; gate document lists each view, its counterpart and its evidence |
+| S23-01 | Benchmarks view | host | M | S22-04 | Ready | Eight baselined rows with medians matching `bench-compare`; every verdict equals `bench-regress` (pass/warn/fail and the delta); a constructed mixed-window group prints `not comparable` |
+| S23-02 | Console, modules, system | host | M | S23-01 | Ready | Console loads `--log`, searches and reloads; module rows equal the `PSPSAMP1` table (name/base/size); system block equals the result file's environment keys, with `unknown` for gaps |
+| S23-03 | Accessibility and DPI | host | M | S23-02 | Ready | A `QKeyEvent` sequence moves the rail and returns; accessible names non-empty for every enabled control; snapshots at 1.0/1.5/2.0 archived, clipping reviewed and recorded |
+| S23-04 | Provenance audit and Phase 6 gate | all | M | S23-03 | Ready | Audit matrix names which views render each state and proves no numeric cell carries `unavailable`; parity holds for frames, counts, memory, timeline and benchmarks; gate lists counterparts, evidence and unverified items |
 
 ## Out of scope
 
@@ -57,7 +63,9 @@ the parity gate — or record precisely what is not met.
 | Item | Impact | Mitigation | Status |
 |---|---|---|---|
 | Accessibility retrofitted late | Costly and incomplete | S23-03 owns it explicitly; names checked per control | Known |
-| Regression verdicts drift from the script | Two truths | The view consumes the script's verdict; parity test | Resolved |
+| Regression verdicts drift from the script | Two truths | Core computes the verdict, scripts stay the reference, and a parity test fails on any difference | Resolved |
+| Module rows have no source in a timeline trace | A modules view with nothing to show | `--modules` takes a `PSPSAMP1` file; empty state names the required input | Resolved |
+| Text clipping cannot be asserted automatically | A DPI claim without proof | Snapshots archived at three scales; clipping reviewed and recorded as manual | Known |
 | Gate attempted without Qt | Unverifiable claims | UI sprints stay Blocked until the toolkit exists; gate lists what is unverified | Known |
 
 ## Definition of Done
