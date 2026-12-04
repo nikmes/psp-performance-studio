@@ -1,0 +1,10 @@
+bench=B05
+adapter=oslib
+model=PSP Street (E1000), 64 MB
+cfw=ARK-5
+window=frame
+mode=eboot
+p50_preswap_us=334
+p50_frame_us=16683
+runs=1
+git_commit=e8948e0

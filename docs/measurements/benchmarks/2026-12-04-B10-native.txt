@@ -1,0 +1,10 @@
+bench=B10
+adapter=native
+model=PSP Street (E1000), 64 MB
+cfw=ARK-5
+window=frame
+mode=prx
+p50_preswap_us=121
+p50_frame_us=16682
+runs=3
+git_commit=e8948e0

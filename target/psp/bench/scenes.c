@@ -50,8 +50,12 @@ static void triangles_setup(void) {
   sceGuTexImage(0, 64, 64, 64, g_texture);
 }
 
+#ifndef BENCH_DRAWS
+#define BENCH_DRAWS 100
+#endif
+
 static void triangles_frame(int index) {
-  for (int draw = 0; draw < 100; ++draw) {
+  for (int draw = 0; draw < BENCH_DRAWS; ++draw) {
     sceGuDrawArray(GU_TRIANGLES, GU_VERTEX_16BIT | GU_TRANSFORM_2D | GU_TEXTURE_16BIT, 3, NULL,
                    g_triangles);
   }
@@ -104,7 +108,8 @@ static void matmul_frame(int index) {
  * vertices. Measured, not assumed; see the Sprint 14 measurement. */
 static const Bench kB01 = {"B01", 200, 1, 1, 2, 0, clear_setup, clear_frame};
 static const Bench kB05 = {"B05", 200, 1, 128, 384, 0, sprites_setup, sprites_frame};
-static const Bench kB10 = {"B10", 200, 1, 100, 300, 0, triangles_setup, triangles_frame};
+static const Bench kB10 = {"B10", 200, 1, BENCH_DRAWS, BENCH_DRAWS * 3, 0, triangles_setup,
+                           triangles_frame};
 static const Bench kB27 = {"B27", 100, 0, 0, 0, 0, matmul_setup, matmul_frame};
 
 const Bench* bench_by_id(const char* id) {

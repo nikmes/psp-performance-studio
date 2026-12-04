@@ -79,6 +79,8 @@ nav:
           - 14 Benchmark harness: sprints/sprint-14-benchmark-harness.md
           - 15 Library adapters: sprints/sprint-15-library-adapters.md
           - 16 Comparison and gate: sprints/sprint-16-comparison-and-gate.md
+      - Interface v1:
+          - Overview: sprints/phase-6.md
       - Interface:
           - Overview: sprints/phase-6.md
       - Platforms:
@@ -116,6 +118,7 @@ nav:
           - 2026-12-04 Phase 4 gate: measurements/2026-12-04-phase-4-gate.md
           - 2026-12-04 Benchmarks, native: measurements/2026-12-04-benchmarks-native.md
           - 2026-12-04 Library window: measurements/2026-12-04-library-window.md
+          - 2026-12-04 Phase 5 gate: measurements/2026-12-04-phase-5-gate.md
   - Architecture:
       - System architecture: architecture.md
       - Repository structure: repository-structure.md

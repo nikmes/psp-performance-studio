@@ -2,7 +2,11 @@ TARGET = bench-native
 OBJS = main.o scenes.o
 VPATH = ..
 
-CFLAGS = -O2 -G0 -Wall -Wextra
+OPT ?= O2
+# DRAWS is B10's triangle count; 200 is the deliberate regression used to prove
+# the baseline rule fails when the work doubles.
+DRAWS ?= 100
+CFLAGS = -$(OPT) -G0 -Wall -Wextra -DBENCH_DRAWS=$(DRAWS)
 LIBS = -lpspgu
 
 # INSTRUMENT=1 adds per-frame GU counters; timing runs use INSTRUMENT=0 so the

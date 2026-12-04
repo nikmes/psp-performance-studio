@@ -10,7 +10,7 @@
 # whole frame; otherwise submission is comparable.
 set -euo pipefail
 
-bench=""; adapter=""; runs=3; out=""; instrument=0; vsync=0
+bench=""; adapter=""; runs=3; out=""; instrument=0; vsync=0; prx_override=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --bench) bench=$2; shift 2 ;;
@@ -19,6 +19,7 @@ while [ $# -gt 0 ]; do
     --out) out=$2; shift 2 ;;
     --instrument) instrument=1; shift ;;
     --vsync) vsync=1; shift ;;
+    --prx) prx_override=$2; shift 2 ;;
     *) echo "usage: $0 --bench B10 [--adapter native|raylib] [--runs N] [--instrument] [--vsync] --out DIR" >&2; exit 2 ;;
   esac
 done
@@ -38,6 +39,7 @@ case "$adapter" in
     echo "adapter=absent"; exit 0 ;;
 esac
 
+[ -n "$prx_override" ] && prx="$prx_override"
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo"
 source scripts/bench-env.sh
