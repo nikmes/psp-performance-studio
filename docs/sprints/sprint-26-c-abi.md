@@ -49,30 +49,100 @@ rule; macOS is recorded as deferred, not pretended.
 | No callbacks | poll-based only, matching the current transport |
 | ABI rules | append-only structs, no field removal, no symbol reuse; documented in `docs/specs/c-abi.md` |
 | Threading | none promised; handles are not thread-safe |
+| Struct convention | the caller sets `size = sizeof(struct)` and `version = PSPSTUDIO_CAPI_VERSION`; the API writes only inside `size` and returns `PSP_ERR_CAPACITY` when it is too small |
+| Export macro | `PSPSTUDIO_API` empty on ELF; a `__declspec` branch is added when the Win32 shell is built (Sprint 25), not guessed now |
+| Status codes | `PSP_OK`, `PSP_ERR_PATH`, `PSP_ERR_PARSE`, `PSP_ERR_MEMORY`, `PSP_ERR_CAPACITY`, `PSP_ERR_STATE` — an enum in the header |
 
-Functions in this sprint (vertical slice, not the whole core):
+The header in this sprint, written concretely so the implementation has no
+decisions left:
 
+```c
+#define PSPSTUDIO_CAPI_VERSION 1u
+
+typedef enum psp_status {
+  PSP_OK = 0, PSP_ERR_PATH = -1, PSP_ERR_PARSE = -2,
+  PSP_ERR_MEMORY = -3, PSP_ERR_CAPACITY = -4, PSP_ERR_STATE = -5
+} psp_status;
+
+typedef struct psp_frames_summary {
+  uint32_t size, version;
+  uint32_t iterations, malformed, uninstrumented;
+  uint32_t p50_us, p99_us;
+  uint64_t total_draws;
+  uint32_t slowest_index, slowest_us;
+} psp_frames_summary;
+
+typedef struct psp_counts_row {
+  uint32_t size, version;
+  char name[64];          /* truncated names are reported, not silently cut */
+  uint64_t calls, ticks_us;
+} psp_counts_row;
+
+typedef struct psp_memory_summary {
+  uint32_t size, version;
+  uint64_t free_before, free_after, max_block_before, largest_ok, edram_ge_size;
+  char edram_me[32];      /* "not_exposed" when no API supplies it */
+} psp_memory_summary;
+
+typedef struct psp_bench_row {
+  uint32_t size, version;
+  char bench[8], adapter[16], window[24];
+  uint64_t preswap_us, frame_us;
+  int32_t delta_percent;
+  uint32_t verdict;       /* psp_bench_verdict */
+} psp_bench_row;
+
+typedef struct psp_live_status {
+  uint32_t size, version;
+  uint32_t state;         /* 0 stopped, 1 live, 2 stale */
+  uint64_t frames, records, quarantined, age_ms;
+} psp_live_status;
+
+PSPSTUDIO_API int  psp_capi_version(void);
+PSPSTUDIO_API int  psp_frames_view_open(const char *path, psp_frames_view **out,
+                                        char *err, uint32_t err_size);
+PSPSTUDIO_API int  psp_frames_view_read(psp_frames_view *view, psp_frames_summary *out);
+PSPSTUDIO_API void psp_frames_view_free(psp_frames_view *view);
+PSPSTUDIO_API int  psp_counts_view_open(const char *path, psp_counts_view **out,
+                                        char *err, uint32_t err_size);
+PSPSTUDIO_API int  psp_counts_view_read(psp_counts_view *view, psp_counts_row *rows,
+                                        uint32_t capacity, uint32_t *total,
+                                        uint32_t *written, uint32_t *name_truncated);
+PSPSTUDIO_API void psp_counts_view_free(psp_counts_view *view);
+PSPSTUDIO_API int  psp_memory_view_open(const char *path, psp_memory_view **out,
+                                        char *err, uint32_t err_size);
+PSPSTUDIO_API int  psp_memory_view_read(psp_memory_view *view, psp_memory_summary *out);
+PSPSTUDIO_API void psp_memory_view_free(psp_memory_view *view);
+PSPSTUDIO_API int  psp_bench_view_open(const char *results_dir, const char *baseline_dir,
+                                       psp_bench_view **out, char *err, uint32_t err_size);
+PSPSTUDIO_API int  psp_bench_view_read(psp_bench_view *view, psp_bench_row *rows,
+                                       uint32_t capacity, uint32_t *total, uint32_t *written);
+PSPSTUDIO_API void psp_bench_view_free(psp_bench_view *view);
+PSPSTUDIO_API int  psp_live_create(const char *dir, const char *trace,
+                                   psp_live_session **out, char *err, uint32_t err_size);
+PSPSTUDIO_API int  psp_live_poll(psp_live_session *session, uint64_t now_ms,
+                                 psp_live_status *out);
+PSPSTUDIO_API int  psp_live_stop(psp_live_session *session, char *err, uint32_t err_size);
+PSPSTUDIO_API void psp_live_free(psp_live_session *session);
 ```
-int  psp_capi_version(void);
-int  psp_frames_view_open(const char *path, psp_frames_view **out, char *err, size_t err_size);
-int  psp_frames_view_read(psp_frames_view *view, psp_frames_summary *out);
-void psp_frames_view_free(psp_frames_view *view);
-int  psp_counts_view_open(...);   /* ranked rows, caller-supplied array */
-int  psp_memory_view_open(...);   /* the keys the memory page shows */
-int  psp_live_create(const char *dir, const char *trace, psp_live_session **out, ...);
-int  psp_live_poll(psp_live_session *session, uint64_t now_ms, psp_live_status *out);
-int  psp_live_stop(psp_live_session *session, ...);
-void psp_live_free(psp_live_session *session);
-```
+
+Build details the implementation needs and the sprint now fixes:
+
+- the C ABI lives in its own static library `pspstudio_capi`, so `cmake --install`
+  can ship it without the whole C++ surface;
+- the consumer target is C source but links C++ code, so it sets
+  `LINKER_LANGUAGE CXX` (otherwise the C linker cannot resolve libstdc++);
+- `project(... LANGUAGES C CXX)` or `enable_language(C)` is required; no C++
+  target changes.
 
 ## Committed scope
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S26-01 | Header, frames and memory views | host | M | S24-04 | Ready | A C program opens the frames and memory fixtures and reads values identical to `trace-analyzer`; a bad path returns a code and a message, not a null dereference |
-| S26-02 | Counts and benchmark views | host | M | S26-01 | Ready | Ranked counts and bench rows match the CLI on fixtures; the caller array is filled with the documented count, and a short capacity truncates with a reported number |
-| S26-03 | Live session C API | host | M | S26-02 | Ready | start/poll/stop transitions match the C++ tests with an injected clock; a missing directory is an error code |
-| S26-04 | C consumer, policy and Linux install | host | M | S26-03 | Ready | `tests/capi_consumer.c` compiles as C11 and runs in CTest; `docs/specs/c-abi.md` states append-only/version rules; `cmake --install` places header, library and the Qt app |
+| S26-01 | Header, frames and memory views | host | M | S24-04 | Ready | A C program reads the frames fixture (`iterations=3`, `p50=35`, `p99=36`, `uninstrumented=3`) and the memory fixture (`free_before=786432`, `largest_ok=524288`, `edram_ge_size=2097152`, `edram_me=not_exposed`); a bad path returns `PSP_ERR_PATH` and a message, and a short `size` returns `PSP_ERR_CAPACITY` |
+| S26-02 | Counts and benchmark views | host | M | S26-01 | Ready | Counts fixture yields 2 rows ranked `hot_loop` then `light_loop` with calls 10/40 and ticks 1000/200; bench fixture yields the B01 native row with verdict `pass` and delta 0; capacity 1 writes 1 row, reports `total=2 written=1`, and returns `PSP_ERR_CAPACITY` |
+| S26-03 | Live session C API | host | M | S26-02 | Ready | With a temp directory: poll at t=1000 reports live, at t=3000 stale with age ≥ 1000, after stop stopped; a missing directory returns `PSP_ERR_PATH` from create |
+| S26-04 | C consumer, policy and Linux install | host | M | S26-03 | Ready | `tests/capi_consumer.c` compiles as C11 (with `LINKER_LANGUAGE CXX`) and runs in CTest, exiting nonzero on any value mismatch; `docs/specs/c-abi.md` states version, size-checking, append-only and ownership rules; `cmake --install --prefix` places `pspstudio.h`, `libpspstudio_capi.a` and, when Qt is present, `psp-studio-ui` |
 | S26-05 | Record macOS as deferred | host | S | S26-04 | Ready | Phase 7 table says macOS production front end is deferred with the reason; no claim is made without a build |
 
 ## Out of scope
@@ -99,6 +169,7 @@ void psp_live_free(psp_live_session *session);
 | Exceptions cross `extern "C"` | Undefined behaviour | every entry point wraps its body in `try/catch(...)` and returns a code | Resolved |
 | Caller frees twice or frees a borrowed pointer | Crash | creation/free pairs, no borrowed pointers in the API | Known |
 | C compiler enabled in CMake changes other targets | Build noise | only the consumer target is C; C++ targets untouched | Known |
+| A C target linking C++ fails without the C++ linker | Build error that looks like a code fault | `LINKER_LANGUAGE CXX` on the consumer target | Resolved |
 | MSVC behaviour untested until Sprint 25 | A late surprise | header uses fixed-width types and no GNU extensions | Known |
 
 ## Definition of Done
