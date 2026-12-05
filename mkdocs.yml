@@ -169,6 +169,7 @@ nav:
           - Target runtime: specs/target-runtime.md
           - Benchmarking: specs/benchmarking.md
           - C ABI policy: specs/c-abi.md
+          - Plugin ABI policy: specs/plugin-abi.md
   - Research:
       - Analysis:
           - Overview: analysis/README.md

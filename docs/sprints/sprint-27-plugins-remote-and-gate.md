@@ -1,6 +1,6 @@
 # Sprint 27 — Plugin API, Remote Screen, installer and the Phase 7 gate
 
-> **Status:** Ready · **Phase:** 7 · **Dates:** after Sprint 26
+> **Status:** In progress — S27-01 done · **Phase:** 7 · **Dates:** after Sprint 26
 > **Previous:** [Sprint 26 — Stable C ABI](sprint-26-c-abi.md) · **Next:** Phase 8 — optimisation and ecosystem evolution (or Sprint 25 when a Windows machine exists)
 
 ## Goal
@@ -45,7 +45,7 @@ verified and what is blocked.
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S27-01 | Plugin ABI and host | host | M | S26-04 | Ready | Header and `plugin::load` (`dlopen` RTLD_NOW, exact ABI check); a wrong-ABI plugin returns an error and is not run; a library missing `psp_plugin_run` returns a different error naming the symbol |
+| S27-01 | Plugin ABI and host | host | M | S26-04 | **Done** | Header and `plugin::load` (`dlopen` RTLD_NOW, exact ABI check); a wrong-ABI plugin returns an error and is not run; a library missing `psp_plugin_run` returns a different error naming the symbol |
 | S27-02 | Sample CSV exporter plugin | host | M | S27-01 | Ready | CTest `plugin-host` loads `csv-export.so`, passes the counts fixture, and compares the produced CSV against 2 rows: `hot_loop,10,1000` then `light_loop,40,200`; a failure leaves no silent empty file |
 | S27-03 | Screen pane with a recorded source | host | M | S27-02 | Ready | With a temp sequence of 2 frames, starts at index 0, advances to 1, shows `source=recorded`; without `--screen` the destination is disabled with the reason and the page shows `unavailable` |
 | S27-04 | Installer and release archive | host | S | S27-03 | Ready | `cpack` produces a TGZ whose listing contains `include/pspstudio/capi/pspstudio.h`, `lib/libpspstudio_capi.a`, `lib/libpspstudio_core.a` and `bin/psp-studio-ui`; a `.sha256` file matches; `cmake --install` unchanged |
@@ -89,3 +89,4 @@ verified and what is blocked.
 - Phase: [`phase-7.md`](phase-7.md)
 - Previous: [`sprint-26-c-abi.md`](sprint-26-c-abi.md)
 - C ABI policy: [`../specs/c-abi.md`](../specs/c-abi.md)
+- Plugin ABI policy: [`../specs/plugin-abi.md`](../specs/plugin-abi.md)

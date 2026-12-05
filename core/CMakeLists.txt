@@ -34,6 +34,17 @@ target_link_libraries(pspstudio_capi PUBLIC pspstudio_core)
 target_include_directories(pspstudio_capi PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 add_library(pspstudio::capi ALIAS pspstudio_capi)
 
+# Plugins link the static libraries into their own shared object, so both
+# must be position independent.
+set_target_properties(
+  pspstudio_core pspstudio_capi
+  PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
+add_library(pspstudio_plugin STATIC src/plugin/plugin.cpp)
+target_link_libraries(pspstudio_plugin PUBLIC pspstudio::capi)
+target_link_libraries(pspstudio_plugin PRIVATE ${CMAKE_DL_LIBS})
+add_library(pspstudio::plugin ALIAS pspstudio_plugin)
+
 target_include_directories(
   pspstudio_core
   PUBLIC

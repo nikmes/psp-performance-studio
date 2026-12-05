@@ -20,9 +20,30 @@ add_executable(
   widgets_test.cpp
   usb_budget_test.cpp
   live_session_test.cpp
+  plugin_host_test.cpp
 )
 
-target_link_libraries(pspstudio_tests PRIVATE pspstudio::core usbmark_options)
+target_link_libraries(pspstudio_tests PRIVATE pspstudio::core pspstudio::plugin usbmark_options)
+
+foreach(plugin_target test_plugin_ok test_plugin_wrong_abi test_plugin_missing_run)
+  string(REPLACE "test_" "" plugin_file ${plugin_target})
+  add_library(${plugin_target} MODULE plugins/${plugin_file}.cpp)
+  target_include_directories(${plugin_target} PRIVATE ${PROJECT_SOURCE_DIR}/core/include)
+  target_compile_definitions(${plugin_target} PRIVATE PSP_PLUGIN_BUILD)
+endforeach()
+
+add_dependencies(
+  pspstudio_tests
+  test_plugin_ok
+  test_plugin_wrong_abi
+  test_plugin_missing_run)
+
+target_compile_definitions(
+  pspstudio_tests
+  PRIVATE
+    TEST_PLUGIN_OK="$<TARGET_FILE:test_plugin_ok>"
+    TEST_PLUGIN_WRONG_ABI="$<TARGET_FILE:test_plugin_wrong_abi>"
+    TEST_PLUGIN_MISSING_RUN="$<TARGET_FILE:test_plugin_missing_run>")
 
 target_include_directories(
   pspstudio_tests
