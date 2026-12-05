@@ -1,6 +1,6 @@
 # Phase 7 — Platforms and extensions
 
-> **Status:** In progress — 24 and 26 done, 25 blocked on Windows, 27 next · **Indicative sprints:** 24–27 · **Phase definition:** [Phases](../phases.md)
+> **Status:** In progress — 24 and 26 done, 27 ready, 25 blocked on Windows · **Indicative sprints:** 24–27 · **Phase definition:** [Phases](../phases.md)
 
 Broaden without forking the engine.
 
@@ -13,7 +13,7 @@ Sprints are planned after the Phase 6 review. Indicative focus:
 | 24 | [Live transport in the reference UI](sprint-24-live-transport-ui.md) | **Done** |
 | 25 | Win32 + Direct2D shell with DirectWrite, DirectComposition and UI Automation, consuming the Phase 6 model | **Blocked — needs Windows** |
 | 26 | [Stable C ABI and a C consumer](sprint-26-c-abi.md) | **Done** |
-| 27 | Plugin/extension API, Remote Screen, installer, release and Phase 7 gate | Planned |
+| 27 | [Plugin API, Remote Screen, installer and gate](sprint-27-plugins-remote-and-gate.md) | **Ready** |
 
 macOS production front end: **deferred** with the reason (no build environment
 here); the gate's "second front end" is the C consumer, not a macOS app.
