@@ -70,3 +70,14 @@ add_test(
     ${PROJECT_SOURCE_DIR}/tests/fixtures/ui/memory.txt
     ${PROJECT_SOURCE_DIR}/tests/fixtures/bench
     ${PROJECT_SOURCE_DIR}/tests/fixtures/baseline)
+
+add_executable(plugin-host plugin_host_main.cpp)
+target_link_libraries(plugin-host PRIVATE pspstudio::plugin)
+add_dependencies(plugin-host csv-export)
+
+add_test(
+  NAME plugin-host
+  COMMAND plugin-host
+    $<TARGET_FILE:csv-export>
+    ${PROJECT_SOURCE_DIR}/tests/fixtures/ui/counters.txt
+    ${CMAKE_CURRENT_BINARY_DIR}/plugin-host-out)

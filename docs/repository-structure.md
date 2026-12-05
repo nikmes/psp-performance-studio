@@ -1,6 +1,6 @@
 # Repository Structure
 
-> **Status:** Living · **Last updated:** 2026-11-28
+> **Status:** Living · **Last updated:** 2026-12-05
 
 The project has structure at four different levels. They are related but not interchangeable:
 
@@ -108,6 +108,7 @@ psp-performance-studio/
 │   ├── usbmark/
 │   ├── trace-analyzer/
 │   └── simulator/
+├── plugins/                    # example plugins, host only (csv-export)
 ├── third_party/                # pinned source only; no build outputs
 ├── tests/
 └── docs/                       # this documentation site

@@ -46,6 +46,7 @@ if(NOT CMAKE_CROSSCOMPILING)
   add_subdirectory(tools/usbmark)
   add_subdirectory(tools/trace-analyzer)
   add_subdirectory(tools/ui-parity)
+  add_subdirectory(plugins/csv-export)
 
   find_package(Qt6 QUIET COMPONENTS Widgets)
   if(Qt6Widgets_FOUND)
