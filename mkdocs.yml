@@ -93,6 +93,7 @@ nav:
       - Platforms:
           - Overview: sprints/phase-7.md
           - 24 Live transport: sprints/sprint-24-live-transport-ui.md
+          - 26 C ABI: sprints/sprint-26-c-abi.md
       - Optimization:
           - Overview: sprints/phase-8.md
       - Vita:

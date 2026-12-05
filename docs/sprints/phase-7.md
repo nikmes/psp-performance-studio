@@ -12,8 +12,11 @@ Sprints are planned after the Phase 6 review. Indicative focus:
 |---|---|---|
 | 24 | [Live transport in the reference UI](sprint-24-live-transport-ui.md) | **Done** |
 | 25 | Win32 + Direct2D shell with DirectWrite, DirectComposition and UI Automation, consuming the Phase 6 model | **Blocked — needs Windows** |
-| 26 | Stable C ABI and Linux/macOS production front ends | Planned |
+| 26 | [Stable C ABI and a C consumer](sprint-26-c-abi.md) | **Ready** |
 | 27 | Plugin/extension API, Remote Screen, installer, release and Phase 7 gate | Planned |
+
+macOS production front end: **deferred** with the reason (no build environment
+here); the gate's "second front end" is the C consumer, not a macOS app.
 
 ## Phase gate
 
