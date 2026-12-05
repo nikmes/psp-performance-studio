@@ -1,6 +1,6 @@
 # C ABI policy
 
-> **Status:** Living · **ABI version:** 1 · **Header:** [`core/include/pspstudio/capi/pspstudio.h`](../../core/include/pspstudio/capi/pspstudio.h)
+> **Status:** Living · **ABI version:** 1 · **Header:** `core/include/pspstudio/capi/pspstudio.h`
 
 The C boundary exists so a front end that is not C++ — the Win32 shell, a Swift
 or C consumer, a test harness — can read the same values as the CLI without
