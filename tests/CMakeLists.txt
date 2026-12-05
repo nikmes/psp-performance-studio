@@ -19,6 +19,7 @@ add_executable(
   presentation_test.cpp
   widgets_test.cpp
   usb_budget_test.cpp
+  live_session_test.cpp
 )
 
 target_link_libraries(pspstudio_tests PRIVATE pspstudio::core usbmark_options)

@@ -73,6 +73,12 @@ if [ -x "$UI_APP" ]; then
   QT_QPA_PLATFORM=offscreen "$UI_APP" --open "$repo_root/tests/fixtures/ui/frames.txt" \
       --snapshot /tmp/psp-studio-ui-smoke.png 2>/dev/null
   test -s /tmp/psp-studio-ui-smoke.png
+  mkdir -p /tmp/psp-studio-ui-live-empty
+  live_out=$(QT_QPA_PLATFORM=offscreen "$UI_APP" --connect /tmp/psp-studio-ui-live-empty \
+      --trace /tmp/psp-studio-ui-live.psptrace --seconds 1)
+  echo "$live_out" | grep -q '^live_frames=0$'
+  "$repo_root/build/host-debug/tools/trace-analyzer/trace-analyzer" verify \
+      /tmp/psp-studio-ui-live.psptrace >/dev/null
 else
   echo "SKIP ui app (Qt not available)"
 fi

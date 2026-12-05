@@ -27,6 +27,7 @@
 #include <QPushButton>
 #include <QSlider>
 #include <QStackedWidget>
+#include <QTemporaryDir>
 #include <QTableWidget>
 #include <QTableWidgetItem>
 #include <QTimer>
@@ -34,6 +35,7 @@
 #include <QWidget>
 
 #include <algorithm>
+#include <chrono>
 #include <cstdio>
 #include <span>
 #include <filesystem>
@@ -43,6 +45,7 @@
 #include <iterator>
 #include <sstream>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "pspstudio/analysis/frames.hpp"
@@ -54,6 +57,7 @@
 #include "pspstudio/counters/counters.hpp"
 #include "pspstudio/trace/frame_times.hpp"
 #include "pspstudio/trace/samples.hpp"
+#include "pspstudio/transport/live_session.hpp"
 #include "pspstudio/trace/timeline.hpp"
 #include "pspstudio/ui/presentation.hpp"
 
@@ -71,6 +75,9 @@ struct Options {
   std::string modules_file;
   std::string system_file;
   std::string log_file;
+  std::string connect_dir;
+  std::string trace_out;
+  int seconds = 5;
   std::string snapshot;
   int page = 0;
   bool parity = false;
@@ -103,6 +110,12 @@ Options parse_options(int argc, char** argv) {
       options.system_file = argv[++i];
     } else if (arg == "--log" && i + 1 < argc) {
       options.log_file = argv[++i];
+    } else if (arg == "--connect" && i + 1 < argc) {
+      options.connect_dir = argv[++i];
+    } else if (arg == "--trace" && i + 1 < argc) {
+      options.trace_out = argv[++i];
+    } else if (arg == "--seconds" && i + 1 < argc) {
+      options.seconds = std::atoi(argv[++i]);
     } else if (arg == "--snapshot" && i + 1 < argc) {
       options.snapshot = argv[++i];
     } else if (arg == "--page" && i + 1 < argc) {
@@ -126,7 +139,8 @@ std::string read_file(const std::string& path) {
 
 QWidget* make_overview(const pspstudio::analysis::FramesSummary& summary,
                        const std::string& source,
-                       const std::string& window_label) {
+                       const std::string& window_label,
+                       QLabel** link_out = nullptr) {
   using namespace pspstudio::ui;
   auto* page = new QWidget;
   auto* layout = new QVBoxLayout(page);
@@ -143,8 +157,12 @@ QWidget* make_overview(const pspstudio::analysis::FramesSummary& summary,
     layout->addWidget(row);
   };
   add_row("Source", source, provenance_label(Provenance::measured));
-  add_row("Link", "offline (file)",
-          provenance_label(Provenance::unavailable) + " no live transport");
+  auto* link = new QLabel(QString::fromStdString(
+      "Link: offline (file) " + provenance_label(Provenance::unavailable)));
+  layout->addWidget(link);
+  if (link_out != nullptr) {
+    *link_out = link;
+  }
   add_row("Window", window_label, provenance_label(Provenance::measured));
   add_row("Iterations", format_number(summary.iterations), provenance_label(Provenance::measured));
   add_row("p50", format_us(summary.p50_us), provenance_label(Provenance::measured));
@@ -807,7 +825,8 @@ class MainWindow : public QMainWindow {
     rail_->setFixedWidth(190);
     body->addWidget(rail_);
 
-    pages_->addWidget(make_overview(summary, options.frames_file, window_label));
+    pages_->addWidget(make_overview(summary, options.frames_file, window_label,
+                                    &overview_link_));
     pages_->addWidget(make_cpu(options.counts_file));
     graphics_ = joined != nullptr ? new GraphicsPage(options.timeline_file, *joined) : nullptr;
     pages_->addWidget(graphics_ != nullptr
@@ -823,6 +842,60 @@ class MainWindow : public QMainWindow {
     pages_->addWidget(make_console(options.log_file));
     body->addWidget(pages_, 1);
     outer->addLayout(body, 1);
+
+    auto* live_bar = new QHBoxLayout;
+    dir_edit_ = new QLineEdit;
+    dir_edit_->setPlaceholderText("watch directory (host0: frames)");
+    dir_edit_->setAccessibleName("watch directory");
+    out_edit_ = new QLineEdit;
+    out_edit_->setPlaceholderText("trace output path");
+    out_edit_->setAccessibleName("trace output");
+    connect_ = new QPushButton("Connect");
+    connect_->setAccessibleName("connect to live channel");
+    disconnect_ = new QPushButton("Disconnect");
+    disconnect_->setAccessibleName("disconnect from live channel");
+    disconnect_->setEnabled(false);
+    state_label_ = new QLabel(QString::fromStdString(
+        "transport: stopped " + pspstudio::ui::provenance_label(
+                                   pspstudio::ui::Provenance::unavailable)));
+    state_label_->setAccessibleName("transport state");
+    live_bar->addWidget(new QLabel("live"));
+    live_bar->addWidget(dir_edit_, 2);
+    live_bar->addWidget(out_edit_, 2);
+    live_bar->addWidget(connect_);
+    live_bar->addWidget(disconnect_);
+    live_bar->addWidget(state_label_, 1);
+    outer->addLayout(live_bar);
+
+    QObject::connect(connect_, &QPushButton::clicked, this, [this]() {
+      std::string error;
+      if (!start_session(dir_edit_->text().toStdString(), out_edit_->text().toStdString(),
+                         error)) {
+        state_label_->setText(QString::fromStdString("transport: error: " + error));
+        return;
+      }
+      connect_->setEnabled(false);
+      disconnect_->setEnabled(true);
+      transport_timer_.start(250);
+      update_transport(now_ms());
+    });
+    QObject::connect(disconnect_, &QPushButton::clicked, this, [this]() {
+      transport_timer_.stop();
+      std::string error;
+      stop_session(error);
+      connect_->setEnabled(true);
+      disconnect_->setEnabled(false);
+      state_label_->setText(QString::fromStdString(
+          "transport: stopped " + pspstudio::ui::provenance_label(
+                                      pspstudio::ui::Provenance::unavailable)));
+      if (overview_link_ != nullptr) {
+        overview_link_->setText(QString::fromStdString(
+            "Link: offline (file) " + pspstudio::ui::provenance_label(
+                                          pspstudio::ui::Provenance::unavailable)));
+      }
+    });
+    QObject::connect(&transport_timer_, &QTimer::timeout, this,
+                     [this]() { update_transport(now_ms()); });
 
     auto* transport = new QHBoxLayout;
     auto* cursor = new QSlider(Qt::Horizontal);
@@ -910,6 +983,51 @@ class MainWindow : public QMainWindow {
     return false;
   }
   GraphicsPage* graphics() const { return graphics_; }
+
+  bool start_session(const std::string& watch_dir, const std::string& trace_path,
+                     std::string& error) {
+    return session_.start(watch_dir, trace_path, error);
+  }
+  bool stop_session(std::string& error) { return session_.stop(error); }
+  pspstudio::transport::LiveSession::Status poll_session(std::uint64_t now_ms_value) {
+    return session_.poll(now_ms_value);
+  }
+
+  void update_transport(std::uint64_t now) {
+    const auto status = session_.poll(now);
+    QString text = "transport: ";
+    if (!status.error.empty()) {
+      text += "error: " + QString::fromStdString(status.error);
+    } else {
+      text += QString::fromUtf8(pspstudio::transport::to_string(status.state)) +
+              QString(" · frames %1 · records %2").arg(static_cast<qulonglong>(status.frames))
+                  .arg(static_cast<qulonglong>(status.records));
+      if (status.state == pspstudio::transport::LiveSession::State::stale) {
+        text += QString(" · age %1 ms").arg(static_cast<qulonglong>(status.age_ms));
+      }
+      if (status.quarantined != 0) {
+        text += QString(" · quarantined %1").arg(static_cast<qulonglong>(status.quarantined));
+      }
+    }
+    state_label_->setText(text);
+    if (overview_link_ != nullptr) {
+      overview_link_->setText(QString::fromStdString(
+          "Link: " + std::string(pspstudio::transport::to_string(status.state)) + " " +
+          pspstudio::ui::provenance_label(
+              status.state == pspstudio::transport::LiveSession::State::live
+                  ? pspstudio::ui::Provenance::measured
+                  : status.state == pspstudio::transport::LiveSession::State::stale
+                        ? pspstudio::ui::Provenance::stale
+                        : pspstudio::ui::Provenance::unavailable)));
+    }
+  }
+
+  static std::uint64_t now_ms() {
+    return static_cast<std::uint64_t>(
+        std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now().time_since_epoch())
+            .count());
+  }
   bool keyboard_down_moves_rail() {
     rail_->setFocus();
     const int before = rail_->currentRow();
@@ -922,16 +1040,56 @@ class MainWindow : public QMainWindow {
   QListWidget* rail_;
   QStackedWidget* pages_;
   GraphicsPage* graphics_;
+  QLineEdit* dir_edit_ = nullptr;
+  QLineEdit* out_edit_ = nullptr;
+  QPushButton* connect_ = nullptr;
+  QPushButton* disconnect_ = nullptr;
+  QLabel* state_label_ = nullptr;
+  QLabel* overview_link_ = nullptr;
+  QTimer transport_timer_;
+  pspstudio::transport::LiveSession session_;
 };
 
 }  // namespace
 
 int main(int argc, char** argv) {
   const Options options = parse_options(argc, argv);
-  if (options.frames_file.empty()) {
+  if (options.frames_file.empty() && options.connect_dir.empty()) {
     std::cerr << "usage: psp-studio-ui --open <frames.txt> [--counts <file>] "
                  "[--timeline <trace>] [--snapshot out.png] [--parity] [--self-test]\n";
     return 2;
+  }
+
+  if (!options.connect_dir.empty()) {
+    /* Headless live capture: the same LiveSession the window uses, so CI and a
+     * device run can exercise it without a display server. */
+    if (options.trace_out.empty()) {
+      std::cerr << "psp-studio-ui: --connect needs --trace <output>\n";
+      return 2;
+    }
+    std::string error;
+    pspstudio::transport::LiveSession session;
+    if (!session.start(options.connect_dir, options.trace_out, error)) {
+      std::cerr << "psp-studio-ui: " << error << "\n";
+      return 2;
+    }
+    const auto begin = std::chrono::steady_clock::now();
+    pspstudio::transport::LiveSession::Status status;
+    while (std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() -
+                                                            begin)
+               .count() < options.seconds) {
+      const auto now = static_cast<std::uint64_t>(
+          std::chrono::duration_cast<std::chrono::milliseconds>(
+              std::chrono::steady_clock::now().time_since_epoch())
+              .count());
+      status = session.poll(now);
+      std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    }
+    session.stop(error);
+    std::cout << "live_frames=" << status.frames << "\n"
+              << "live_records=" << status.records << "\n"
+              << "live_quarantined=" << status.quarantined << "\n";
+    return 0;
   }
 
   std::string error;
@@ -1082,6 +1240,26 @@ int main(int argc, char** argv) {
     check(window.enabled_count() == expected_enabled, "enabled destinations match sources");
     check(window.page_count() == 10, "ten pages exist, unavailable ones explain themselves");
     check(window.keyboard_down_moves_rail(), "a Down key event moves the rail selection");
+    {
+      QTemporaryDir temp;
+      std::string session_error;
+      const bool started = window.start_session(temp.path().toStdString(),
+                                                (temp.path().toStdString() + "/live.psptrace"),
+                                                session_error);
+      check(started, "a live session starts on an existing directory");
+      if (started) {
+        const auto live = window.poll_session(1000);
+        check(live.state == pspstudio::transport::LiveSession::State::live,
+              "transport reports live at start");
+        const auto stale = window.poll_session(3000);
+        check(stale.state == pspstudio::transport::LiveSession::State::stale,
+              "transport reports stale without frames");
+        window.stop_session(session_error);
+        check(window.poll_session(4000).state ==
+                  pspstudio::transport::LiveSession::State::stopped,
+              "transport reports stopped after stop");
+      }
+    }
     check(window.switch_to(1), "selecting CPU switches the page");
     check(window.switch_to(0), "selecting Overview switches back");
     if (window.graphics() != nullptr) {

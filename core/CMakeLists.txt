@@ -20,6 +20,7 @@ add_library(
     src/analysis/usb.cpp
     src/analysis/recording.cpp
     src/analysis/bench_results.cpp
+    src/transport/live_session.cpp
     src/ui/presentation.cpp
     src/ui/widgets.cpp
     src/sim/simulator.cpp

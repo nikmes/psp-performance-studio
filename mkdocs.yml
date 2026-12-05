@@ -92,6 +92,7 @@ nav:
           - Overview: sprints/phase-6.md
       - Platforms:
           - Overview: sprints/phase-7.md
+          - 24 Live transport: sprints/sprint-24-live-transport-ui.md
       - Optimization:
           - Overview: sprints/phase-8.md
       - Vita:
@@ -129,6 +130,7 @@ nav:
           - 2026-12-04 Vsync-free window: measurements/2026-12-04-vsync-free.md
           - 2026-12-04 UI smoke: measurements/2026-12-04-ui-smoke.md
           - 2026-12-04 Phase 6 gate: measurements/2026-12-04-phase-6-gate.md
+          - 2026-12-05 UI live session: measurements/2026-12-05-ui-live-session.md
   - Architecture:
       - System architecture: architecture.md
       - Repository structure: repository-structure.md
