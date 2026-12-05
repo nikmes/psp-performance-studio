@@ -1,6 +1,6 @@
 # Sprint 26 — Stable C ABI and a C consumer
 
-> **Status:** Ready · **Phase:** 7 · **Dates:** after Sprint 24
+> **Status:** Done · **Phase:** 7 · **Dates:** 2026-12-05
 > **Previous:** [Sprint 24 — Live transport](sprint-24-live-transport-ui.md) · **Next:** Sprint 27 — plugin API, Remote Screen, installer and gate
 
 ## Goal
@@ -139,11 +139,35 @@ Build details the implementation needs and the sprint now fixes:
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S26-01 | Header, frames and memory views | host | M | S24-04 | Ready | A C program reads the frames fixture (`iterations=3`, `p50=35`, `p99=36`, `uninstrumented=3`) and the memory fixture (`free_before=786432`, `largest_ok=524288`, `edram_ge_size=2097152`, `edram_me=not_exposed`); a bad path returns `PSP_ERR_PATH` and a message, and a short `size` returns `PSP_ERR_CAPACITY` |
-| S26-02 | Counts and benchmark views | host | M | S26-01 | Ready | Counts fixture yields 2 rows ranked `hot_loop` then `light_loop` with calls 10/40 and ticks 1000/200; bench fixture yields the B01 native row with verdict `pass` and delta 0; capacity 1 writes 1 row, reports `total=2 written=1`, and returns `PSP_ERR_CAPACITY` |
-| S26-03 | Live session C API | host | M | S26-02 | Ready | With a temp directory: poll at t=1000 reports live, at t=3000 stale with age ≥ 1000, after stop stopped; a missing directory returns `PSP_ERR_PATH` from create |
-| S26-04 | C consumer, policy and Linux install | host | M | S26-03 | Ready | `tests/capi_consumer.c` compiles as C11 (with `LINKER_LANGUAGE CXX`) and runs in CTest, exiting nonzero on any value mismatch; `docs/specs/c-abi.md` states version, size-checking, append-only and ownership rules; `cmake --install --prefix` places `pspstudio.h`, `libpspstudio_capi.a` and, when Qt is present, `psp-studio-ui` |
-| S26-05 | Record macOS as deferred | host | S | S26-04 | Ready | Phase 7 table says macOS production front end is deferred with the reason; no claim is made without a build |
+| S26-01 | Header, frames and memory views | host | M | S24-04 | **Done** | A C program reads the frames fixture (`iterations=3`, `p50=35`, `p99=36`, `uninstrumented=3`) and the memory fixture (`free_before=786432`, `largest_ok=524288`, `edram_ge_size=2097152`, `edram_me=not_exposed`); a bad path returns `PSP_ERR_PATH` and a message, and a short `size` returns `PSP_ERR_CAPACITY` |
+| S26-02 | Counts and benchmark views | host | M | S26-01 | **Done** | Counts fixture yields 2 rows ranked `hot_loop` then `light_loop` with calls 10/40 and ticks 1000/200; bench fixture yields the B01 native row with verdict `pass` and delta 0; capacity 1 writes 1 row, reports `total=2 written=1`, and returns `PSP_ERR_CAPACITY` |
+| S26-03 | Live session C API | host | M | S26-02 | **Done** | With a temp directory: poll at t=1000 reports live, at t=3000 stale with age ≥ 1000, after stop stopped; a missing directory returns `PSP_ERR_PATH` from create |
+| S26-04 | C consumer, policy and Linux install | host | M | S26-03 | **Done** | `tests/capi_consumer.c` compiles as C11 (with `LINKER_LANGUAGE CXX`) and runs in CTest, exiting nonzero on any value mismatch; `docs/specs/c-abi.md` states version, size-checking, append-only and ownership rules; `cmake --install --prefix` places `pspstudio.h`, `libpspstudio_capi.a` and, when Qt is present, `psp-studio-ui` |
+| S26-05 | Record macOS as deferred | host | S | S26-04 | **Done** | Phase 7 table says macOS production front end is deferred with the reason; no claim is made without a build |
+
+## Results
+
+Implemented 2026-12-05:
+
+- `core/include/pspstudio/capi/pspstudio.h` with the structs and status enum
+  from this sprint; `core/src/capi/pspstudio.cpp` wraps the existing analysis,
+  transport and memory code with `try/catch(...)` at every entry point.
+- `tests/capi_consumer.c` is compiled as **C11** (with `LINKER_LANGUAGE CXX`) and
+  runs as CTest `capi-consumer`. It checks: version 1; frames fixture
+  `iterations=3, p50=35, p99=36`; a short struct returns `PSP_ERR_CAPACITY`; a
+  missing path returns `PSP_ERR_PATH` with a message and a null handle; counts
+  fixture ranks `hot_loop` then `light_loop` with 10/40 calls and 1000/200 ticks;
+  capacity 1 reports `total=2 written=1` and `PSP_ERR_CAPACITY`; memory fixture
+  `free_before=786432, largest_ok=524288, edram_ge_size=2097152,
+  edram_me=not_exposed`; bench B01 native `pass` with delta 0; live
+  live → stale → stopped with an injected clock; a missing watch directory is an
+  error.
+- `docs/specs/c-abi.md` states the nine rules (size/version, append-only, no C++
+  types, no callbacks, error codes, ownership, capacity reporting, symbol
+  prefixing, Windows macro untested until Sprint 25).
+- `cmake --install --prefix` ships `include/pspstudio/capi/pspstudio.h`,
+  `libpspstudio_capi.a`, `libpspstudio_core.a` and the Qt app.
+- macOS production front end remains deferred, as the Phase 7 table states.
 
 ## Out of scope
 

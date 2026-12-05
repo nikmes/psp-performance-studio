@@ -31,3 +31,21 @@ target_include_directories(
 )
 
 add_test(NAME pspstudio-version COMMAND pspstudio_tests)
+
+add_executable(capi_consumer capi_consumer.c)
+set_target_properties(
+  capi_consumer
+  PROPERTIES
+    C_STANDARD 11
+    C_STANDARD_REQUIRED ON
+    C_EXTENSIONS ON
+    LINKER_LANGUAGE CXX)
+target_link_libraries(capi_consumer PRIVATE pspstudio::capi)
+add_test(
+  NAME capi-consumer
+  COMMAND capi_consumer
+    ${PROJECT_SOURCE_DIR}/tests/fixtures/ui/frames.txt
+    ${PROJECT_SOURCE_DIR}/tests/fixtures/ui/counters.txt
+    ${PROJECT_SOURCE_DIR}/tests/fixtures/ui/memory.txt
+    ${PROJECT_SOURCE_DIR}/tests/fixtures/bench
+    ${PROJECT_SOURCE_DIR}/tests/fixtures/baseline)

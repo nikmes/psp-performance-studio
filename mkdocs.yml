@@ -167,6 +167,7 @@ nav:
           - Trace format: specs/trace-format.md
           - Target runtime: specs/target-runtime.md
           - Benchmarking: specs/benchmarking.md
+          - C ABI policy: specs/c-abi.md
   - Research:
       - Analysis:
           - Overview: analysis/README.md

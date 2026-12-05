@@ -29,11 +29,21 @@ add_library(
 
 add_library(pspstudio::core ALIAS pspstudio_core)
 
+add_library(pspstudio_capi STATIC src/capi/pspstudio.cpp)
+target_link_libraries(pspstudio_capi PUBLIC pspstudio_core)
+target_include_directories(pspstudio_capi PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+add_library(pspstudio::capi ALIAS pspstudio_capi)
+
 target_include_directories(
   pspstudio_core
   PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
+
+include(GNUInstallDirs)
+install(TARGETS pspstudio_core pspstudio_capi
+        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
+install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 
 target_compile_definitions(
   pspstudio_core
