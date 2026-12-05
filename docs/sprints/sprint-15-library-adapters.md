@@ -1,6 +1,6 @@
 # Sprint 15 — raylib, OSLib, PSPGL and the display-mode experiment
 
-> **Status:** In progress — S15-03 open · **Phase:** 5 · **Dates:** 2026-12-04
+> **Status:** Done · **Phase:** 5 · **Dates:** 2026-12-04
 > **Previous:** [Sprint 14 — Harness and native adapter](sprint-14-benchmark-harness.md) · **Next:** Sprint 16 — Cross-library comparison and Phase 5 gate
 
 ## Goal

@@ -1,6 +1,6 @@
 # Project Status
 
-> **Status:** Living · **Last updated:** 2026-12-04
+> **Status:** Living · **Last updated:** 2026-12-05
 
 This is the one-screen answer to “where are we?”. Update it at every sprint review and phase gate.
 
@@ -8,13 +8,13 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 
 | Field | Value |
 |---|---|
-| Project state | **Phase 7 in progress.** Sprint 24 closed: live transport in the reference UI, verified on lane B. Sprint 26 (C ABI and C consumer) is done and installed; Sprint 25 (Win32 shell) is blocked by the absence of a Windows environment; Sprint 27 (plugins, recorded screen source, installer, gate) is Ready; macOS production front end is deferred with the reason recorded. Phases 0–6 closed, each with a gate document. Core, transport, recorder, profiler, GE timeline, memory/VFPU work and the Qt 6 reference front end are done. Phase 6 gate passed with four recorded gaps: `stale` and `synthetic` not surfaced, DPI clipping manual, Win32 shell deferred to Phase 7 by [ADR-0020](decisions/0020-ui-order-model-first.md). Phase 7 has no sprint file yet. |
+| Project state | **Phase 7 in progress.** Sprint 24 closed: live transport in the reference UI, verified on lane B. Sprint 26 (C ABI and C consumer) is done and installed; Sprint 25 (Win32 shell) is blocked by the absence of a Windows environment; Sprint 27 (plugins, recorded screen source, installer, gate) is Ready; macOS production front end is deferred with the reason recorded. Phases 0–6 closed, each with a gate document. Core, transport, recorder, profiler, GE timeline, memory/VFPU work and the Qt 6 reference front end are done. Phase 6 gate passed with four recorded gaps: `stale` and `synthetic` not surfaced, DPI clipping manual, Win32 shell deferred to Phase 7 by [ADR-0020](decisions/0020-ui-order-model-first.md). Phase 7: Sprint 27 (plugins, recorded screen source, installer and gate) is Ready after review; Sprint 25 remains blocked on a Windows environment. |
 | Version control | Git initialized; documentation committed |
 | Toolchains | PSP and Vita verified (`psp-gcc 15.2.0`, `arm-vita-eabi-gcc 15.2.0`); Qt 6.4.2 for the reference front end |
 | Hardware | **Lane B** (default): PSP Street 64 MB / ARK-5, port 10000, `/home/psp/psp-lanes/street`. **Lane A** (under lock): PSP-1000 32 MB, port 11000, shared with raylib-psp. Vita is Phase 9 |
 | CFW plan | No changes: Street stays ARK-5, PSP-1000 stays ARK-4 for compatibility; no reflash planned |
 | Current phase | **Phase 7 — Platforms and extensions** (in progress) |
-| Active sprint | Sprint 25 — Win32 production shell — **blocked on a Windows environment** |
+| Active sprint | Sprint 27 — plugins, recorded screen source, installer and Phase 7 gate — **Ready**, implementation next. Sprint 25 (Win32 shell) is blocked on a Windows environment |
 | Next gate | Phase 7 gate after Sprint 27 |
 | Documentation site | `mkdocs build --strict` passes into `site/`; `scripts/serve-docs.sh` binds `0.0.0.0:9001` when started (not running now) |
 | Sprint 0 | **Closed** — all tasks done; CI exception recorded |
@@ -65,10 +65,10 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 
 ## Next actions
 
-1. Execute [Sprint 2 — Protocol and trace v0](sprints/sprint-02-protocol-trace-v0.md): codec, trace container and simulator need no hardware.
+1. Execute [Sprint 27 — plugins, recorded screen source, installer and gate](sprints/sprint-27-plugins-remote-and-gate.md), starting with S27-01: plugin ABI header, `POSITION_INDEPENDENT_CODE` on both static libraries, and the `dlopen` host loader.
 2. Run `./scripts/ci-local.sh` before every push while hosted CI is disabled.
-2. Ask for approval before the hardware spike (S2-05) or any other console use.
-3. Hold the Phase 0 gate review after Sprint 2 and update this page.
+3. Hold the Phase 7 gate review after S27-05 and update this page.
+4. Keep Sprint 25 (Win32 shell) blocked until a Windows build environment exists.
 
 ## Links
 
