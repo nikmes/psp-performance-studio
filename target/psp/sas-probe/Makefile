@@ -1,7 +1,10 @@
 TARGET = sas-probe
 OBJS = main.o
 
-CFLAGS = -O2 -G0 -Wall -Wextra
+VOICES ?= 32
+GRAIN ?= 256
+
+CFLAGS = -O2 -G0 -Wall -Wextra -DVOICES=$(VOICES) -DGRAIN=$(GRAIN)
 LIBS = -lpspsascore -lpsputility -lpspaudio -lm
 
 BUILD_PRX = 1

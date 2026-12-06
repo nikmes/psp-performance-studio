@@ -19,15 +19,19 @@
 PSP_MODULE_INFO("SasProbe", 0, 1, 0);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER);
 
+#ifndef GRAIN
 #define GRAIN 256
+#endif
+#ifndef VOICES
 #define VOICES 32
+#endif
 #define RATE 44100
 #define PCM_SAMPLES 4410
 #define GRAINS 350
 
 static SceSasCore g_core __attribute__((aligned(64)));
-static short g_pcm[PCM_SAMPLES];
-static short g_out[GRAIN * 4];
+static short g_pcm[PCM_SAMPLES] __attribute__((aligned(64)));
+static short g_out[GRAIN * 4] __attribute__((aligned(64)));
 static char g_text[2048];
 
 static void write_text(const char *path, const char *text) {
@@ -72,6 +76,7 @@ int main(void) {
   int first_nz = -1;
   int first_val = 0;
   int sample50[8] = {0};
+  int dump[32] = {0};
   const long long start = sceKernelGetSystemTimeWide();
   for (int i = 0; i < GRAINS; ++i) {
     const long long t0 = sceKernelGetSystemTimeWide();
@@ -85,6 +90,14 @@ int main(void) {
     }
     if (i == 50) {
       for (int k = 0; k < 8; ++k) sample50[k] = g_out[k];
+    }
+    if (i == 100) {
+      for (int k = 0; k < 8; ++k) {
+        dump[k] = g_out[k];
+        dump[8 + k] = g_out[GRAIN + k];
+        dump[16 + k] = g_out[GRAIN * 2 + k];
+        dump[24 + k] = g_out[GRAIN * 3 + k];
+      }
     }
     if (channel >= 0) {
       sceAudioOutputBlocking(channel, PSP_AUDIO_VOLUME_MAX, g_out);
@@ -103,14 +116,22 @@ int main(void) {
            "rc_vol=0x%08X\nrc_pitch=0x%08X\nrc_on=0x%08X\n"
            "grains=%d grain=%d cpu_us=%lld wall_us=%lld cpu_per_grain_us=%.3f\n"
            "out0=%d,%d,%d,%d,%d,%d,%d,%d\nmax_abs=%d\n"
-           "out50=%d,%d,%d,%d,%d,%d,%d,%d\n",
+           "out50=%d,%d,%d,%d,%d,%d,%d,%d\n"
+           "dump0=%d,%d,%d,%d,%d,%d,%d,%d\n"
+           "dump1=%d,%d,%d,%d,%d,%d,%d,%d\n"
+           "dump2=%d,%d,%d,%d,%d,%d,%d,%d\n"
+           "dump3=%d,%d,%d,%d,%d,%d,%d,%d\n",
            (unsigned)rc_codec, (unsigned)rc_sas, (unsigned)rc_init, channel,
            (unsigned)rc_voice, (unsigned)rc_adsr_mode, (unsigned)rc_adsr, (unsigned)rc_sl,
            (unsigned)rc_vol, (unsigned)rc_pitch, (unsigned)rc_on,
            GRAINS, GRAIN, cpu_us, wall_us, (double)cpu_us / (double)GRAINS,
            g_out[0], g_out[1], g_out[2], g_out[3], g_out[4], g_out[5], g_out[6], g_out[7],
            max_abs, first_nz, first_val, sample50[0], sample50[1], sample50[2], sample50[3], sample50[4],
-           sample50[5], sample50[6], sample50[7]);
+           sample50[5], sample50[6], sample50[7],
+           dump[0],dump[1],dump[2],dump[3],dump[4],dump[5],dump[6],dump[7],
+           dump[8],dump[9],dump[10],dump[11],dump[12],dump[13],dump[14],dump[15],
+           dump[16],dump[17],dump[18],dump[19],dump[20],dump[21],dump[22],dump[23],
+           dump[24],dump[25],dump[26],dump[27],dump[28],dump[29],dump[30],dump[31]);
   write_text("host0:/sas/result.txt", g_text);
   sceKernelSleepThread();
   return 0;

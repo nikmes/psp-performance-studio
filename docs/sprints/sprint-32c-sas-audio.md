@@ -93,7 +93,7 @@ is to find which of the table's rows actually cost us on Galaga.
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S32c-01 | SAS one-voice baseline | psp | M | Sprint 32b | Ready | AV modules load; `__sceSasInit` with a 64-byte-aligned core, grain 256, 32 voices; one PCM voice plays through a reserved `sceAudio` channel; CPU per grain recorded; no miniaudio in this path |
+| S32c-01 | SAS one-voice baseline | psp | M | Sprint 32b | **In progress** | AV modules load, init and voice calls return 0, CPU ~170 µs/grain; output layout still unexplained and the tone is not yet confirmed — see [`2026-12-06-sas-probe.md`](../measurements/2026-12-06-sas-probe.md) |
 | S32c-02 | API-compatible sound backend | psp | L | S32c-01 | Ready | `LoadSound`/`PlaySound`/stop/volume/pitch/alias work through the unchanged `raylib.h`; a sample builds with no source change; `git diff raylib.h` empty; the 33rd-voice policy is explicit and logged |
 | S32c-03 | Music/stream path | psp | M | S32c-02 | Ready | one streamed track plays through its own `sceAudio` channel while SAS plays sounds; `UpdateMusicStream` keeps it fed; seek/loop/pitch behaviour documented as supported or refused |
 | S32c-04 | Galaga A/B and listening | psp | M | S32c-03 | Ready | base vs SAS on both consoles: user samples, frame `STATS`, and a listening verdict; rejected if the output is not clean |
