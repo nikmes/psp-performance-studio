@@ -147,6 +147,7 @@ nav:
           - 2026-12-06 SDK instrumentation: measurements/2026-12-06-sdk-instrumentation.md
           - 2026-12-06 Phase 8 gate: measurements/2026-12-06-phase-8-gate.md
           - 2026-12-06 Raylib profiler: measurements/2026-12-06-raylib-profiler.md
+          - 2026-12-06 2D VFPU trig A/B: measurements/2026-12-06-raylib-2d-vfpu-ab.md
   - Architecture:
       - System architecture: architecture.md
       - Repository structure: repository-structure.md
