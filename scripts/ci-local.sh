@@ -25,6 +25,19 @@ ctest --preset host-release --output-on-failure
 step "cli smoke test"
 "$repo_root/build/host-release/tools/cli/psp-studio-cli" --version
 
+step "package: CPack TGZ, required contents and checksum"
+"$repo_root/scripts/package.sh" "$repo_root/build/host-release"
+archive=$(ls -1t "$repo_root"/build/host-release/psp-performance-studio-*.tar.gz | head -n 1)
+listing=$(tar -tzf "$archive")
+for entry in include/pspstudio/capi/pspstudio.h lib/libpspstudio_capi.a \
+             lib/libpspstudio_core.a bin/psp-studio-ui; do
+  if ! printf '%s\n' "$listing" | grep -q "/$entry$"; then
+    echo "missing from archive: $entry" >&2
+    exit 1
+  fi
+done
+(cd "$(dirname "$archive")" && sha256sum -c "$(basename "$archive").sha256")
+
 step "ui parity: model against the CLI on committed fixtures"
 UI="$repo_root/build/host-debug/tools/ui-parity/ui-parity"
 CLI="$repo_root/build/host-debug/tools/trace-analyzer/trace-analyzer"

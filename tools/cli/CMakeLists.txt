@@ -7,3 +7,5 @@ set_target_properties(
   PROPERTIES
     OUTPUT_NAME psp-studio-cli
 )
+
+install(TARGETS psp-studio-cli RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})

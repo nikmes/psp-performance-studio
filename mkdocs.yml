@@ -171,6 +171,7 @@ nav:
           - C ABI policy: specs/c-abi.md
           - Plugin ABI policy: specs/plugin-abi.md
           - Recorded screen source: specs/screen-source.md
+          - Packaging: specs/packaging.md
   - Research:
       - Analysis:
           - Overview: analysis/README.md
