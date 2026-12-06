@@ -8,12 +8,12 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 
 | Field | Value |
 |---|---|
-| Project state | **Phase 7 closed — conditional; Phase 8 Sprint 28 Ready.** Sprints 24, 26 and 27 are done: live transport in the reference UI, stable C ABI with a C consumer, versioned plugin boundary with a working sample plugin, recorded Remote Screen source, and a CPack release archive with checksum. Sprint 25 (Win32 production shell) is blocked by the absence of a Windows environment; live RemoteJoy streaming has no host protocol reader. Both are recorded as carried items in the [Phase 7 gate](measurements/2026-12-06-phase-7-gate.md). Phases 0–6 closed, each with a gate document. The Phase 6 gaps remain recorded: `stale` and `synthetic` not surfaced, DPI clipping manual. Phase 8 is in progress; [Sprint 28](sprints/sprint-28-sdk-instrumentation.md) is complete, with counts exact and overhead measured on both consoles. |
+| Project state | **Phase 7 closed — conditional; Phase 8 Sprint 28 Ready.** Sprints 24, 26 and 27 are done: live transport in the reference UI, stable C ABI with a C consumer, versioned plugin boundary with a working sample plugin, recorded Remote Screen source, and a CPack release archive with checksum. Sprint 25 (Win32 production shell) is blocked by the absence of a Windows environment; live RemoteJoy streaming has no host protocol reader. Both are recorded as carried items in the [Phase 7 gate](measurements/2026-12-06-phase-7-gate.md). Phases 0–6 closed, each with a gate document. The Phase 6 gaps remain recorded: `stale` and `synthetic` not surfaced, DPI clipping manual. Phase 8 is in progress; [Sprint 28](sprints/sprint-28-sdk-instrumentation.md) is complete, with counts exact and overhead measured on both consoles. Sprint 29 is on hold until raylib-psp settles. Phase 9 sprints 32–36 are written and Ready; Phase 9 does not depend on Sprint 29 and can start while it waits. |
 | Version control | Git initialized; documentation committed |
 | Toolchains | PSP and Vita verified (`psp-gcc 15.2.0`, `arm-vita-eabi-gcc 15.2.0`); Qt 6.4.2 for the reference front end |
 | Hardware | **Lane B** (default): PSP Street 64 MB / ARK-5, port 10000, `/home/psp/psp-lanes/street`. **Lane A** (under lock): PSP-1000 32 MB, port 11000, shared with raylib-psp. Vita is Phase 9 |
 | CFW plan | No changes: Street stays ARK-5, PSP-1000 stays ARK-4 for compatibility; no reflash planned |
-| Current phase | **Phase 8 — Optimization and ecosystem evolution** (Sprint 28 done; Sprint 29 on hold pending raylib-psp phases) |
+| Current phase | **Phase 8 — Optimization and ecosystem evolution** (Sprint 28 done; Sprint 29 on hold). Phase 9 sprints 32–36 are written and can start independently |
 | Active sprint | None — Sprint 28 is closed; [Sprint 29](sprints/sprint-29-raylib-vfpu.md) is on hold until raylib-psp finalizes its current phases. Sprint 25 (Win32 shell) remains blocked on a Windows environment |
 | Next gate | Phase 8 gate (after its sprints are written) |
 | Documentation site | `mkdocs build --strict` passes into `site/`; `scripts/serve-docs.sh` binds `0.0.0.0:9001` when started (not running now) |
@@ -66,6 +66,7 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 ## Next actions
 
 1. Watch raylib-psp's phase index and checkout state; re-open [Sprint 29](sprints/sprint-29-raylib-vfpu.md) only when Phase 11 is closed, the tree is clean at a recorded commit and no other worker is active. Do not start it against a moving tree.
+2. If progress is wanted while Sprint 29 waits, start [Sprint 32](sprints/sprint-32-vita-toolchain-transport.md) — Phase 9 is independent of the raylib-psp checkout.
 2. Run `./scripts/ci-local.sh` before every push while hosted CI is disabled.
 3. Keep Sprint 25 (Win32 shell) blocked until a Windows build and verification environment exists; a KVM Windows VM is the candidate.
 4. Keep live RemoteJoy streaming blocked until a host protocol reader exists.

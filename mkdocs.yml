@@ -101,6 +101,11 @@ nav:
           - 29 raylib VFPU: sprints/sprint-29-raylib-vfpu.md
       - Vita:
           - Overview: sprints/phase-9.md
+          - 32 Toolchain and transport: sprints/sprint-32-vita-toolchain-transport.md
+          - 33 Identity and capabilities: sprints/sprint-33-vita-identity-capabilities.md
+          - 34 Telemetry: sprints/sprint-34-vita-telemetry.md
+          - 35 Recorder and analysis: sprints/sprint-35-vita-recorder-analysis.md
+          - 36 Benchmark and gate: sprints/sprint-36-vita-benchmark-gate.md
       - Template: sprints/template.md
       - Measurements and evidence:
           - Overview: measurements/README.md
