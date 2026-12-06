@@ -1,6 +1,6 @@
 # Sprint 32c — SAS audio backend spike behind the raylib API
 
-> **Status:** Ready · **Phase:** 8 follow-up · **Dates:** after Sprint 32b
+> **Status:** Rejected — SAS is a main-CPU mixer and the references do not use it · **Phase:** 8 follow-up · **Dates:** 2026-12-06
 > **Previous:** [Sprint 32b — Galaga/3D/batch profiling](sprint-32b-raylib-galaga-optimisation.md) · **Next:** Sprint 33 — Vita toolchain and transport
 
 Numbering: another bounded follow-up, kept out of Phase 9 (33–37).

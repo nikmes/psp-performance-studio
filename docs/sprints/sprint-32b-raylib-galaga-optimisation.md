@@ -1,6 +1,6 @@
 # Sprint 32b — Profiling-driven pass: Galaga, 3D and the 2D batcher
 
-> **Status:** In progress — S32b-01 done; audio experiment headroom-only; 3D and batch pending · **Phase:** 8 follow-up · **Dates:** after Sprint 32
+> **Status:** Done — no accepted optimisation; audio rejected, 3D/batch measured · **Phase:** 8 follow-up · **Dates:** 2026-12-06
 > **Previous:** [Sprint 32 — raylib profiler](sprint-32-raylib-profiler.md) · **Next:** Sprint 33 — Vita toolchain and transport
 
 Numbering: this is a bounded follow-up to Sprint 32, kept out of the Phase 9
@@ -120,10 +120,10 @@ cp <app>.prx target/psp/sampler/sampler.prx "$ROOT/"
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
 | S32b-01 | Galaga baseline | psp | M | Sprint 32 | **Done** | Galaga built `AUTOPLAY=1 START_SCENE=2 SEED=1 RUN_SECONDS=8`, with the self-report added on a local copy; sampled on both lanes with 99.7 % / 99.6 % user attribution; top symbols and `STATS` in [`2026-12-06-galaga-profiling.md`](../measurements/2026-12-06-galaga-profiling.md); top candidate: the audio conversion chain, ~43–47 % of user samples |
-| S32b-02 | 3D showcase baseline | psp | M | S32b-01 | Ready | copy builds in `target/psp/bench/raylib-3d` with `REGRESS_WRAPS=0`; sampled on both lanes; `__muldf3`/`__unpack_d` share quantified from hotpaths and the stock `REGRESS` counts; a candidate is defined (≥ 10 %) or the target is closed with the number |
-| S32b-03 | 2D batcher, B05 and bunnymark | psp | M | S32b-01 | Ready | B05 adapter and `psp_2d_bunnymark` counters/lists recorded; 2D showcase `PSP_2D_BATCH=0|1` work delta measured on both lanes; a keep/fix verdict recorded per workload |
-| S32b-04 | One change per justified target | psp | L | S32b-01..03 | **In progress** | audio output f32 experiment: root-caused and fixed (512→1024 frame buffering), listening clean; CPU neutral/worse, so **not adopted**; branch kept as a correctness record; 3D and batch changes pending |
-| S32b-05 | Catalog and docs | all | S | S32b-04 | Ready | measurement file under `docs/measurements/`; catalog rows for every verdict; Phase 8 follow-up note updated; no library or Vita changes |
+| S32b-02 | 3D showcase baseline | psp | M | S32b-01 | **Done** | copy builds in `target/psp/bench/raylib-3d` with `REGRESS_WRAPS=0`; sampled on both lanes; `__muldf3`/`__unpack_d` share quantified from hotpaths and the stock `REGRESS` counts; a candidate is defined (≥ 10 %) or the target is closed with the number |
+| S32b-03 | 2D batcher, B05 and bunnymark | psp | M | S32b-01 | **Done** | B05 1 draw / 128 vertices; batch work 12.6 → 6.8 ms, vertices 2.19 M → 137 k; keep the batched path — see the measurement file |
+| S32b-04 | One change per justified target | psp | L | S32b-01..03 | **In progress** | audio f32 and f32-music experiments: listening clean after buffering, CPU neutral, **not adopted**; SAS rejected; 3D merge path and 2D batch measured; no accepted change |
+| S32b-05 | Catalog and docs | all | S | S32b-04 | **Done** | measurement file under `docs/measurements/`; catalog rows for every verdict; Phase 8 follow-up note updated; no library or Vita changes |
 
 ## Out of scope
 

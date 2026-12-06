@@ -2,12 +2,14 @@
 # The scene is unchanged; USE_VFPU_TRIG=1 routes sinf/cosf through the
 # licence-clean rlpsp_math helpers and adds the VFPU thread attribute.
 
+PSP_2D_BATCH ?= 1
+
 TARGET = raylib-2d
 OBJS = main.o psp_counters.o
 
 RAYLIB ?= /home/psp/raylib-psp
 CFLAGS = -Wall -O2 -DPLATFORM_PSP -DGRAPHICS_API_OPENGL_11 -DPSP_BATCH=1 \
-         -DPSP_2D_BATCH=1 -DSHOWCASE_FRAMES=600 -DSHOWCASE_VSYNC=1 \
+         -DPSP_2D_BATCH=$(PSP_2D_BATCH) -DSHOWCASE_FRAMES=600 -DSHOWCASE_VSYNC=1 \
          -DSPRITES=1300 -DSTARS=250 -DWRAP_COUNTERS \
          -I$(RAYLIB)/src -I$(RAYLIB)/src/platforms -I.
 LIBS = -lraylib -lpng -lz -lglut -lGLU -lGL -lpspgu -lpspvfpu \

@@ -72,7 +72,9 @@ workload findings, not library changes (development is finished).
 | VFPU trig on the 2D showcase cuts CPU work 54 % (6.82 → 3.13 ms Street, 10.24 → 4.71 ms PSP-1000) but leaves the frame unchanged: both are presentation-bound | [`2026-12-06-raylib-2d-vfpu-ab.md`](../measurements/2026-12-06-raylib-2d-vfpu-ab.md) |
 | Galaga's user CPU is dominated by the audio conversion chain (~43–47 %), not gameplay; the frame is presentation-bound | [`2026-12-06-galaga-profiling.md`](../measurements/2026-12-06-galaga-profiling.md) |
 | f32 audio backend, corrected with 512→1024 frame buffering: listening passes, CPU neutral/worse — **not adopted**; converter cost is likely load-time |
-| f32 stereo music assets: no steady-frame change; the converter share seen earlier was load-time, not per-frame — **not adopted** | [`2026-12-06-galaga-audio-f32.md`](../measurements/2026-12-06-galaga-audio-f32.md) |
+| f32 stereo music assets: no steady-frame change; the converter share seen earlier was load-time, not per-frame — **not adopted** |
+| 3D showcase: merge/classify dominate; `__muldf3` not in the top ten — double hypothesis rejected | [`2026-12-06-raylib-3d-and-batch.md`](../measurements/2026-12-06-raylib-3d-and-batch.md) |
+| 2D batcher: work 12.6 → 6.8 ms and vertices 16× lower; batched path kept | same file | [`2026-12-06-galaga-audio-f32.md`](../measurements/2026-12-06-galaga-audio-f32.md) |
 
 ## How to re-verify
 
