@@ -8,13 +8,13 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 
 | Field | Value |
 |---|---|
-| Project state | **Phase 7 closed — conditional.** Sprints 24, 26 and 27 are done: live transport in the reference UI, stable C ABI with a C consumer, versioned plugin boundary with a working sample plugin, recorded Remote Screen source, and a CPack release archive with checksum. Sprint 25 (Win32 production shell) is blocked by the absence of a Windows environment; live RemoteJoy streaming has no host protocol reader. Both are recorded as carried items in the [Phase 7 gate](measurements/2026-12-06-phase-7-gate.md). Phases 0–6 closed, each with a gate document. The Phase 6 gaps remain recorded: `stale` and `synthetic` not surfaced, DPI clipping manual. |
+| Project state | **Phase 7 closed — conditional; Phase 8 Sprint 28 Ready.** Sprints 24, 26 and 27 are done: live transport in the reference UI, stable C ABI with a C consumer, versioned plugin boundary with a working sample plugin, recorded Remote Screen source, and a CPack release archive with checksum. Sprint 25 (Win32 production shell) is blocked by the absence of a Windows environment; live RemoteJoy streaming has no host protocol reader. Both are recorded as carried items in the [Phase 7 gate](measurements/2026-12-06-phase-7-gate.md). Phases 0–6 closed, each with a gate document. The Phase 6 gaps remain recorded: `stale` and `synthetic` not surfaced, DPI clipping manual. Phase 8 is planned; [Sprint 28](sprints/sprint-28-sdk-instrumentation.md) is Ready. |
 | Version control | Git initialized; documentation committed |
 | Toolchains | PSP and Vita verified (`psp-gcc 15.2.0`, `arm-vita-eabi-gcc 15.2.0`); Qt 6.4.2 for the reference front end |
 | Hardware | **Lane B** (default): PSP Street 64 MB / ARK-5, port 10000, `/home/psp/psp-lanes/street`. **Lane A** (under lock): PSP-1000 32 MB, port 11000, shared with raylib-psp. Vita is Phase 9 |
 | CFW plan | No changes: Street stays ARK-5, PSP-1000 stays ARK-4 for compatibility; no reflash planned |
-| Current phase | **Phase 8 — Optimization and ecosystem evolution** (next; not planned yet) |
-| Active sprint | None — Sprint 27 closed with the Phase 7 gate. Sprint 25 (Win32 shell) remains blocked on a Windows environment |
+| Current phase | **Phase 8 — Optimization and ecosystem evolution** (Sprint 28 Ready, not started) |
+| Active sprint | None — [Sprint 28](sprints/sprint-28-sdk-instrumentation.md) is Ready; Sprint 25 (Win32 shell) remains blocked on a Windows environment |
 | Next gate | Phase 8 gate (after its sprints are written) |
 | Documentation site | `mkdocs build --strict` passes into `site/`; `scripts/serve-docs.sh` binds `0.0.0.0:9001` when started (not running now) |
 | Sprint 0 | **Closed** — all tasks done; CI exception recorded |
@@ -65,7 +65,7 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 
 ## Next actions
 
-1. Plan Phase 8 and write its first sprint; no sprint is active.
+1. Execute [Sprint 28 — SDK instrumentation package](sprints/sprint-28-sdk-instrumentation.md) when approved; start with S28-01 (package surface and build).
 2. Run `./scripts/ci-local.sh` before every push while hosted CI is disabled.
 3. Keep Sprint 25 (Win32 shell) blocked until a Windows build and verification environment exists; a KVM Windows VM is the candidate.
 4. Keep live RemoteJoy streaming blocked until a host protocol reader exists.

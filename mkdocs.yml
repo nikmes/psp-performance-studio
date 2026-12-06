@@ -97,6 +97,7 @@ nav:
           - 27 Plugins and gate: sprints/sprint-27-plugins-remote-and-gate.md
       - Optimization:
           - Overview: sprints/phase-8.md
+          - 28 SDK instrumentation: sprints/sprint-28-sdk-instrumentation.md
       - Vita:
           - Overview: sprints/phase-9.md
       - Template: sprints/template.md

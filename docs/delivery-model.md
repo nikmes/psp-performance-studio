@@ -43,7 +43,7 @@ The program roadmap puts a “Studio MVP” at program phase 4. The maintained S
 | 5 | **Graphics lab and benchmarks** | 14–16 | Adapters for GU, raylib-psp, PSPGL, OSLib, openTRI; B01–B30 subset; baselines; CI | **M5:** reproducible cross-library comparison |
 | 6 | **Studio UI v1** | 17–22 | Native Direct2D shell, views, widgets, recorder controls, accessibility | **M6:** UI parity with the CLI |
 | 7 | **Platforms and extensions** | 23–26 | C ABI, Linux Qt, macOS, plugin API, Remote Screen under QoS | **M7:** second front end |
-| 8 | **Optimization and ecosystem evolution** | 27+ | Verified techniques into PSPSDK and raylib-psp, raylib-psp promise acceptance, engine features, optimization catalog | **M8:** measured wins shipped |
+| 8 | **Optimization and ecosystem evolution** | 28+ | Verified techniques into PSPSDK and raylib-psp, raylib-psp promise acceptance, engine features, optimization catalog | **M8:** measured wins shipped |
 | 9 | **PS Vita target backend** | 31+ | Vita toolchain, target agent, transport, device-aware protocol/UI, benchmark adapter | **M9:** Vita capture/replay through the shared core |
 
 These are planning estimates, not calendar commitments. Re-plan at every phase gate.
