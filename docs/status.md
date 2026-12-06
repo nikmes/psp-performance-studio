@@ -14,7 +14,7 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 | Hardware | **Lane B** (default): PSP Street 64 MB / ARK-5, port 10000, `/home/psp/psp-lanes/street`. **Lane A**: PSP-1000 32 MB / ARK-4, port 11000, `/home/psp/psp-lanes/p1000`; both lanes are ours to use, under the lock protocol. Vita is Phase 9. |
 | CFW plan | No changes: Street stays ARK-5, PSP-1000 stays ARK-4 for compatibility; no reflash planned. |
 | Current phase | **Phase 9 — PS Vita target backend** (next; sprints 33–37 Ready). |
-| Active sprint | None — [Sprint 33](sprints/sprint-33-vita-toolchain-transport.md) is next. Sprint 25 (Win32 shell) remains blocked. |
+| Active sprint | None — [Sprint 32b](sprints/sprint-32b-raylib-galaga-optimisation.md) is Ready; [Sprint 33](sprints/sprint-33-vita-toolchain-transport.md) (Phase 9) is next after it. Sprint 25 (Win32 shell) remains blocked. |
 | Next gate | Phase 9 gate after Sprint 37. |
 | Documentation site | `mkdocs build --strict` passes into `site/`; `scripts/serve-docs.sh` binds `0.0.0.0:9001` when started (not running now). |
 | Latest evidence | 2D VFPU-trig A/B 2026-12-06: work 6.82 → 3.13 ms (Street) and 10.24 → 4.71 ms (PSP-1000), frame unchanged (presentation-bound). Raylib profiler 2026-12-06: 98 % of user samples attributed; B10 1 draw / 300 vertices per frame; 200 GE lists. Phase 8 gate 2026-12-06; SDK instrumentation 2026-12-06. Older baselines: [`measurements/`](measurements/README.md). |
@@ -58,7 +58,7 @@ All Phase 0–8 decisions are recorded in [`decisions/`](decisions/README.md). T
 
 ## Next actions
 
-1. Start [Sprint 33 — Vita toolchain, deploy and transport/privilege spike](sprints/sprint-33-vita-toolchain-transport.md).
+1. Run [Sprint 32b — profiling-driven pass on Galaga, 3D and the 2D batcher](sprints/sprint-32b-raylib-galaga-optimisation.md), then start [Sprint 33](sprints/sprint-33-vita-toolchain-transport.md).
 2. Run `./scripts/ci-local.sh` before every push while hosted CI is disabled; it checks the raylib-psp pin.
 3. Keep Sprint 25 (Win32 shell) blocked until a Windows build and verification environment exists.
 4. Keep live RemoteJoy streaming blocked until a host protocol reader exists.

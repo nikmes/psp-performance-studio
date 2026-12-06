@@ -43,7 +43,7 @@ Each adopted technique has a before/after measurement on hardware, a correctness
 
 Gate review: [`2026-12-06-phase-8-gate.md`](../measurements/2026-12-06-phase-8-gate.md) — **closed with two recorded deviations** (upstream-delivered raylib evidence; no device regression in CI).
 
-Follow-up: [Sprint 32 — raylib profiler attribution and counters](sprint-32-raylib-profiler.md), a bounded spike after the gate; it does not reopen the phase.
+Follow-up: [Sprint 32 — raylib profiler attribution and counters](sprint-32-raylib-profiler.md), a bounded spike after the gate; it does not reopen the phase. Follow-up: [Sprint 32b — profiling-driven pass on Galaga, 3D and the 2D batcher](sprint-32b-raylib-galaga-optimisation.md).
 
 ## Links
 
