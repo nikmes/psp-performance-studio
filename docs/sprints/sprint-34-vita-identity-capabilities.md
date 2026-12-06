@@ -9,74 +9,98 @@ Make a Vita session identify itself through the shared protocol — device type,
 model, firmware, backend version and capabilities — and make the host store
 that identity, show it, and refuse cross-target comparisons.
 
-## Readiness
+## Readiness, after Sprint 33
 
-- `core/protocol/handshake.hpp` already carries `device_type` (`kDeviceTypePsp`
-  default) and a 64-bit capability bitmap; the protocol spec reserves
-  `device_type=2` for Vita.
-- The trace format records device model/firmware as session metadata; the
-  benchmark manifest carries a device block.
-- Sprint 33 chose the transport and the privilege level (ADR-0021).
-- The PSP handshake path is exercised by the live session and its tests.
+- `core/protocol/handshake.hpp` already encodes/decodes `HELLO`, `HELLO_ACK`
+  (`device_type`, model, firmware, backend version) and `CAPS`.
+- **Correction:** the trace metadata block is currently **opaque bytes**
+  (`docs/specs/trace-format.md` §3.2); there is no typed device record yet, and
+  the benchmark manifest has `model`/`cfw` but no `device_type`. Both are work
+  in this sprint, not existing features.
+- **Correction:** the host has no `--device` option and no identity reader.
+- The Vita transport is the **FTP file channel** (ADR-0021), not a live socket,
+  so the “handshake” is file-based: the host writes/reads session files and the
+  agent answers by writing `HELLO_ACK`/`CAPS`.
+- Sprint 33 proved build, promote, launch and file read/write over
+  VitaCompanion; the agent is currently C.
 
 ## How it will work
 
 | Concern | Decision |
 |---|---|
-| Agent handshake | reuse `core/protocol` from the Vita agent; no second codec |
+| Agent language | keep `main.c`; add `src/session.cpp` compiled as C++ and link only `core/src/protocol/handshake.cpp` (no whole-core dependency) via an `extern "C"` entry |
+| Handshake request | `hello.bin` written by the host (`psp-studio-cli identity-request --dir <dir>`) with a nonce; for the first version a fixed nonce 0 is allowed and recorded |
+| Agent answer | `hello-ack.bin` and `caps.bin` written to `ux0:data/pspstudio/session/`, encoded by the shared protocol functions, plus `identity.txt` for humans |
 | Device type | `2`; never inferred from an IP or a file extension |
-| Identity fields | `device_type`, model, firmware, VitaCompanion version, backend version, capability bitmap |
-| Capabilities | advertise only what the chosen privilege level can deliver; unknown bits are zero, not guessed |
-| Metric scope | metric IDs are `(device_type, metric_id)`; the Vita registry starts with only metrics the agent measures |
-| Host switch | `--device auto|psp|vita` on the CLI and the reference UI; `auto` trusts `HELLO_ACK`, never a port number |
-| Trace metadata | device type and identity written into the trace session block and the benchmark manifest |
-| Comparison guard | `compare_benchmarks` and the Benchmarks view refuse samples from different device types unless `method_id` and metric definition match; the refusal is a visible verdict, not a zero |
-| Unknown fields | a host that does not know a Vita metric records it as opaque and does not invent units |
-| Tests | fixture `HELLO_ACK` for Vita; refusal test for a mixed PSP/Vita comparison |
+| Capabilities | only what ADR-0021 userland can deliver: streaming telemetry, events, crash flush; kernel bit stays 0 |
+| Host fetch | `scripts/vita-fetch-session.sh <dir>` downloads the three files over FTP; no ad-hoc curl in tests |
+| Host reader | `psp-studio-cli identity --dir <dir> [--device auto\|psp\|vita]` decodes and prints; a mismatch is a named error |
+| Session metadata record | new `core/protocol/session_meta.hpp`: `SESS` + version + `device_type` + model + firmware + backend + capabilities, written into the trace metadata block (opaque by spec, so **no trace-header change**) |
+| Capture | `psp-studio-cli capture … --identity <dir>` embeds the `SESS` record; replay prints it; a trace without it still loads |
+| Manifest | `scripts/bench.sh` writes `device_type=1` for PSP; Vita runs write `2`, with model/firmware from the identity files |
+| Comparison guard | `compare_benchmarks` refuses rows whose `device_type` differs, returning `incomparable` with the reason; the Benchmarks view renders that verdict |
+| UI | the status bar and trace view read the target from the `SESS` record, never from a page default |
+| Tests | fixture Vita `hello-ack.bin`/`caps.bin`; round-trip `SESS`; mixed-comparison refusal; a PSP trace still loads |
+
+## Files touched
+
+| File | Change |
+|---|---|
+| `target/vita/agent/src/main.c` | call the session writer after the identity read |
+| `target/vita/agent/src/session.cpp` | read `hello.bin`, write `hello-ack.bin`, `caps.bin`, `identity.txt` |
+| `target/vita/agent/CMakeLists.txt` | C++ source, include `core/include`, compile `handshake.cpp` |
+| `core/include/pspstudio/protocol/session_meta.hpp` + `core/src/protocol/session_meta.cpp` | `SESS` record encode/decode |
+| `core/src/trace/trace.cpp` or capture path | write the `SESS` record into metadata |
+| `tools/cli/main.cpp` | `identity` and `identity-request` commands; `capture --identity`; `replay` prints target |
+| `core/src/analysis/bench_results.cpp` | parse/compare `device_type`, return `incomparable` |
+| `platform/linux/main.cpp` | target label from the trace metadata |
+| `scripts/vita-fetch-session.sh` | FTP fetch of the session files |
+| `scripts/bench.sh` | manifest `device_type`/model/firmware |
+| `tests/fixtures/vita/` | encoded fixtures and expected identity |
 
 ## Committed scope
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S34-01 | Agent HELLO/HELLO_ACK | vita | M | S33-04 | Ready | the agent answers a handshake with `device_type=2`, model, firmware, backend version and a capability bitmap; the host prints the same values; no field is invented when the device cannot provide it |
-| S34-02 | Host device switch and identity | host | M | S34-01 | Ready | `--device auto` follows `HELLO_ACK`; `--device psp|vita` rejects a mismatch with a named error; the UI shows the target in the status bar and the trace view |
-| S34-03 | Trace and manifest metadata | host | M | S34-01 | Ready | a recorded Vita session stores `device_type=2` and its identity; replay prints them; a PSP trace still loads unchanged; the trace-format spec documents the field |
-| S34-04 | Comparison guard and tests | host | S | S34-03 | Ready | a PSP-vs-Vita comparison returns an explicit `incomparable` verdict with the reason; a same-target comparison still works; doctest and CTest cover both |
+| S34-01 | Agent `HELLO_ACK`/`CAPS` files | vita | M | S33-04 | Ready | agent reads `hello.bin` and writes valid `hello-ack.bin`/`caps.bin` (`device_type=2`, model, firmware, backend, caps); `identity.txt` agrees; no field invented when the device cannot provide it |
+| S34-02 | Host identity reader and `--device` | host | M | S34-01 | Ready | `psp-studio-cli identity --dir` decodes the files and matches the agent's values; `--device psp` on Vita data fails with a named error; `--device auto` prints Vita |
+| S34-03 | `SESS` trace metadata and manifest | host | M | S34-01 | Ready | `capture --identity` writes a `SESS` record; replay prints `device_type/model/firmware`; a trace without `SESS` still loads; `bench.sh` writes `device_type` and model/firmware |
+| S34-04 | Comparison guard and tests | host | S | S34-03 | Ready | a PSP-vs-Vita comparison returns `incomparable` with the reason; a same-target comparison still works; doctest/CTest cover identity decode, `SESS` round-trip and the refusal |
 
 ## Out of scope
 
 - Telemetry streams and frame capture; Sprint 35.
 - A Vita metric registry beyond the fields the agent actually measures.
 - GUI redesign; the existing status bar and trace pages are enough.
-- Cross-target performance claims of any kind.
+- Kernel capability; ADR-0021 keeps the agent userland.
+- A live TCP handshake; the file channel is the transport.
 
 ## Risks
 
 | Item | Impact | Mitigation | Status |
 |---|---|---|---|
-| Identity silently defaults to PSP | A Vita trace labelled as PSP poisons comparisons | The agent must send `device_type=2`; the host rejects a missing field in a Vita transport rather than defaulting | Planned |
-| Trace format change breaks PSP replays | Old traces fail to load | Add an optional session field with a backward-compatible default; round-trip both fixtures | Planned |
-| Capability bits exceed what userland can do | The host waits for data that never comes | Capabilities are derived from the ADR-0021 privilege level, with a test that an unadvertised feature is refused | Planned |
+| Identity silently defaults to PSP | A Vita trace labelled as PSP poisons comparisons | the agent must write `device_type=2`; the host rejects a missing field in a Vita session rather than defaulting | Planned |
+| Trace metadata is opaque | adding typed records could break old readers | records are versioned and readers skip unknown records; a trace without `SESS` loads as before | Planned |
+| `hello.bin` missing at launch | agent writes no handshake | the agent writes a named error file; the host reports it instead of inventing identity | Planned |
+| Fixed nonce 0 | no replay protection | acceptable for a file channel; record the nonce and revisit when a live transport lands | Accepted |
+| Capability bits exceed userland | host waits for data that never comes | caps derived from ADR-0021; a test that an unadvertised feature is refused | Planned |
 
 ## Verification
 
-- Host: doctest for handshake parsing and the comparison guard; CTest.
-- Device: the agent's HELLO_ACK values compared with the values printed by the
-  host; a mismatched `--device` produces the documented error.
-- Traces: a Vita trace and a PSP trace both load; `replay` prints the correct
-  identity for each.
+- Host: doctest for `HELLO_ACK`/`CAPS`/`SESS` decode and the comparison guard; CTest.
+- Device: `identity-request`, launch, `vita-fetch-session.sh`, `identity`; the printed values match `identity.txt`.
+- Traces: a Vita trace and a PSP trace both load; `replay` prints the correct target.
 - Docs: `mkdocs build --strict`.
 
 ## Evidence and artifacts
 
-- Agent handshake log and the host's printed identity.
-- A Vita trace header and a PSP trace header side by side.
+- Encoded `hello-ack.bin`/`caps.bin` fixture and the decoded printout.
+- Vita and PSP trace metadata side by side.
 - Comparison-guard test output.
 
 ## Definition of Done
 
-- [ ] Vita identity round-trips through the shared protocol.
-- [ ] Trace/manifest metadata recorded and replayable.
-- [ ] Cross-target comparison refused with a named reason.
-- [ ] PSP traces and tests unchanged.
+- [ ] Vita identity round-trips through `HELLO_ACK`/`CAPS` files.
+- [ ] `SESS` metadata recorded and replayable; old traces unchanged.
+- [ ] Manifest carries `device_type`; mixed comparison refused.
 - [ ] `scripts/ci-local.sh` green; `mkdocs build --strict` passes.
