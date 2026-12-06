@@ -152,6 +152,7 @@ nav:
           - 2026-12-06 2D VFPU trig A/B: measurements/2026-12-06-raylib-2d-vfpu-ab.md
           - 2026-12-06 Galaga profiling: measurements/2026-12-06-galaga-profiling.md
           - 2026-12-06 Galaga audio f32: measurements/2026-12-06-galaga-audio-f32.md
+          - 2026-12-06 Galaga music f32: measurements/2026-12-06-galaga-music-f32.md
           - 2026-12-06 SAS probe: measurements/2026-12-06-sas-probe.md
   - Architecture:
       - System architecture: architecture.md
