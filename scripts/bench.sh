@@ -135,6 +135,8 @@ for run in $(seq 1 "$runs"); do
     echo "toolchain=$toolchain"
     echo "library=$([ "$adapter" = "raylib" ] && echo raylib || echo pspsdk)"
     echo "counts=$([ "$adapter" = "raylib" ] && echo partial || echo exact)"
+    count_source=$(sed -n 's/^count_source=//p' "$D/result.txt" 2>/dev/null | head -n 1)
+    [ -n "$count_source" ] && echo "count_source=$count_source"
     echo "git_commit=$commit"
     if [ "$instrument" = "1" ]; then
       echo "instr_lib_sha256=$(sha256sum target/psp/sdk/libpspstudio_instr.a | cut -d' ' -f1)"

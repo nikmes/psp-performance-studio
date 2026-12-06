@@ -8,13 +8,13 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 
 | Field | Value |
 |---|---|
-| Project state | **Phase 8 closed — conditional; Phase 9 next.** Sprint 28 shipped the SDK instrumentation package with device evidence on both consoles. Sprint 29 was superseded: raylib-psp delivered its P11-S5 work itself and finished development at `57192548`. Sprint 30 verified that pin with clean showcase rebuilds on both consoles and produced the optimization catalog plus a pin guard. The [Phase 8 gate](measurements/2026-12-06-phase-8-gate.md) records two deviations: raylib's before/after evidence is upstream's, and CI has no device regression. Phases 0–7 closed; Phase 8 closed with its gate. [Sprint 32](sprints/sprint-32-raylib-profiler.md) is a bounded Phase 8 follow-up (raylib profiling attribution and counters), Ready. Phase 9 sprints 33–37 are written and ready. |
+| Project state | **Phase 8 closed — conditional; Phase 9 next.** Sprint 28 shipped the SDK instrumentation package with device evidence on both consoles. Sprint 29 was superseded: raylib-psp delivered its P11-S5 work itself and finished development at `57192548`. Sprint 30 verified that pin with clean showcase rebuilds on both consoles and produced the optimization catalog plus a pin guard. The [Phase 8 gate](measurements/2026-12-06-phase-8-gate.md) records two deviations: raylib's before/after evidence is upstream's, and CI has no device regression. Phases 0–7 closed; Phase 8 closed with its gate. [Sprint 32](sprints/sprint-32-raylib-profiler.md) is a bounded Phase 8 follow-up and is done: user-module attribution via self-report, GE-submission counters, and per-frame GE lists on a real raylib benchmark. Phase 9 sprints 33–37 are written and ready. |
 | Version control | Git initialized; documentation committed |
 | Toolchains | PSP and Vita verified (`psp-gcc 15.2.0`, `arm-vita-eabi-gcc 15.2.0`); Qt 6.4.2 for the reference front end |
 | Hardware | **Lane B** (default): PSP Street 64 MB / ARK-5, port 10000, `/home/psp/psp-lanes/street`. **Lane A** (under lock): PSP-1000 32 MB, port 11000, shared with raylib-psp. Vita is Phase 9 |
 | CFW plan | No changes: Street stays ARK-5, PSP-1000 stays ARK-4 for compatibility; no reflash planned |
-| Current phase | **Phase 9 — PS Vita target backend** (next); **Sprint 32 raylib profiler** is a Phase 8 follow-up and is Ready |
-| Active sprint | None — [Sprint 32](sprints/sprint-32-raylib-profiler.md) is Ready and not started. Phase 9 starts at Sprint 33. Sprint 25 (Win32 shell) remains blocked on a Windows environment |
+| Current phase | **Phase 9 — PS Vita target backend** (next); Sprint 32, a Phase 8 follow-up, is done |
+| Active sprint | None — [Sprint 32](sprints/sprint-32-raylib-profiler.md) is done. [Sprint 33](sprints/sprint-33-vita-toolchain-transport.md) (Phase 9) is next. Sprint 25 (Win32 shell) remains blocked on a Windows environment |
 | Next gate | Phase 9 gate after Sprint 36 |
 | Documentation site | `mkdocs build --strict` passes into `site/`; `scripts/serve-docs.sh` binds `0.0.0.0:9001` when started (not running now) |
 | Sprint 0 | **Closed** — all tasks done; CI exception recorded |
@@ -65,7 +65,7 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 
 ## Next actions
 
-1. Review and start [Sprint 32 — raylib profiler attribution and counters](sprints/sprint-32-raylib-profiler.md); then [Sprint 33 — Vita toolchain, deploy and transport/privilege spike](sprints/sprint-33-vita-toolchain-transport.md).
+1. Start [Sprint 33 — Vita toolchain, deploy and transport/privilege spike](sprints/sprint-33-vita-toolchain-transport.md).
 2. Run `./scripts/ci-local.sh` before every push while hosted CI is disabled; it now also checks the raylib-psp pin.
 3. Keep Sprint 25 (Win32 shell) blocked until a Windows build and verification environment exists; a KVM Windows VM is the candidate.
 4. Keep live RemoteJoy streaming blocked until a host protocol reader exists.

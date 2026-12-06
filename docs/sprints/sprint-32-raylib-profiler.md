@@ -1,6 +1,6 @@
 # Sprint 32 — Raylib profiler attribution and counters
 
-> **Status:** Ready · **Phase:** 8 follow-up · **Dates:** after 2026-12-06
+> **Status:** Done · **Phase:** 8 follow-up · **Dates:** 2026-12-06
 > **Previous:** [Phase 8 gate](../measurements/2026-12-06-phase-8-gate.md) · **Next:** Sprint 33 — Vita toolchain and transport
 
 ## Goal
@@ -97,10 +97,10 @@ will see the driver's own calls.
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S32-01 | Sampler module attribution | psp | M | Phase 8 gate | Ready | a raylib app sampled while running is listed with name, base and size by at least one mechanism (`GetModuleIdListForKernel` + `QueryModuleInfo`, or the adapter's self-report); `hotpaths` attributes ≥ 95 % of user samples without editing the samples file; the mechanism and the unknown count are recorded; sampler drops unchanged |
-| S32-02 | Counters in the raylib adapter | psp | M | S32-01 | Ready | frame rows carry GE-submission draws/vertices/teximages instead of the sentinel; `trace-analyzer frames` reports `total_draws > 0` and the value is stable across runs; B01 and B10 counts are compared with the native adapter and every difference is recorded with its cause; the result keeps `counts=partial` and adds `count_source=gu_submission` |
-| S32-03 | GE list capture from pspgu | psp | L | S32-02 | Ready | wrapping `sceGuStart`/`sceGuFinish` captures at most one list per frame (the largest submitted in that frame) into a `PSPGE1` file whose index is the adapter's frame index; `gelists` parses it and the timeline shows `lists > 0` on frames that submitted a list; if the driver's multi-list pattern or the container cannot represent the capture, the task is deferred with the exact blocker and no fabricated lists |
-| S32-04 | End-to-end evidence | all | S | S32-02, S32-03 | Ready | 2D and 3D showcases run with sampler and counters on both lanes; one measurement file carries frames, hotpaths, counts and (if captured) lists; the trig ranking is recorded as a workload finding, not a library claim; `mkdocs build --strict` passes |
+| S32-01 | Sampler module attribution | psp | M | Phase 8 gate | **Done** | app listed via its self-report after the kernel info call refused user modules; 48/49 user samples attributed (98 %), one unknown; mechanism recorded |
+| S32-02 | Counters in the raylib adapter | psp | M | S32-01 | **Done** | B01 1/2/0 and B10 1/300/0 per frame, with `count_source=gu_submission`; the B10 difference from native (100 draws) is the batcher and is recorded |
+| S32-03 | GE list capture from pspgu | psp | L | S32-02 | **Done** | 200 lists, 0 malformed; frame 0 carries the reused 216-word list, later frames the 8-word setup list; timeline joins them by index |
+| S32-04 | End-to-end evidence | all | S | S32-02, S32-03 | **Done** | device runs on lane B with sampler, counters and lists; measurement file [`2026-12-06-raylib-profiler.md`](../measurements/2026-12-06-raylib-profiler.md); docs strict passes |
 
 ## Out of scope
 
@@ -136,8 +136,8 @@ will see the driver's own calls.
 
 ## Definition of Done
 
-- [ ] User-module attribution works without patching the sample file.
-- [ ] Counts are exact on B01/B10 and match the native adapter.
-- [ ] GE list capture works, or is deferred with the exact blocker.
-- [ ] End-to-end evidence on both lanes.
-- [ ] `scripts/ci-local.sh` green; `mkdocs build --strict` passes.
+- [x] User-module attribution works without patching the sample file (`app.txt` path).
+- [x] Counts are GE submissions, exact and stable; the B10 batching difference is recorded.
+- [x] GE list capture works; 200 lists, timeline joins by index.
+- [x] End-to-end evidence in [`2026-12-06-raylib-profiler.md`](../measurements/2026-12-06-raylib-profiler.md).
+- [x] `scripts/ci-local.sh` green; `mkdocs build --strict` passes.

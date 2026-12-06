@@ -59,6 +59,17 @@ The PSP-1000 2D row reproduces upstream's final profile (29.407 / 10.290 /
 19.116). The 3D total matches upstream (33.443 ms) while the work/swap split
 differs; that difference is recorded rather than explained away.
 
+## Studio profiling findings
+
+Observed with Studio's profiler on raylib-psp benchmarks at the pin; these are
+workload findings, not library changes (development is finished).
+
+| Finding | Evidence |
+|---|---|
+| The 2D showcase spends about half its user CPU in libm trigonometry | sampler + `hotpaths`: `__ieee754_rem_pio2f` 26.4 %, `__kernel_cosf` 13.2 %, `__kernel_sinf` 11.5 % |
+| raylib batches 100 B10 triangles into one GE draw | adapter counters: 1 draw / 300 vertices per frame vs native 100 / 300 |
+| A static scene's large display list is reused; later frames submit a small setup list | GE capture: frame 0 216 words / 2 draws, frames 1–199 8 words / 1 draw |
+
 ## How to re-verify
 
 ```bash

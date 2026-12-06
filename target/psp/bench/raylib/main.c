@@ -16,11 +16,17 @@
 
 #include <pspkernel.h>
 #include <pspiofilemgr.h>
+#include <pspmodulemgr.h>
 #include <pspthreadman.h>
 #include <stdio.h>
 #include <string.h>
 
 #include <raylib.h>
+
+#if PSPSTUDIO_INSTRUMENT
+#include "pspstudio/instr.h"
+#endif
+#include "geCap.h"
 
 PSP_MODULE_INFO("BenchRaylib", 0, 1, 0);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
@@ -34,6 +40,37 @@ static unsigned int g_index[FRAMES];
 static unsigned int g_frame_us[FRAMES];
 static unsigned int g_preswap_us[FRAMES];
 static unsigned int g_swap_us[FRAMES];
+static unsigned int g_draws[FRAMES];
+static unsigned int g_vertices[FRAMES];
+static unsigned int g_teximages[FRAMES];
+
+/* The sampler's kernel-mode QueryModuleInfo can refuse user modules; the app
+ * reports its own text range so attribution never depends on that call. */
+static void write_text(const char *path, const char *text);
+
+static void report_self(void) {
+  sceIoMkdir("host0:/sampler", 0777);
+  SceUID ids[64];
+  int count = 0;
+  if (sceKernelGetModuleIdList(ids, (int)(sizeof(ids) / sizeof(ids[0])), &count) < 0) {
+    return;
+  }
+  for (int i = 0; i < count; ++i) {
+    SceKernelModuleInfo info;
+    info.size = sizeof(info);
+    if (sceKernelQueryModuleInfo(ids[i], &info) < 0) {
+      continue;
+    }
+    if (strcmp(info.name, "BenchRaylib") != 0) {
+      continue;
+    }
+    char line[128];
+    snprintf(line, sizeof(line), "name=%s\nbase=%u\nsize=%u\n", info.name,
+             (unsigned int)info.text_addr, (unsigned int)info.text_size);
+    write_text("host0:/sampler/app.txt", line);
+    return;
+  }
+}
 
 static void write_text(const char *path, const char *text) {
   SceUID fd = sceIoOpen(path, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0666);
@@ -99,12 +136,14 @@ static void mark(int stage) {
   write_text(OUT_DIR "/raylib-stage.txt", line);
 }
 
-static void write_one(const char *bench, const char *suffix, const unsigned int *times) {
+static void write_one(const char *bench, const char *suffix, const unsigned int *times,
+                      const unsigned int *draws, const unsigned int *vertices,
+                      const unsigned int *teximages) {
   int at = snprintf(g_text, sizeof(g_text), "# bench=%s adapter=raylib timing=%s\n", bench, suffix);
   for (int i = 0; i < FRAMES; ++i) {
     const int written = snprintf(g_text + at, sizeof(g_text) - (size_t)at,
-                                 "%u %u %u %u %u\n", g_index[i], times[i], UNINSTRUMENTED,
-                                 UNINSTRUMENTED, UNINSTRUMENTED);
+                                 "%u %u %u %u %u\n", g_index[i], times[i], draws[i], vertices[i],
+                                 teximages[i]);
     if (written <= 0 || (size_t)written >= sizeof(g_text) - (size_t)at) {
       break;
     }
@@ -129,9 +168,33 @@ int main(void) {
   InitWindow(480, 272, "bench");
   mark(2);
   SetTargetFPS(60);
+  report_self();
+
+  for (int i = 0; i < FRAMES; ++i) {
+    g_draws[i] = UNINSTRUMENTED;
+    g_vertices[i] = UNINSTRUMENTED;
+    g_teximages[i] = UNINSTRUMENTED;
+  }
+#if PSPSTUDIO_INSTRUMENT
+  {
+    /* Window, font and texture setup belong to init, not frame 0. */
+    pspstudio_instr_counts discard;
+    pspstudio_instr_take(&discard);
+  }
+#endif
+
+#if GE_CAPTURE
+  {
+    /* Window and font setup happen before the first marked frame. */
+    pspstudio_gecap_begin(OUT_DIR "/lists.bin");
+  }
+#endif
 
   for (int i = 0; i < FRAMES; ++i) {
     if (WindowShouldClose()) break;
+#if GE_CAPTURE
+    pspstudio_gecap_frame(i);
+#endif
     const unsigned int start = sceKernelGetSystemTimeLow();
     BeginDrawing();
     scene_frame(bench, i);
@@ -143,21 +206,34 @@ int main(void) {
     g_preswap_us[i] = pre - start;
     g_swap_us[i] = end - pre;
     g_frame_us[i] = end - start;
+#if PSPSTUDIO_INSTRUMENT
+    {
+      pspstudio_instr_counts counts;
+      pspstudio_instr_take(&counts);
+      g_draws[i] = counts.draws;
+      g_vertices[i] = counts.vertices;
+      g_teximages[i] = counts.teximages;
+    }
+#endif
   }
 
   mark(4);
+#if GE_CAPTURE
+  pspstudio_gecap_end();
+#endif
   /* Files are written before any teardown: CloseWindow faulted after 200
    * frames on this build, and a crash after the data is on disk costs nothing
    * while a crash before it loses the run. The module ends here; the next run
    * starts from a reset. */
-  write_one(bench, "frame", g_frame_us);
+  write_one(bench, "frame", g_frame_us, g_draws, g_vertices, g_teximages);
   mark(5);
-  write_one(bench, "preswap", g_preswap_us);
-  write_one(bench, "swap", g_swap_us);
+  write_one(bench, "preswap", g_preswap_us, g_draws, g_vertices, g_teximages);
+  write_one(bench, "swap", g_swap_us, g_draws, g_vertices, g_teximages);
 
-  char line[128];
+  char line[192];
   snprintf(line, sizeof(line),
-           "bench=%s\nadapter=raylib\ndisplay=on\nlibrary=raylib\ncounts=partial\nframes=%d\n",
+           "bench=%s\nadapter=raylib\ndisplay=on\nlibrary=raylib\ncounts=partial\n"
+           "count_source=gu_submission\nframes=%d\n",
            bench, FRAMES);
   write_text(OUT_DIR "/result.txt", line);
   mark(6);

@@ -15,6 +15,8 @@
 
 #include <pspkernel.h>
 #include <pspiofilemgr.h>
+#include <psptypes.h>
+#include <psploadcore.h>
 #include <pspmodulemgr.h>
 #include <pspthreadman.h>
 
@@ -100,6 +102,44 @@ static unsigned int parse_number(const char *text) {
   return value;
 }
 
+/* The app reports its own text base/size; kernel-mode QueryModuleInfo is
+ * documented as broken on old firmware and can refuse user modules. */
+static int read_app_report(char *name, int name_size, unsigned int *base, unsigned int *size) {
+  SceUID fd = sceIoOpen(OUT_DIR "/app.txt", PSP_O_RDONLY, 0);
+  if (fd < 0) {
+    return 0;
+  }
+  char text[192];
+  const int len = sceIoRead(fd, text, sizeof(text) - 1);
+  sceIoClose(fd);
+  if (len <= 0) {
+    return 0;
+  }
+  text[len] = '\0';
+  int have_name = 0;
+  int have_base = 0;
+  char *line = text;
+  while (*line != '\0') {
+    char *eol = line;
+    while (*eol != '\0' && *eol != '\n' && *eol != '\r') ++eol;
+    const char saved = *eol;
+    *eol = '\0';
+    if (starts_with(line, "name=")) {
+      put_text(name, line + 5, name_size);
+      have_name = 1;
+    } else if (starts_with(line, "base=")) {
+      *base = parse_number(line + 5);
+      have_base = 1;
+    } else if (starts_with(line, "size=")) {
+      *size = parse_number(line + 5);
+    }
+    *eol = saved;
+    line = eol;
+    while (*line == '\n' || *line == '\r') ++line;
+  }
+  return have_name && have_base && *base != 0;
+}
+
 /* Line-oriented: a substring search for "rat" also matches "du[rat]ion", which
  * made the first run sample at 5 kHz because it read the duration as the rate. */
 static int read_request(unsigned int *rate_hz, int *duration_ms) {
@@ -148,16 +188,23 @@ static int sampler_thread(SceSize args, void *argp) {
     return 1;
   }
 
-  /* Module table, so attribution never depends on a shell command. */
+  /* Module table, so attribution never depends on a shell command. The
+   * ForKernel list can see user modules; the user list is the fallback.
+   * QueryModuleInfo is documented as broken in kernel mode on old firmware,
+   * so an unresolved app is covered by the app's own report. */
   SceUID ids[64];
   char names[64][28];
   unsigned int bases[64];
   unsigned int sizes[64];
-  /* The count comes back through the out-parameter; the return value is a
-   * status. Using it as a count produced an empty module table. */
-  int id_count = 0;
-  const int status = sceKernelGetModuleIdList(ids, (int)(sizeof(ids) / sizeof(ids[0])), &id_count);
-  int module_count = status < 0 ? 0 : id_count;
+  u32 id_count = 0;
+  int status = sceKernelGetModuleIdListForKernel(ids, (u32)(sizeof(ids) / sizeof(ids[0])),
+                                                 &id_count, 0);
+  if (status < 0) {
+    int fallback = 0;
+    status = sceKernelGetModuleIdList(ids, (int)(sizeof(ids) / sizeof(ids[0])), &fallback);
+    id_count = (u32)fallback;
+  }
+  int module_count = status < 0 ? 0 : (int)id_count;
   if (module_count > 64) {
     module_count = 64;
   }
@@ -173,6 +220,26 @@ static int sampler_thread(SceSize args, void *argp) {
     put_text(names[i], info.name, 28);
     bases[i] = info.text_addr;
     sizes[i] = info.text_size;
+  }
+  {
+    char app_name[28];
+    unsigned int app_base = 0;
+    unsigned int app_size = 0;
+    if (read_app_report(app_name, (int)sizeof(app_name), &app_base, &app_size)) {
+      int known = 0;
+      for (int i = 0; i < module_count; ++i) {
+        if (bases[i] == app_base) {
+          known = 1;
+          break;
+        }
+      }
+      if (!known && module_count < 64) {
+        put_text(names[module_count], app_name, 28);
+        bases[module_count] = app_base;
+        sizes[module_count] = app_size;
+        ++module_count;
+      }
+    }
   }
 
   unsigned char header[32];
