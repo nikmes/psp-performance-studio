@@ -22,6 +22,7 @@ add_library(
     src/analysis/bench_results.cpp
     src/transport/live_session.cpp
     src/ui/presentation.cpp
+    src/ui/screen_source.cpp
     src/ui/widgets.cpp
     src/sim/simulator.cpp
     src/symbols/elf.cpp

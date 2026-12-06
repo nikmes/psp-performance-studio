@@ -52,7 +52,7 @@ The result is that a frame-rate drop can cost hours to explain because CPU, GE, 
 - PS Vita as a second target backend after v1, using the same core, protocol and trace container.
 - Headless CLI and CI operation.
 
-**V1 boundary:** Windows-only production UI; PSP only; one supported PSP model and CFW/HEN baseline; one workload family first; no Remote Screen, plugin API, PS Vita implementation or Linux/macOS production front end. Vita toolchains and abstractions are prepared in Sprint 0; full Vita support is Phase 9. See [`delivery-model.md`](delivery-model.md) and [ADR-0006](decisions/0006-dual-target-and-toolchains.md).
+**V1 boundary:** Windows-only production UI; PSP only; one supported PSP model and CFW/HEN baseline; one workload family first; no live Remote Screen (recorded frames only), no PS Vita implementation and no Linux/macOS production front end. The plugin API exists on the host; the Win32 shell does not consume it yet. Vita toolchains and abstractions are prepared in Sprint 0; full Vita support is Phase 9. See [`delivery-model.md`](delivery-model.md) and [ADR-0006](decisions/0006-dual-target-and-toolchains.md).
 
 ### Out of scope for v1
 
@@ -62,7 +62,7 @@ The result is that a frame-rate drop can cost hours to explain because CPU, GE, 
 - A store, launcher, packaging tool or save manager.
 - Network services, accounts or cloud synchronization.
 - Replacing the PSPLink shell; the console view integrates with it rather than reimplementing it.
-- Linux/macOS production front ends, Remote Screen and the plugin/extension API; these are Phase 7.
+- Linux/macOS production front ends, live Remote Screen and the Win32 plugin surface; these are Phase 7.
 - Multi-model and multi-firmware support beyond the single validated v1 baseline.
 
 ## 5. Audiences and use cases

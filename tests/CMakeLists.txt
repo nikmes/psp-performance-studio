@@ -17,6 +17,7 @@ add_executable(
   ge_list_file_test.cpp
   mem_report_test.cpp
   presentation_test.cpp
+  screen_source_test.cpp
   widgets_test.cpp
   usb_budget_test.cpp
   live_session_test.cpp

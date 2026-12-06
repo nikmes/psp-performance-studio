@@ -5,8 +5,8 @@
  * It never decodes a protocol frame, computes a statistic or assigns provenance.
  *
  *   psp-studio-ui --open <frames.txt> [--counts <counters.txt>]
- *                 [--timeline <trace.psptrace>] [--snapshot out.png] [--parity]
- *                 [--self-test]
+ *                 [--timeline <trace.psptrace>] [--screen <frame-dir>]
+ *                 [--snapshot out.png] [--parity] [--self-test]
  *
  * --parity prints displayed values in the CLI's key=value shape so a shell diff
  * can prove CLI/UI parity. --snapshot grabs the window; with
@@ -17,12 +17,14 @@
 #include <QApplication>
 #include <QFontDatabase>
 #include <QHBoxLayout>
+#include <QImage>
 #include <QLabel>
 #include <QKeyEvent>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMainWindow>
 #include <QPainter>
+#include <QPixmap>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSlider>
@@ -60,6 +62,7 @@
 #include "pspstudio/transport/live_session.hpp"
 #include "pspstudio/trace/timeline.hpp"
 #include "pspstudio/ui/presentation.hpp"
+#include "pspstudio/ui/screen_source.hpp"
 
 namespace {
 
@@ -77,6 +80,7 @@ struct Options {
   std::string log_file;
   std::string connect_dir;
   std::string trace_out;
+  std::string screen_dir;
   int seconds = 5;
   std::string snapshot;
   int page = 0;
@@ -114,6 +118,8 @@ Options parse_options(int argc, char** argv) {
       options.connect_dir = argv[++i];
     } else if (arg == "--trace" && i + 1 < argc) {
       options.trace_out = argv[++i];
+    } else if (arg == "--screen" && i + 1 < argc) {
+      options.screen_dir = argv[++i];
     } else if (arg == "--seconds" && i + 1 < argc) {
       options.seconds = std::atoi(argv[++i]);
     } else if (arg == "--snapshot" && i + 1 < argc) {
@@ -620,6 +626,96 @@ QWidget* make_console(const std::string& log_file) {
   return page;
 }
 
+/// Recorded screen sequence, 480x272 RGB565 little-endian frames. The pane
+/// never claims to be live: the source label always reads `source=recorded`.
+class ScreenPage : public QWidget {
+ public:
+  explicit ScreenPage(const std::string& directory) {
+    auto* layout = new QVBoxLayout(this);
+    auto* title = new QLabel("REMOTE SCREEN");
+    QFont title_font = title->font();
+    title_font.setBold(true);
+    title->setFont(title_font);
+    layout->addWidget(title);
+
+    source_label_ = new QLabel("source=recorded");
+    source_label_->setObjectName("screenSource");
+    layout->addWidget(source_label_);
+
+    status_label_ = new QLabel;
+    status_label_->setObjectName("screenStatus");
+    layout->addWidget(status_label_);
+
+    image_label_ = new QLabel;
+    image_label_->setAlignment(Qt::AlignCenter);
+    image_label_->setAccessibleName("recorded screen frame");
+    layout->addWidget(image_label_, 1);
+
+    std::string error;
+    if (!source_.open(directory, error)) {
+      status_label_->setText(QString::fromStdString("unavailable: " + error));
+      return;
+    }
+    show_frame();
+  }
+
+  bool valid() const { return source_.is_open(); }
+  std::size_t current_index() const { return index_; }
+  QString source_text() const { return source_label_->text(); }
+  bool has_frame() const { return have_frame_; }
+
+  bool advance() {
+    if (!valid() || index_ + 1 >= source_.frame_count()) {
+      return false;
+    }
+    ++index_;
+    return show_frame();
+  }
+
+  bool select_frame(std::size_t index) {
+    if (!valid() || index >= source_.frame_count()) {
+      return false;
+    }
+    index_ = index;
+    return show_frame();
+  }
+
+ private:
+  QString status_text() const {
+    const auto& meta = source_.meta();
+    return QString("%1x%2 @ %3 fps · frame %4/%5")
+        .arg(meta.width)
+        .arg(meta.height)
+        .arg(QString::number(meta.fps, 'g', 4))
+        .arg(current_index() + 1)
+        .arg(meta.frames);
+  }
+
+  bool show_frame() {
+    pspstudio::ui::ScreenFrame frame;
+    std::string error;
+    if (!source_.read_frame(index_, frame, error)) {
+      status_label_->setText(QString::fromStdString("unavailable: " + error));
+      image_label_->clear();
+      have_frame_ = false;
+      return false;
+    }
+    QImage image(reinterpret_cast<const uchar*>(frame.rgb565.data()), frame.width,
+                 frame.height, frame.width * 2, QImage::Format_RGB16);
+    image_label_->setPixmap(QPixmap::fromImage(image.copy()));
+    status_label_->setText(status_text());
+    have_frame_ = true;
+    return true;
+  }
+
+  pspstudio::ui::RecordedScreenSource source_;
+  QLabel* source_label_ = nullptr;
+  QLabel* status_label_ = nullptr;
+  QLabel* image_label_ = nullptr;
+  std::size_t index_ = 0;
+  bool have_frame_ = false;
+};
+
 /// Timeline strip: one x-scale, build and wait spans per window, list markers.
 class TimelineStrip : public QWidget {
  public:
@@ -803,7 +899,7 @@ class MainWindow : public QMainWindow {
              const pspstudio::mem::Report* memory, const pspstudio::mem::Report* allocations,
              const pspstudio::mem::Report* usb,
              const pspstudio::analysis::RecordingSummary* recording)
-      : rail_(new QListWidget), pages_(new QStackedWidget), graphics_(nullptr) {
+      : rail_(new QListWidget), pages_(new QStackedWidget), graphics_(nullptr), screen_(nullptr) {
     auto* central = new QWidget;
     auto* outer = new QVBoxLayout(central);
 
@@ -840,6 +936,10 @@ class MainWindow : public QMainWindow {
     pages_->addWidget(make_modules(options.modules_file));
     pages_->addWidget(make_system(options.system_file));
     pages_->addWidget(make_console(options.log_file));
+    screen_ = options.screen_dir.empty() ? nullptr : new ScreenPage(options.screen_dir);
+    pages_->addWidget(screen_ != nullptr
+                          ? static_cast<QWidget*>(screen_)
+                          : make_unavailable("REMOTE SCREEN", "pass --screen <dir>"));
     body->addWidget(pages_, 1);
     outer->addLayout(body, 1);
 
@@ -921,6 +1021,8 @@ class MainWindow : public QMainWindow {
         {"CPU", 1, ""},
         {"Graphics Engine", joined != nullptr ? 2 : -1,
          joined != nullptr ? "" : "unavailable: pass --timeline <trace>"},
+        {"Remote Screen", screen_ != nullptr ? 10 : -1,
+         screen_ != nullptr ? "" : "unavailable: pass --screen <dir>"},
         {"VFPU", -1, "unavailable: not implemented in this sprint"},
         {"Media Engine", -1, "unavailable: no API exposes it"},
         {"Memory", memory != nullptr ? 3 : -1,
@@ -983,6 +1085,7 @@ class MainWindow : public QMainWindow {
     return false;
   }
   GraphicsPage* graphics() const { return graphics_; }
+  ScreenPage* screen() const { return screen_; }
 
   bool start_session(const std::string& watch_dir, const std::string& trace_path,
                      std::string& error) {
@@ -1040,6 +1143,7 @@ class MainWindow : public QMainWindow {
   QListWidget* rail_;
   QStackedWidget* pages_;
   GraphicsPage* graphics_;
+  ScreenPage* screen_;
   QLineEdit* dir_edit_ = nullptr;
   QLineEdit* out_edit_ = nullptr;
   QPushButton* connect_ = nullptr;
@@ -1056,7 +1160,8 @@ int main(int argc, char** argv) {
   const Options options = parse_options(argc, argv);
   if (options.frames_file.empty() && options.connect_dir.empty()) {
     std::cerr << "usage: psp-studio-ui --open <frames.txt> [--counts <file>] "
-                 "[--timeline <trace>] [--snapshot out.png] [--parity] [--self-test]\n";
+                 "[--timeline <trace>] [--screen <frame-dir>] [--snapshot out.png] "
+                 "[--parity] [--self-test]\n";
     return 2;
   }
 
@@ -1235,10 +1340,11 @@ int main(int argc, char** argv) {
     const int expected_enabled =
         2 + (has_timeline ? 2 : 0) + (has_memory ? 1 : 0) + (has_usb ? 1 : 0) +
         (options.benchmarks_dir.empty() ? 0 : 1) + (options.modules_file.empty() ? 0 : 1) +
-        (options.system_file.empty() ? 0 : 1) + (options.log_file.empty() ? 0 : 1);
-    check(window.rail_count() == 13, "rail has 13 destinations");
+        (options.system_file.empty() ? 0 : 1) + (options.log_file.empty() ? 0 : 1) +
+        (options.screen_dir.empty() ? 0 : 1);
+    check(window.rail_count() == 14, "rail has 14 destinations");
     check(window.enabled_count() == expected_enabled, "enabled destinations match sources");
-    check(window.page_count() == 10, "ten pages exist, unavailable ones explain themselves");
+    check(window.page_count() == 11, "eleven pages exist, unavailable ones explain themselves");
     check(window.keyboard_down_moves_rail(), "a Down key event moves the rail selection");
     {
       QTemporaryDir temp;
@@ -1262,6 +1368,29 @@ int main(int argc, char** argv) {
     }
     check(window.switch_to(1), "selecting CPU switches the page");
     check(window.switch_to(0), "selecting Overview switches back");
+    {
+      QTemporaryDir screen_dir;
+      const std::string dir = screen_dir.path().toStdString();
+      const auto write = [](const std::string& path, const std::string& bytes) {
+        std::ofstream out(path, std::ios::binary);
+        out.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+      };
+      write(dir + "/meta.txt", "width=2\nheight=1\nfps=30\nframes=2\n");
+      write(dir + "/frame-0000.raw", std::string("\x00\xF8\x1F\x00", 4));
+      write(dir + "/frame-0001.raw", std::string("\x00\x00\x00\x00", 4));
+
+      ScreenPage page(dir);
+      check(page.valid(), "a recorded screen sequence opens");
+      check(page.current_index() == 0, "recorded source starts at frame 0");
+      check(page.source_text() == "source=recorded", "screen pane names its source");
+      check(page.advance(), "recorded source advances to the next frame");
+      check(page.current_index() == 1, "recorded source is at frame 1");
+      check(!page.advance(), "recorded source stops at the last frame");
+    }
+    if (window.screen() != nullptr) {
+      check(window.switch_to(10), "selecting Remote Screen switches the page");
+      check(window.switch_to(0), "selecting Overview switches back from the screen");
+    }
     if (window.graphics() != nullptr) {
       window.graphics()->select_index(window.graphics()->slowest_index());
       check(window.graphics()->current_index() == window.graphics()->slowest_index(),
