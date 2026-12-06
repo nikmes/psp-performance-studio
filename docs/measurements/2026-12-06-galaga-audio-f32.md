@@ -1,6 +1,6 @@
 # 2026-12-06 — Galaga audio output: f32 backend experiment
 
-> **Status:** Measured · **Sprint:** 32b (S32b-04, first candidate) · **Phase:** 8 follow-up
+> **Status:** Rejected — audible distortion · **Sprint:** 32b (S32b-04, first candidate) · **Phase:** 8 follow-up
 > **Device:** Street (lane B) and PSP-1000 (lane A)
 > **Branch:** `/home/psp/raylib-psp` `studio/audio-f32`, commit `ee103663` (local, not pushed)
 > **Installed SDK:** untouched; Galaga linked the branch library by absolute path
@@ -46,14 +46,18 @@ running miniaudio's generic per-frame converter?
 - **Listening was not verified.** The user must confirm music/sfx are clean
   before this is considered adoptable.
 
-## Decision
+## Decision — rejected
 
-- Headroom-only; no frame gain. Recorded as a **fork candidate** on a local
-  branch, not adopted upstream and not installed into the SDK.
-- The remaining read-side converter is the next audio target if this is
-  pursued; it needs the same listen check.
-- Audio remains a worker-thread cost: it preempts the frame thread but does not
-  bound a 60 fps scene.
+- **Listening failed.** On the Street the output was described as "very shaky,
+  like trembling and slow" — pitch/speed wrong, not a clean conversion. The CPU
+  numbers above are therefore not an adoptable headroom claim: the output is
+  invalid.
+- The branch `studio/audio-f32` is kept only as a record; it is not adopted,
+  not installed, and the working `libraylib.a` is restored.
+- Likely causes to investigate if revisited: the frame/channel contract between
+  miniaudio and the custom backend, or the block pacing after removing the
+  internal converter. Do not retry without an ear check and a waveform capture.
+- The remaining read-side converter is untouched and still the audio CPU cost.
 
 ## Reproduce
 

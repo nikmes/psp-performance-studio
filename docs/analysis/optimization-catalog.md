@@ -71,7 +71,7 @@ workload findings, not library changes (development is finished).
 | A static scene's large display list is reused; later frames submit a small setup list | GE capture: frame 0 216 words / 2 draws, frames 1–199 8 words / 1 draw |
 | VFPU trig on the 2D showcase cuts CPU work 54 % (6.82 → 3.13 ms Street, 10.24 → 4.71 ms PSP-1000) but leaves the frame unchanged: both are presentation-bound | [`2026-12-06-raylib-2d-vfpu-ab.md`](../measurements/2026-12-06-raylib-2d-vfpu-ab.md) |
 | Galaga's user CPU is dominated by the audio conversion chain (~43–47 %), not gameplay; the frame is presentation-bound | [`2026-12-06-galaga-profiling.md`](../measurements/2026-12-06-galaga-profiling.md) |
-| An f32 backend with a tight s16 write loop removes the output converter: user samples −18 % Street / −8 % PSP-1000, frame unchanged; headroom only, fork candidate | [`2026-12-06-galaga-audio-f32.md`](../measurements/2026-12-06-galaga-audio-f32.md) |
+| f32 audio backend: CPU dropped 18 % / 8 % but the output was audibly wrong (trembling, slow) — **rejected**; not adopted | [`2026-12-06-galaga-audio-f32.md`](../measurements/2026-12-06-galaga-audio-f32.md) |
 
 ## How to re-verify
 
