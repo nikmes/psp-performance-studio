@@ -13,8 +13,8 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 | Toolchains | PSP and Vita verified (`psp-gcc 15.2.0`, `arm-vita-eabi-gcc 15.2.0`); Qt 6.4.2 for the reference front end |
 | Hardware | **Lane B** (default): PSP Street 64 MB / ARK-5, port 10000, `/home/psp/psp-lanes/street`. **Lane A** (under lock): PSP-1000 32 MB, port 11000, shared with raylib-psp. Vita is Phase 9 |
 | CFW plan | No changes: Street stays ARK-5, PSP-1000 stays ARK-4 for compatibility; no reflash planned |
-| Current phase | **Phase 8 — Optimization and ecosystem evolution** (Sprint 28 done; Sprint 29 next) |
-| Active sprint | None — Sprint 28 is closed. Sprint 29 (raylib-psp improvements) is next; Sprint 25 (Win32 shell) remains blocked on a Windows environment |
+| Current phase | **Phase 8 — Optimization and ecosystem evolution** (Sprint 28 done; Sprint 29 Ready) |
+| Active sprint | None — Sprint 28 is closed; [Sprint 29](sprints/sprint-29-raylib-vfpu.md) is Ready and not started. Sprint 25 (Win32 shell) remains blocked on a Windows environment |
 | Next gate | Phase 8 gate (after its sprints are written) |
 | Documentation site | `mkdocs build --strict` passes into `site/`; `scripts/serve-docs.sh` binds `0.0.0.0:9001` when started (not running now) |
 | Sprint 0 | **Closed** — all tasks done; CI exception recorded |
@@ -65,7 +65,7 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 
 ## Next actions
 
-1. Write and start Sprint 29 (raylib-psp improvements) against the pinned checkout `d7230789`; the scope note is in [Phase 8](sprints/phase-8.md).
+1. Review and start [Sprint 29 — VFPU math and loader copy](sprints/sprint-29-raylib-vfpu.md) against the pinned raylib-psp checkout.
 2. Run `./scripts/ci-local.sh` before every push while hosted CI is disabled.
 3. Keep Sprint 25 (Win32 shell) blocked until a Windows build and verification environment exists; a KVM Windows VM is the candidate.
 4. Keep live RemoteJoy streaming blocked until a host protocol reader exists.

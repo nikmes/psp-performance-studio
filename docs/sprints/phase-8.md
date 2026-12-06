@@ -1,6 +1,6 @@
 # Phase 8 — Optimization and ecosystem evolution
 
-> **Status:** In progress — Sprint 28 done; 29–31 planned · **Indicative sprints:** 28+ · **Phase definition:** [Phases](../phases.md)
+> **Status:** In progress — 28 done, 29 Ready · **Indicative sprints:** 28+ · **Phase definition:** [Phases](../phases.md)
 
 Turn verified measurements into shipped improvements in PSPSDK, raylib-psp and the wider ecosystem.
 
@@ -11,7 +11,7 @@ Sprints are planned after the Phase 7 review. Indicative focus:
 | Sprint | Focus | Status |
 |---|---|---|
 | 28 | [SDK instrumentation package](sprint-28-sdk-instrumentation.md): reusable `--wrap` GE counters and frame split, adopted in both consumers and measured on both consoles | **Done** |
-| 29 | Apply measured improvements to raylib-psp subsystems (rlgl, raymath/VFPU, textures, shapes, models, text, audio) | Planned |
+| 29 | [VFPU math and loader copy in raylib-psp](sprint-29-raylib-vfpu.md): execute the open P11-S5 tasks with frame-level A/B on both consoles | **Ready** |
 | 30 | Expand raylib-psp game features: tilemaps, physics, scenes, animation, particles | Planned |
 | 31 | Publish the verified optimization catalog and regression baselines | Planned |
 

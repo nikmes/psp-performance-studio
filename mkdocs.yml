@@ -98,6 +98,7 @@ nav:
       - Optimization:
           - Overview: sprints/phase-8.md
           - 28 SDK instrumentation: sprints/sprint-28-sdk-instrumentation.md
+          - 29 raylib VFPU: sprints/sprint-29-raylib-vfpu.md
       - Vita:
           - Overview: sprints/phase-9.md
       - Template: sprints/template.md
