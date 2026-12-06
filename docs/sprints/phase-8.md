@@ -1,6 +1,6 @@
 # Phase 8 — Optimization and ecosystem evolution
 
-> **Status:** In progress — Sprint 28 done on lane B; cross-console run pending · **Indicative sprints:** 28+ · **Phase definition:** [Phases](../phases.md)
+> **Status:** In progress — Sprint 28 done; 29–31 planned · **Indicative sprints:** 28+ · **Phase definition:** [Phases](../phases.md)
 
 Turn verified measurements into shipped improvements in PSPSDK, raylib-psp and the wider ecosystem.
 
@@ -10,10 +10,29 @@ Sprints are planned after the Phase 7 review. Indicative focus:
 
 | Sprint | Focus | Status |
 |---|---|---|
-| 28 | [SDK instrumentation package](sprint-28-sdk-instrumentation.md): reusable `--wrap` GE counters and frame split, adopted in both consumers and measured on both consoles | **In progress** |
+| 28 | [SDK instrumentation package](sprint-28-sdk-instrumentation.md): reusable `--wrap` GE counters and frame split, adopted in both consumers and measured on both consoles | **Done** |
 | 29 | Apply measured improvements to raylib-psp subsystems (rlgl, raymath/VFPU, textures, shapes, models, text, audio) | Planned |
 | 30 | Expand raylib-psp game features: tilemaps, physics, scenes, animation, particles | Planned |
 | 31 | Publish the verified optimization catalog and regression baselines | Planned |
+
+## Sprint 29 scope (groomed 2026-12-06)
+
+Sprint 29 applies measured improvements to raylib-psp, pinned at checkout
+`/home/psp/raylib-psp`, commit `d7230789f26ca5d8b6e8cea05b60f3488d2d9513`
+(clean tree at grooming time).
+
+- Candidate subsystems, in the order the analysis file ranks them: `rlgl`
+  (state/batching), `raymath` (VFPU paths), `rtextures` (swizzle/CLUT),
+  `rshapes`, `rtext`, `rmodels`, `raudio`.
+- Each change needs a before/after measurement on both consoles, a correctness
+  check and a regression baseline; no change is accepted on a single run.
+- One variable per experiment: one subsystem change at a time, control and
+  control-again, as in Sprint 17.
+- The checkout is not part of this repository; changes stay there until the
+  catalog (Sprint 31) decides what is promoted. Do not touch unrelated files.
+- `docs/analysis/raylib-psp.md` lists the techniques and the open questions;
+  the license gate ([ADR-0016](../decisions/0016-distribution-and-licensing-gate.md))
+  still applies before any code is copied into this repository.
 
 ## Phase gate
 

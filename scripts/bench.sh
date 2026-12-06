@@ -10,17 +10,18 @@
 # whole frame; otherwise submission is comparable.
 set -euo pipefail
 
-bench=""; adapter=""; runs=3; out=""; instrument=0; vsync=0; prx_override=""
+bench=""; adapter=""; runs=3; out=""; instrument=0; vsync=0; prx_override=""; lane="b"
 while [ $# -gt 0 ]; do
   case "$1" in
     --bench) bench=$2; shift 2 ;;
     --adapter) adapter=$2; shift 2 ;;
+    --lane) lane=$2; shift 2 ;;
     --runs) runs=$2; shift 2 ;;
     --out) out=$2; shift 2 ;;
     --instrument) instrument=1; shift ;;
     --vsync) vsync=1; shift ;;
     --prx) prx_override=$2; shift 2 ;;
-    *) echo "usage: $0 --bench B10 [--adapter native|raylib] [--runs N] [--instrument] [--vsync] --out DIR" >&2; exit 2 ;;
+    *) echo "usage: $0 --bench B10 [--adapter native|raylib] [--lane a|b] [--runs N] [--instrument] [--vsync] --out DIR" >&2; exit 2 ;;
   esac
 done
 [ -n "$bench" ] && [ -n "$adapter" ] && [ -n "$out" ] || { echo "bench, adapter and out are required" >&2; exit 2; }
@@ -42,6 +43,10 @@ esac
 [ -n "$prx_override" ] && prx="$prx_override"
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo"
+if [ "$lane" = "a" ]; then
+  export BENCH_MODEL="${BENCH_MODEL:-PSP-1000 (1000), 32 MB}"
+  export BENCH_CFW="${BENCH_CFW:-ARK-4}"
+fi
 source scripts/bench-env.sh
 commit=$(git rev-parse --short HEAD 2>/dev/null || true)
 [ -n "$commit" ] || { echo "bench: no git commit; refusing to write a result" >&2; exit 2; }
@@ -49,12 +54,16 @@ toolchain=$(psp-gcc --version 2>/dev/null | head -1 || echo unknown)
 [ -f "$prx" ] || { echo "bench: missing $prx (build it first)" >&2; exit 2; }
 
 TOOL=/home/psp/raylib-psp/tools/psp-lane.sh
-PORT=10000; ROOT=/home/psp/psp-lanes/street; BIN=/home/psp/toolchains/pspdev-street/bin
+case "$lane" in
+  a) PORT=11000; ROOT=/home/psp/psp-lanes/p1000; BIN=/home/psp/pspdev/bin ;;
+  b) PORT=10000; ROOT=/home/psp/psp-lanes/street; BIN=/home/psp/toolchains/pspdev-street/bin ;;
+  *) echo "lane must be a or b" >&2; exit 2 ;;
+esac
 export PATH="$BIN:$PATH"
 
-"$TOOL" --lane b status | grep -q "free" || { echo "lane b is busy" >&2; exit 4; }
-"$TOOL" --lane b lock --purpose "bench $bench $adapter $runs" >/tmp/bench-lock.log 2>&1 </dev/null
-cleanup() { "$TOOL" --lane b unlock >/dev/null 2>&1 || true; }
+"$TOOL" --lane "$lane" status | grep -q "free" || { echo "lane $lane is busy" >&2; exit 4; }
+"$TOOL" --lane "$lane" lock --purpose "bench $bench $adapter $runs" >/tmp/bench-lock.log 2>&1 </dev/null
+cleanup() { "$TOOL" --lane "$lane" unlock >/dev/null 2>&1 || true; }
 trap cleanup EXIT INT TERM
 
 D="$ROOT/bench"; mkdir -p "$D"
