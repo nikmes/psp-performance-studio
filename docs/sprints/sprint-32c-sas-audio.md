@@ -47,8 +47,13 @@ is to find which of the table's rows actually cost us on Galaga.
 
 ## Readiness
 
-- `pspsascore.h` provides `__sceSasInit`, `__sceSasSetVoicePCM`, `__sceSasSetPitch`,
-  `__sceSasSetVolume`, `__sceSasCore`, with a recommended grain size.
+- `pspsascore.h` provides `__sceSasInit`, `__sceSasSetVoicePCM`,
+  `__sceSasSetPitch`, `__sceSasSetVolume`, `__sceSasCore`; `libpspsascore.a`
+  and `libpspsascore` imports are installed.
+- SAS needs the AV modules loaded first: `sceUtilityLoadAvModule(PSP_MODULE_AV_AVCODEC)`
+  and `PSP_MODULE_AV_SASCORE` (`psputility_avmodules.h`, `psputility_modules.h`);
+  `SceSasCore` is 3 616 bytes and must be **64-byte aligned**; the grain is
+  64–2048 frames (multiple of 64), voices 1–32, rate fixed at 44 100 Hz.
 - Galaga's assets are 44.1 kHz mono s16 — the SAS mix rate — so no resampling
   is needed for the common case.
 - The audio path currently in use (miniaudio on a worker thread) and its
@@ -57,6 +62,18 @@ is to find which of the table's rows actually cost us on Galaga.
 - The f32 output experiment was rejected for audible distortion; SAS is a
   different route, not a retry of that change.
 - Sampler + `hotpaths` + Galaga `STATS` provide the measurement.
+
+## Prerequisites, exactly
+
+| Item | Decision |
+|---|---|
+| AV modules | load AVCODEC and SASCORE with `sceUtilityLoadAvModule`; a failure is a named rejection, not a silent fallback |
+| Core storage | `static SceSasCore` with 64-byte alignment, or aligned allocation; `sizeof` is 3 616 B |
+| Grain | start at `PSP_SAS_GRAIN_SIZE` (256); `__sceSasCore` fills one interleaved s16 stereo grain, sent with `sceAudioOutputBlocking` |
+| Output channel | reserve `sceAudioChReserve` at the grain size; SAS buffer format is interleaved stereo s16 |
+| Voices | `maxvoices` up to 32; the policy for a 33rd sound is decided by measurement |
+| Build | `RAUDIO_SAS=1` on PSP, link `-lpspsascore -lpsputility -lpspaudio`; default stays miniaudio |
+| Hybrid | sounds go through SAS; music/streams keep the `sceAudio` channel path, so the two coexist as separate hardware channels |
 
 ## How it will work
 
@@ -76,9 +93,9 @@ is to find which of the table's rows actually cost us on Galaga.
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S32c-01 | SAS one-voice baseline | psp | M | Sprint 32b | Ready | `sceSasInit` + one PCM voice plays; grain and CPU per callback recorded; no miniaudio in the path |
-| S32c-02 | API-compatible sound backend | psp | L | S32c-01 | Ready | `LoadSound`/`PlaySound`/stop/volume/pitch work through the unchanged `raylib.h`; a sample builds with no source change; `git diff raylib.h` empty |
-| S32c-03 | Music/stream path | psp | M | S32c-02 | Ready | one streamed track plays through `sceAudio`; `UpdateMusicStream` keeps it fed; seek/loop/pitch behaviour documented (supported or refused) |
+| S32c-01 | SAS one-voice baseline | psp | M | Sprint 32b | Ready | AV modules load; `__sceSasInit` with a 64-byte-aligned core, grain 256, 32 voices; one PCM voice plays through a reserved `sceAudio` channel; CPU per grain recorded; no miniaudio in this path |
+| S32c-02 | API-compatible sound backend | psp | L | S32c-01 | Ready | `LoadSound`/`PlaySound`/stop/volume/pitch/alias work through the unchanged `raylib.h`; a sample builds with no source change; `git diff raylib.h` empty; the 33rd-voice policy is explicit and logged |
+| S32c-03 | Music/stream path | psp | M | S32c-02 | Ready | one streamed track plays through its own `sceAudio` channel while SAS plays sounds; `UpdateMusicStream` keeps it fed; seek/loop/pitch behaviour documented as supported or refused |
 | S32c-04 | Galaga A/B and listening | psp | M | S32c-03 | Ready | base vs SAS on both consoles: user samples, frame `STATS`, and a listening verdict; rejected if the output is not clean |
 | S32c-05 | Decision and docs | all | S | S32c-04 | Ready | measurement file, catalog row, and a clear verdict: adopt as an optional PSP backend, or reject with the failing row; API limits documented either way |
 
@@ -93,6 +110,7 @@ is to find which of the table's rows actually cost us on Galaga.
 
 | Item | Impact | Mitigation | Status |
 |---|---|---|---|
+| AV module load fails on the console/CFW | SAS cannot initialise | Named rejection with the return code; no fallback that pretends to mix | Known |
 | 32-voice limit | Sounds drop under load | Voice policy with a logged refusal/steal; measure Galaga's peak | Known |
 | SAS streaming is not miniaudio streaming | Music path may need a different design | `sceAudio` channel path; document the difference | Planned |
 | Stream processors cannot run | Existing effects disappear | Refuse with a log, or fall back to miniaudio when a processor is attached | Planned |
@@ -106,6 +124,23 @@ is to find which of the table's rows actually cost us on Galaga.
 - API check: `git diff` on `raylib.h` is empty; a sample builds unchanged.
 - Listening verdict from the user.
 - `scripts/ci-local.sh` green; `mkdocs build --strict` passes.
+
+## Commands
+
+```bash
+export PSPDEV=/home/psp/pspdev PATH=$PSPDEV/bin:$PATH
+
+# Library arm (RAUDIO_SAS is added by the sprint)
+cd /home/psp/raylib-psp
+make -C src PLATFORM=PLATFORM_PSP RAUDIO_SAS=1 -j8
+
+# App link: SAS plus the existing audio/utility libraries
+LIBS="-L/path/to/branch/lib -lraylib -lpng -lz -lglut -lGLU -lGL -lpspgu -lpspvfpu \
+      -lstdc++ -lm -lpspaudio -lpspsascore -lpsputility -lpthread -latomic"
+```
+
+The library arm is linked by absolute path or `-L` order; the installed SDK is
+never overwritten.
 
 ## Evidence and artifacts
 
