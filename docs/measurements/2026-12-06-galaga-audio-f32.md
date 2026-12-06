@@ -1,6 +1,6 @@
 # 2026-12-06 — Galaga audio output: f32 backend experiment
 
-> **Status:** Rejected — audible distortion · **Sprint:** 32b (S32b-04, first candidate) · **Phase:** 8 follow-up
+> **Status:** Listening-verified after the buffer fix; CPU neutral — not adopted as an optimisation · **Sprint:** 32b (S32b-04) · **Phase:** 8 follow-up
 > **Device:** Street (lane B) and PSP-1000 (lane A)
 > **Branch:** `/home/psp/raylib-psp` `studio/audio-f32`, commit `ee103663` (local, not pushed)
 > **Installed SDK:** untouched; Galaga linked the branch library by absolute path
@@ -46,18 +46,49 @@ running miniaudio's generic per-frame converter?
 - **Listening was not verified.** The user must confirm music/sfx are clean
   before this is considered adoptable.
 
-## Decision — rejected
+## Root cause of the first failure, and the fix
 
-- **Listening failed.** On the Street the output was described as "very shaky,
-  like trembling and slow" — pitch/speed wrong, not a clean conversion. The CPU
-  numbers above are therefore not an adoptable headroom claim: the output is
-  invalid.
-- The branch `studio/audio-f32` is kept only as a record; it is not adopted,
-  not installed, and the working `libraylib.a` is restored.
-- Likely causes to investigate if revisited: the frame/channel contract between
-  miniaudio and the custom backend, or the block pacing after removing the
-  internal converter. Do not retry without an ear check and a waveform capture.
-- The remaining read-side converter is untouched and still the audio CPU cost.
+The first build was genuinely broken, not a mystery:
+
+- The channel is reserved for **1024 frames**, but after the format change
+  miniaudio delivered **512 frames** per callback.
+- The old path zero-filled the second half and still sent 1024 frames, so the
+  hardware played half-speed with a silent gap every block.
+- Fix: buffer two 512-frame callbacks, convert them, and send one full
+  1024-frame block (`studio/audio-f32-v2`, commit on the branch).
+- Capture after the fix: `frameCount=512 frames=1024`, max 12631, RMS 4384,
+  only 10 zero samples in 8192 — a continuous waveform.
+
+**Listening:** confirmed clean on the Street (music and effects at the correct
+pitch/speed).
+
+## Corrected CPU result
+
+| Lane | base user samples | f32 v2 user samples | Change |
+|---|---|---|---|
+| Street | 616 | 618 | neutral |
+| PSP-1000 | 960 | 1 066 | worse |
+
+The earlier −18 %/−8 % was measured on the broken output and does not survive
+the fix. The f32 path removes the generic output converter but adds the same
+work as a tight loop plus buffering; net CPU is neutral on the Street and worse
+on the 1000. Frames stay at 60 fps either way.
+
+## Decision
+
+- **Listening: passed.** **CPU: no win.** The change is kept on the local
+  branch as a correctness reference, **not adopted** as an optimisation and not
+  installed over the SDK.
+- The installed `libraylib.a` is restored to upstream.
+
+## Item 2 — the remaining converter
+
+Slow-path logging in `raudioPspReadFast` did not fire during gameplay, so the
+`ma_pcm_convert` / channel-converter samples are not the callback read path.
+The likely location is **load-time music conversion** (six WAV tracks) or the
+decoder thread, not the steady frame. That needs a separate measurement with
+the sampler started after loading, or an asset pre-conversion A/B (f32 stereo
+WAVs). No change was made.
 
 ## Reproduce
 
