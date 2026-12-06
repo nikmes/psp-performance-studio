@@ -1,0 +1,7 @@
+# raylib-psp pin
+
+Repo: raylib-psp
+Path: /home/psp/raylib-psp
+Commit: 57192548
+Version: 6.5-dev
+Verified: 2026-12-06

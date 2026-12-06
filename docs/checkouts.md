@@ -12,7 +12,7 @@ Nothing here is a dependency of the documentation site. Checkouts stay outside t
 |---|---|---|---|
 | **PSPSDK** | SDK and hardware access | [`pspdev/pspsdk`](https://github.com/pspdev/pspsdk) | Public; verified 2026-11-24 |
 | **PSPLink Next / USBHostFS Next** | USB transport and remote loader | Closest public upstream: [`pspdev/psplinkusb`](https://github.com/pspdev/psplinkusb); installed from PSPDEV at `bae0ac40` | Public upstream verified; **no "PSPLink Next" fork exists on this machine**, and the installed PSPLink v3.2.1 is the PSPDEV `psplinkusb` build. Phase 0 uses it as-is |
-| **raylib-psp** | Graphics and game development | Local checkout `/home/psp/raylib-psp` (sibling `../raylib-psp`) at `d1a9ccd7`; lineage [`raysan5/raylib`](https://github.com/raysan5/raylib) via [`raylib4Consoles/raylib4Psp`](https://github.com/raylib4Consoles/raylib4Psp) | Local checkout exists, builds, and is installed into the PSPDEV prefix |
+| **raylib-psp** | Graphics and game development | Local checkout `/home/psp/raylib-psp` at `57192548` (6.5-dev, final); lineage [`raysan5/raylib`](https://github.com/raysan5/raylib) via [`raylib4Consoles/raylib4Psp`](https://github.com/raylib4Consoles/raylib4Psp) | Local checkout exists, builds, and is installed into the PSPDEV prefix; active development finished 2026-12-06 |
 | **VitaSDK** | PS Vita toolchain | `/home/psp/toolchains/vitasdk`; upstream [`vitasdk/vdpm`](https://github.com/vitasdk/vdpm) | Installed and readable by `psp`; verified 2026-11-28. The original `/home/psvita` copy remains for that account |
 | **PSPProfiler** | On-device performance instrumentation | No checkout on this machine; no public repository found | Treated as local/private with an unconfirmed path; nothing in Phase 0 depends on it |
 | **PSP-GPLab** | Graphics and hardware benchmarks | No checkout on this machine; no public repository found | Treated as local/private with an unconfirmed path; the Sprint 0 graphics-lab stubs are in-repo |
@@ -32,7 +32,7 @@ Verified 2026-11-28. A measurement is only reproducible if these exact revisions
 
 | Component | Revision | Where it is recorded |
 |---|---|---|
-| `raylib-psp` | `d1a9ccd7374ae520145fb7ab9d05111d7f54cf78` (branch `master`, `6.2-431-gd1a9ccd7`, 2026-11-28) | `/home/psp/raylib-psp`; origin `nikmes/raylib.git`, upstream `raysan5/raylib.git` |
+| `raylib-psp` | `57192548` (branch `master`, `6.5-dev`, final; 2026-12-06) | `/home/psp/raylib-psp`; origin `nikmes/raylib.git`, upstream `raysan5/raylib.git`; verified in Sprint 30 |
 | `raylib4Psp` upstream reference | `4fb1edb8fcabf82b5706245d6b9e2ba69af76f84` | `/home/psp/raylib4Psp` (read-only reference) |
 | PSPSDK | `c3da4314d783ac26323e5cdaf8163ac369c2089d` (2026-10-29) | `/home/psp/pspdev/build.txt` |
 | psplinkusb | `bae0ac40b2b52eb5762ecb52df4e7bb8e6c7ad5f` (2026-10-28) | `/home/psp/pspdev/build.txt`; installed as PSPLink v3.2.1 |

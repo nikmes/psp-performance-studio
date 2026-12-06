@@ -12,26 +12,13 @@ sprint planned. The checkout is clean.
 Every task below was therefore delivered upstream. We do not re-run it; doing
 so would duplicate work and measure a tree that no longer changes. The useful
 work left is on our side: verify the final pin, record provenance, and turn
-the upstream results into our optimization catalog and regression baseline —
-see the revised Phase 8 sequencing.
+the upstream results into our optimization catalog and regression baseline.
 
-## Hold (2026-12-06)
+## Hold (2026-12-06, ended the same day)
 
-Studio stops here until raylib-psp finishes its own in-flight phases. The
-checkout is being actively changed by that project's Phase 11 (sprints
-052–059, 071–074) and Phase 13 (sample porting), and this sprint would execute
-P11-S5 — the same tasks. Starting now would duplicate work, measure a moving
-tree and risk staging conflicts in someone else's repository.
-
-**Re-open when all of these hold:**
-
-1. raylib-psp's phase index marks Phase 11 closed (or at minimum P11-S5 closed
-   by that project), and Phase 12/13 have reached a stable point.
-2. `git -C /home/psp/raylib-psp status` is clean at a recorded commit.
-3. No other worker is active on the checkout.
-
-Then re-review this sprint against the new pin, re-run S29-01's reproduction,
-and only then continue.
+This hold applied while raylib-psp was still changing. It ended when its Phase
+11 closed at `57192548`. It is kept here as the record of the re-open
+conditions that were used.
 
 ## Goal
 

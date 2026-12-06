@@ -99,6 +99,8 @@ nav:
           - Overview: sprints/phase-8.md
           - 28 SDK instrumentation: sprints/sprint-28-sdk-instrumentation.md
           - 29 raylib VFPU: sprints/sprint-29-raylib-vfpu.md
+          - 30 Final pin and catalog: sprints/sprint-30-final-pin-and-catalog.md
+          - 31 Phase 8 gate: sprints/sprint-31-phase-8-gate.md
       - Vita:
           - Overview: sprints/phase-9.md
           - 32 Toolchain and transport: sprints/sprint-32-vita-toolchain-transport.md
@@ -142,6 +144,7 @@ nav:
           - 2026-12-05 UI live session: measurements/2026-12-05-ui-live-session.md
           - 2026-12-06 Phase 7 gate: measurements/2026-12-06-phase-7-gate.md
           - 2026-12-06 SDK instrumentation: measurements/2026-12-06-sdk-instrumentation.md
+          - 2026-12-06 Phase 8 gate: measurements/2026-12-06-phase-8-gate.md
   - Architecture:
       - System architecture: architecture.md
       - Repository structure: repository-structure.md
@@ -188,6 +191,7 @@ nav:
           - PSP neural networks: analysis/psp-neural-networks.md
           - Graphics libraries: analysis/graphics-libraries.md
           - raylib-psp method study: analysis/raylib-psp.md
+          - Optimization catalog: analysis/optimization-catalog.md
       - Checkout matrix: checkouts.md
       - Transport audit: transport-audit.md
       - External references: references.md

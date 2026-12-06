@@ -99,6 +99,9 @@ fi
 step "docs: strict build"
 mkdocs build --strict
 
+step "raylib-psp pin"
+"$repo_root/scripts/check-raylib-pin.sh"
+
 step "toolchains"
 "$repo_root/scripts/check-toolchains.sh"
 

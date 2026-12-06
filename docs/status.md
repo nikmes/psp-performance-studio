@@ -8,17 +8,17 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 
 | Field | Value |
 |---|---|
-| Project state | **Phase 7 closed — conditional; Phase 8 Sprint 28 Ready.** Sprints 24, 26 and 27 are done: live transport in the reference UI, stable C ABI with a C consumer, versioned plugin boundary with a working sample plugin, recorded Remote Screen source, and a CPack release archive with checksum. Sprint 25 (Win32 production shell) is blocked by the absence of a Windows environment; live RemoteJoy streaming has no host protocol reader. Both are recorded as carried items in the [Phase 7 gate](measurements/2026-12-06-phase-7-gate.md). Phases 0–6 closed, each with a gate document. The Phase 6 gaps remain recorded: `stale` and `synthetic` not surfaced, DPI clipping manual. Phase 8 is in progress; [Sprint 28](sprints/sprint-28-sdk-instrumentation.md) is complete. Sprint 29 is superseded: raylib-psp closed P11-S5 itself at `57192548`. Phase 9 sprints 32–36 are written and Ready. |
+| Project state | **Phase 8 closed — conditional; Phase 9 next.** Sprint 28 shipped the SDK instrumentation package with device evidence on both consoles. Sprint 29 was superseded: raylib-psp delivered its P11-S5 work itself and finished development at `57192548`. Sprint 30 verified that pin with clean showcase rebuilds on both consoles and produced the optimization catalog plus a pin guard. The [Phase 8 gate](measurements/2026-12-06-phase-8-gate.md) records two deviations: raylib's before/after evidence is upstream's, and CI has no device regression. Phases 0–7 closed; Phase 9 sprints 32–36 are written and ready. |
 | Version control | Git initialized; documentation committed |
 | Toolchains | PSP and Vita verified (`psp-gcc 15.2.0`, `arm-vita-eabi-gcc 15.2.0`); Qt 6.4.2 for the reference front end |
 | Hardware | **Lane B** (default): PSP Street 64 MB / ARK-5, port 10000, `/home/psp/psp-lanes/street`. **Lane A** (under lock): PSP-1000 32 MB, port 11000, shared with raylib-psp. Vita is Phase 9 |
 | CFW plan | No changes: Street stays ARK-5, PSP-1000 stays ARK-4 for compatibility; no reflash planned |
-| Current phase | **Phase 8 — Optimization and ecosystem evolution** (Sprint 28 done; Sprint 29 superseded by upstream). Phase 9 sprints 32–36 are written and can start independently |
-| Active sprint | None — Sprint 28 is closed; [Sprint 29](sprints/sprint-29-raylib-vfpu.md) is superseded because raylib-psp delivered P11-S5 upstream. Sprint 25 (Win32 shell) remains blocked on a Windows environment |
-| Next gate | Phase 8 gate (after its sprints are written) |
+| Current phase | **Phase 9 — PS Vita target backend** (sprints 32–36 written and Ready) |
+| Active sprint | None — Phase 8 is closed. [Sprint 32](sprints/sprint-32-vita-toolchain-transport.md) is the next sprint. Sprint 25 (Win32 shell) remains blocked on a Windows environment, and live RemoteJoy still needs a host reader |
+| Next gate | Phase 9 gate after Sprint 36 |
 | Documentation site | `mkdocs build --strict` passes into `site/`; `scripts/serve-docs.sh` binds `0.0.0.0:9001` when started (not running now) |
 | Sprint 0 | **Closed** — all tasks done; CI exception recorded |
-| Latest measured baseline | UI live session 2026-12-05: 17 frames / 311 records, 0 drops, 0 gaps, verify ok. Gate 2026-12-04: baselines for 8 rows, regression +57 % detected, frames within 35 µs across adapters. Library window 2026-12-04: frame 16 682 native vs 16 715 raylib (vsync), preswap not comparable. Benchmarks 2026-12-04: B01 33 µs, B05 121 µs, B10 100 µs, B27 36.0 ms; clear counts 1 draw/2 vertices. VFPU 2026-12-04: 2.92× over 3 runs, 370.6 vs 126.8 ms per 100k matmuls; ME codec `0x8002013A`; cache probe hung the console. Memory 2026-12-04: 768 KiB free / 512 KiB largest, eDRAM 2 MB at 0x04000000, counters 1000/500/64000/32000/64000, wrapper +128 % on alloc-only. Timeline 2026-12-04: split exact 1 400/1 400, join 2/2, 20/20 planted stalls, 19 118 B = 4.04 % of a frame. GE lists 2026-11-30: 2 captured / 198 dropped, 48 words per 10-draw list versus 8 with `DRAWS=0`, 0x04 the draw command, capture cost below resolution. GU iterations 2026-11-29: p50 30 vs 35 µs, counts 10/30/1 per iteration, cost +16.8 %, p99 outliers 67–101 µs. Gate 2026-11-29: edges exact (7 120 each), segment vs TextSize +0.73 %, hot set 172 B of 16 KB, module text 7.5× the cache; overhead +1.38 % with the chain. Hotpaths 2026-11-29: counts exact (7 172 / 28 688), ranking 606 vs 21.8 µs per call, overhead +0.85 %. Interrupt context 2026-11-29: alarm 3 916/3 916 kernel with the workload verified running; VBlank 60 Hz and systimer 15 Hz both thread-dispatched. Soak 2026-11-28: 10 min at 60 Hz, 36 603 samples, 0 drops, replay hash stable. USB 2026-11-28: Street read 27.0 / write 10.6 MiB/s at 64 KiB; PSP-1000 23.0 / 8.8. Live session: 606 ticks / 619 records (Street), 608 / 621 (PSP-1000), zero drops |
+| Latest measured baseline | raylib-psp final pin 2026-12-06: 2D showcase Street 19.710 ms / 50.7 fps, PSP-1000 29.358 ms / 34.1 fps; 3D 33.391 / 29.9 and 33.417 / 29.9. UI live session 2026-12-05: 17 frames / 311 records, 0 drops, 0 gaps, verify ok. Gate 2026-12-04: baselines for 8 rows, regression +57 % detected, frames within 35 µs across adapters. Library window 2026-12-04: frame 16 682 native vs 16 715 raylib (vsync), preswap not comparable. Benchmarks 2026-12-04: B01 33 µs, B05 121 µs, B10 100 µs, B27 36.0 ms; clear counts 1 draw/2 vertices. VFPU 2026-12-04: 2.92× over 3 runs, 370.6 vs 126.8 ms per 100k matmuls; ME codec `0x8002013A`; cache probe hung the console. Memory 2026-12-04: 768 KiB free / 512 KiB largest, eDRAM 2 MB at 0x04000000, counters 1000/500/64000/32000/64000, wrapper +128 % on alloc-only. Timeline 2026-12-04: split exact 1 400/1 400, join 2/2, 20/20 planted stalls, 19 118 B = 4.04 % of a frame. GE lists 2026-11-30: 2 captured / 198 dropped, 48 words per 10-draw list versus 8 with `DRAWS=0`, 0x04 the draw command, capture cost below resolution. GU iterations 2026-11-29: p50 30 vs 35 µs, counts 10/30/1 per iteration, cost +16.8 %, p99 outliers 67–101 µs. Gate 2026-11-29: edges exact (7 120 each), segment vs TextSize +0.73 %, hot set 172 B of 16 KB, module text 7.5× the cache; overhead +1.38 % with the chain. Hotpaths 2026-11-29: counts exact (7 172 / 28 688), ranking 606 vs 21.8 µs per call, overhead +0.85 %. Interrupt context 2026-11-29: alarm 3 916/3 916 kernel with the workload verified running; VBlank 60 Hz and systimer 15 Hz both thread-dispatched. Soak 2026-11-28: 10 min at 60 Hz, 36 603 samples, 0 drops, replay hash stable. USB 2026-11-28: Street read 27.0 / write 10.6 MiB/s at 64 KiB; PSP-1000 23.0 / 8.8. Live session: 606 ticks / 619 records (Street), 608 / 621 (PSP-1000), zero drops |
 | CI | `scripts/ci-local.sh` passes; hosted GitHub Actions disabled pending billing |
 | V1 boundary | Windows production UI (Win32 shell still blocked); Qt reference front end exists; PSP only; one model/CFW baseline; one workload family; no live Remote Screen (recorded frames only), plugin API host-only, no macOS production front end |
 
@@ -34,8 +34,8 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 | 5 | Graphics lab and benchmarks | **Done** |
 | 6 | Studio UI v1 | **Done** |
 | 7 | Platforms and extensions | **Closed — conditional** |
-| 8 | Optimization and ecosystem evolution | **Next** |
-| 9 | PS Vita target backend | Planned |
+| 8 | Optimization and ecosystem evolution | **Closed — conditional** |
+| 9 | PS Vita target backend | **Next** |
 
 ## Blockers and unknowns
 
@@ -65,9 +65,8 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 
 ## Next actions
 
-1. Watch raylib-psp's phase index and checkout state; re-open [Sprint 29](sprints/sprint-29-raylib-vfpu.md) only when Phase 11 is closed, the tree is clean at a recorded commit and no other worker is active. Do not start it against a moving tree.
-2. If progress is wanted while Sprint 29 waits, start [Sprint 32](sprints/sprint-32-vita-toolchain-transport.md) — Phase 9 is independent of the raylib-psp checkout.
-2. Run `./scripts/ci-local.sh` before every push while hosted CI is disabled.
+1. Start [Sprint 32 — Vita toolchain, deploy and transport/privilege spike](sprints/sprint-32-vita-toolchain-transport.md).
+2. Run `./scripts/ci-local.sh` before every push while hosted CI is disabled; it now also checks the raylib-psp pin.
 3. Keep Sprint 25 (Win32 shell) blocked until a Windows build and verification environment exists; a KVM Windows VM is the candidate.
 4. Keep live RemoteJoy streaming blocked until a host protocol reader exists.
 
