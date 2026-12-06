@@ -1,5 +1,6 @@
 #include <charconv>
 #include <chrono>
+#include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <iostream>
@@ -13,6 +14,7 @@
 
 #include "pspstudio/protocol/frame.hpp"
 #include "pspstudio/protocol/payload.hpp"
+#include "pspstudio/protocol/session_files.hpp"
 #include "pspstudio/sim/simulator.hpp"
 #include "pspstudio/trace/live_import.hpp"
 #include "pspstudio/ge/list_file.hpp"
@@ -46,6 +48,11 @@ Usage:
   psp-studio-cli capture --simulator --output <file> [--duration 10s]
                          [--seed 1] [--rate 60] [--drop-every <n>]
   psp-studio-cli replay <file> --summary
+  psp-studio-cli identity-request --dir <dir> [--nonce N]
+                                  Write hello.bin for the target agent.
+  psp-studio-cli identity --dir <dir> [--device auto|psp|vita]
+                                  Decode hello-ack.bin and caps.bin; a device
+                                  mismatch is a named error.
 
 capture writes a PSPTRACE from a deterministic synthetic source. Its records
 are labelled synthetic; nothing captured here came from hardware.
@@ -586,6 +593,150 @@ int import_samples(const std::string& path, const std::string& output) {
   return 0;
 }
 
+
+std::string hex_u32(std::uint32_t value) {
+  char text[16];
+  std::snprintf(text, sizeof(text), "0x%08X", static_cast<unsigned>(value));
+  return text;
+}
+
+std::string hex_u64(std::uint64_t value) {
+  char text[24];
+  std::snprintf(text, sizeof(text), "0x%016llX", static_cast<unsigned long long>(value));
+  return text;
+}
+
+std::string caps_text(std::uint64_t features) {
+  struct Bit {
+    std::uint64_t mask;
+    const char* name;
+  };
+  static constexpr Bit kBits[] = {
+      {pspstudio::protocol::capability::kStreamingTelemetry, "streaming-telemetry"},
+      {pspstudio::protocol::capability::kEvents, "events"},
+      {pspstudio::protocol::capability::kBulkObjects, "bulk-objects"},
+      {pspstudio::protocol::capability::kCompression, "compression"},
+      {pspstudio::protocol::capability::kCrashFlush, "crash-flush"},
+      {pspstudio::protocol::capability::kMemoryStickFallback, "memory-stick-fallback"},
+      {pspstudio::protocol::capability::kPerStreamRates, "per-stream-rates"},
+      {pspstudio::protocol::capability::kKernelAssisted, "kernel-assisted"},
+  };
+  std::string text;
+  for (const auto& bit : kBits) {
+    if ((features & bit.mask) == 0) {
+      continue;
+    }
+    if (!text.empty()) {
+      text += ',';
+    }
+    text += bit.name;
+  }
+  const std::uint64_t unknown = features & ~pspstudio::protocol::capability::kKnownMask;
+  if (unknown != 0) {
+    if (!text.empty()) {
+      text += ',';
+    }
+    text += "unknown-bits=" + hex_u64(unknown);
+  }
+  return text.empty() ? "none" : text;
+}
+
+int run_identity_request(const std::vector<std::string>& args) {
+  std::string dir;
+  std::uint32_t nonce = 0;
+  for (std::size_t i = 0; i < args.size(); ++i) {
+    std::string value;
+    if (args[i] == "--dir" && take_value(args, i, value)) {
+      dir = value;
+      ++i;
+    } else if (args[i] == "--nonce" && take_value(args, i, value)) {
+      const auto result = std::from_chars(value.data(), value.data() + value.size(), nonce);
+      if (result.ec != std::errc()) {
+        std::cerr << "identity-request: bad --nonce " << value << "\n";
+        return kExitUsage;
+      }
+      ++i;
+    } else {
+      std::cerr << "identity-request: unknown or incomplete option " << args[i] << "\n";
+      return kExitUsage;
+    }
+  }
+  if (dir.empty()) {
+    std::cerr << "identity-request: --dir is required\n";
+    return kExitUsage;
+  }
+
+  pspstudio::protocol::Hello hello;
+  hello.version_major = 1;
+  hello.version_minor = 1;
+  hello.host_nonce = nonce;
+  std::string error;
+  if (!pspstudio::protocol::write_hello_request(dir, hello, error)) {
+    std::cerr << "identity-request: " << error << "\n";
+    return kExitFailure;
+  }
+  std::cout << "wrote " << (std::filesystem::path(dir) / pspstudio::protocol::kHelloFile).string()
+            << ": version " << static_cast<int>(hello.version_major) << '.'
+            << static_cast<int>(hello.version_minor) << ", nonce " << nonce << "\n";
+  return 0;
+}
+
+int run_identity(const std::vector<std::string>& args) {
+  std::string dir;
+  std::string device = "auto";
+  for (std::size_t i = 0; i < args.size(); ++i) {
+    std::string value;
+    if (args[i] == "--dir" && take_value(args, i, value)) {
+      dir = value;
+      ++i;
+    } else if (args[i] == "--device" && take_value(args, i, value)) {
+      device = value;
+      ++i;
+    } else {
+      std::cerr << "identity: unknown or incomplete option " << args[i] << "\n";
+      return kExitUsage;
+    }
+  }
+  if (dir.empty()) {
+    std::cerr << "identity: --dir is required\n";
+    return kExitUsage;
+  }
+  std::uint16_t requested = 0;
+  if (!pspstudio::protocol::parse_device_request(device, requested)) {
+    std::cerr << "identity: --device must be auto, psp or vita\n";
+    return kExitUsage;
+  }
+
+  pspstudio::protocol::SessionIdentity session;
+  const auto load = pspstudio::protocol::load_session_identity(dir, session);
+  if (!load.ok) {
+    std::cerr << "identity: " << load.code << ": " << load.detail << "\n";
+    return kExitFailure;
+  }
+  const std::string mismatch =
+      pspstudio::protocol::check_requested_device(requested, session.ack.device_type);
+  if (!mismatch.empty()) {
+    std::cerr << "identity: " << mismatch << "\n";
+    return kExitFailure;
+  }
+
+  const auto& ack = session.ack;
+  const auto& caps = session.caps;
+  std::cout << "dir=" << std::filesystem::path(dir).string() << "\n";
+  std::cout << "device_type=" << pspstudio::protocol::device_type_name(ack.device_type) << " ("
+            << ack.device_type << ")\n";
+  std::cout << "model=" << ack.model << "\n";
+  std::cout << "firmware=" << (ack.firmware.empty() ? "(unavailable)" : ack.firmware) << "\n";
+  std::cout << "backend_version=" << hex_u32(ack.backend_version) << "\n";
+  std::cout << "handshake_version=" << static_cast<int>(ack.version_major) << '.'
+            << static_cast<int>(ack.version_minor) << "\n";
+  std::cout << "host_nonce=" << ack.host_nonce << "\n";
+  std::cout << "metric_registry_version=" << caps.metric_registry_version << "\n";
+  std::cout << "caps_features=" << hex_u64(caps.features) << "\n";
+  std::cout << "caps=" << caps_text(caps.features) << "\n";
+  return 0;
+}
+
 int run_replay(const std::vector<std::string>& args) {
   std::string path;
   bool summary = false;
@@ -649,6 +800,12 @@ int main(int argc, char** argv) {
   }
   if (args[0] == "replay") {
     return run_replay(rest);
+  }
+  if (args[0] == "identity-request") {
+    return run_identity_request(rest);
+  }
+  if (args[0] == "identity") {
+    return run_identity(rest);
   }
 
   std::cerr << "unknown command: " << args[0] << "\n\n";

@@ -6,6 +6,7 @@ add_library(
     src/protocol/frame.cpp
     src/protocol/payload.cpp
     src/protocol/handshake.cpp
+    src/protocol/session_files.cpp
     src/trace/trace.cpp
     src/trace/live_import.cpp
     src/trace/retention.cpp

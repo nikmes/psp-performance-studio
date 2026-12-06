@@ -76,11 +76,51 @@ code=hello-missing
 detail=no hello.bin in ux0:data/pspstudio/session; the host must write it before launch
 ```
 
+## Host read-back (S34-02)
+
+With nonce 7:
+
+```text
+$ scripts/vita-session-request.sh --dir /tmp/vita-session --nonce 7
+wrote /tmp/vita-session/hello.bin: version 1.1, nonce 7
+uploaded hello.bin to ftp://192.168.0.109:1337/ux0:/data/pspstudio/session/
+$ printf 'launch PSPS00001\n' | nc 192.168.0.109 1338
+$ scripts/vita-fetch-session.sh --dir /tmp/vita-session
+fetched hello-ack.bin (27 bytes)
+fetched caps.bin (24 bytes)
+fetched identity.txt (208 bytes)
+missing session-error.txt
+$ psp-studio-cli identity --dir /tmp/vita-session --device vita
+dir=/tmp/vita-session
+device_type=vita (2)
+model=PS Vita
+firmware=3.70
+backend_version=0x00010000
+handshake_version=1.1
+host_nonce=7
+metric_registry_version=0
+caps_features=0x0000000000000013
+caps=streaming-telemetry,events,crash-flush
+```
+
+Refusals:
+
+```text
+$ psp-studio-cli identity --dir /tmp/vita-session --device psp
+identity: device-mismatch: session reports vita (2), --device psp requested (1)
+exit=1
+
+$ psp-studio-cli identity --dir /tmp/vita-empty
+identity: hello-ack-missing: no hello-ack.bin in /tmp/vita-empty; the agent did not answer
+exit=1
+```
+
+The nonce is echoed, so the answer belongs to the request that was just made.
+
 ## Conclusion
 
-The file handshake works on hardware and fails closed. The host side
-(`identity-request`, `vita-fetch-session.sh`, `identity`) is S34-02; the trace and
-manifest records are S34-03.
+The file handshake works on hardware in both directions and fails closed. The
+trace and manifest records are S34-03; the comparison guard is S34-04.
 
 ## Host commands used
 

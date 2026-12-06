@@ -1,6 +1,6 @@
 # Sprint 34 — Vita device identity and capability negotiation
 
-> **Status:** In progress — S34-01 done · **Phase:** 9 · **Dates:** after Sprint 33
+> **Status:** In progress — S34-01, S34-02 done · **Phase:** 9 · **Dates:** after Sprint 33
 > **Previous:** [Sprint 33 — toolchain, deploy, transport](sprint-33-vita-toolchain-transport.md) · **Next:** Sprint 35 — Vita telemetry live session
 
 ## Goal
@@ -49,21 +49,23 @@ that identity, show it, and refuse cross-target comparisons.
 | `target/vita/agent/src/main.c` | call the session writer after the identity read |
 | `target/vita/agent/src/session.cpp` | read `hello.bin`, write `hello-ack.bin`, `caps.bin`, `identity.txt` |
 | `target/vita/agent/CMakeLists.txt` | C++ source, include `core/include`, compile `handshake.cpp` |
+| `core/include/pspstudio/protocol/session_files.hpp` + `core/src/protocol/session_files.cpp` | shared reader/writer for the four session files, named failure codes |
 | `core/include/pspstudio/protocol/session_meta.hpp` + `core/src/protocol/session_meta.cpp` | `SESS` record encode/decode |
 | `core/src/trace/trace.cpp` or capture path | write the `SESS` record into metadata |
 | `tools/cli/main.cpp` | `identity` and `identity-request` commands; `capture --identity`; `replay` prints target |
 | `core/src/analysis/bench_results.cpp` | parse/compare `device_type`, return `incomparable` |
 | `platform/linux/main.cpp` | target label from the trace metadata |
+| `scripts/vita-session-request.sh` | write `hello.bin` and upload it |
 | `scripts/vita-fetch-session.sh` | FTP fetch of the session files |
 | `scripts/bench.sh` | manifest `device_type`/model/firmware |
-| `tests/fixtures/vita/` | encoded fixtures and expected identity |
+| `tests/protocol_session_files_test.cpp`, `tests/fixtures/vita/` | decode the hardware capture, refusal cases |
 
 ## Committed scope
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
 | S34-01 | Agent `HELLO_ACK`/`CAPS` files | vita | M | S33-04 | Done 2026-12-06 | agent reads `hello.bin` and writes valid `hello-ack.bin`/`caps.bin` (`device_type=2`, model, firmware, backend, caps); `identity.txt` agrees; no field invented when the device cannot provide it |
-| S34-02 | Host identity reader and `--device` | host | M | S34-01 | Ready | `psp-studio-cli identity --dir` decodes the files and matches the agent's values; `--device psp` on Vita data fails with a named error; `--device auto` prints Vita |
+| S34-02 | Host identity reader and `--device` | host | M | S34-01 | Done 2026-12-06 | `psp-studio-cli identity --dir` decodes the files and matches the agent's values; `--device psp` on Vita data fails with a named error; `--device auto` prints Vita |
 | S34-03 | `SESS` trace metadata and manifest | host | M | S34-01 | Ready | `capture --identity` writes a `SESS` record; replay prints `device_type/model/firmware`; a trace without `SESS` still loads; `bench.sh` writes `device_type` and model/firmware |
 | S34-04 | Comparison guard and tests | host | S | S34-03 | Ready | a PSP-vs-Vita comparison returns `incomparable` with the reason; a same-target comparison still works; doctest/CTest cover identity decode, `SESS` round-trip and the refusal |
 
@@ -97,13 +99,16 @@ that identity, show it, and refuse cross-target comparisons.
 - **S34-01 (done):** [`2026-12-06-vita-session-handshake.md`](../measurements/2026-12-06-vita-session-handshake.md)
   — agent answers `HELLO` with `device_type=2`, model `PS Vita`, firmware `3.70`,
   caps `0x13`; a missing `hello.bin` leaves only `code=hello-missing`.
-- Encoded `hello-ack.bin`/`caps.bin` fixture and the decoded printout (S34-02).
+- **S34-02 (done):** hardware fixtures in `tests/fixtures/vita/` decode to the reported
+  identity; a fresh nonce 7 round-trips through `vita-session-request.sh` →
+  `launch` → `vita-fetch-session.sh` → `identity`; `--device psp` exits 1 with
+  `device-mismatch` and a missing ack is `hello-ack-missing`.
 - Vita and PSP trace metadata side by side (S34-03).
 - Comparison-guard test output (S34-04).
 
 ## Definition of Done
 
-- [ ] Vita identity round-trips through `HELLO_ACK`/`CAPS` files.
+- [x] Vita identity round-trips through `HELLO_ACK`/`CAPS` files (2026-12-06).
 - [ ] `SESS` metadata recorded and replayable; old traces unchanged.
 - [ ] Manifest carries `device_type`; mixed comparison refused.
 - [ ] `scripts/ci-local.sh` green; `mkdocs build --strict` passes.

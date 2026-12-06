@@ -6,6 +6,7 @@ add_executable(
   protocol_frame_test.cpp
   protocol_payload_test.cpp
   protocol_handshake_test.cpp
+  protocol_session_files_test.cpp
   trace_roundtrip_test.cpp
   simulator_test.cpp
   live_import_test.cpp
@@ -51,6 +52,11 @@ target_include_directories(
   PRIVATE
     ${PROJECT_SOURCE_DIR}/third_party
 )
+
+target_compile_definitions(
+  pspstudio_tests
+  PRIVATE
+    TEST_VITA_FIXTURE_DIR="${PROJECT_SOURCE_DIR}/tests/fixtures/vita")
 
 add_test(NAME pspstudio-version COMMAND pspstudio_tests)
 
