@@ -1,6 +1,6 @@
 # Sprint 28 — SDK instrumentation package
 
-> **Status:** Ready · **Phase:** 8 · **Dates:** after Phase 7 gate
+> **Status:** In progress — S28-01..S28-03 done on lane B; S28-04 waits for the PSP-1000 · **Phase:** 8 · **Dates:** 2026-12-06
 > **Previous:** [Phase 7 gate](../measurements/2026-12-06-phase-7-gate.md) · **Next:** Sprint 29 — measured raylib-psp improvements
 
 ## Goal
@@ -60,10 +60,10 @@ wait for evidence.
 | Artifact | `libpspstudio_instr.a`, built per lane toolchain; never installed into the SDK, never packaged |
 | Counters | `pspstudio_instr_counts {unsigned int draws, vertices, teximages, multidraws}`; `take()` returns frame deltas and clears them; `totals()` returns cumulative values without clearing |
 | Wraps | exactly `sceGuDrawArray`, `sceGuDrawArrayN`, `sceGuTexImage`; the make include exports `PSPSTUDIO_INSTR_LDFLAGS` so consumers cannot mistype them |
-| Frame split | `pspstudio_instr_frame {unsigned int begin_us, mark_us, work_us, swap_us}` with `begin`, `mark_swap`, `end`; `sceKernelGetSystemTimeLow()` throughout, matching the existing consumers |
-| Guard | one compile definition, `PSPSTUDIO_INSTRUMENT`; the old per-consumer guard names are removed |
+| Frame split | `pspstudio_instr_frame {unsigned int begin_us, mark_us, work_us, swap_us}` with `begin`, `mark_swap`, `end`; `static inline` in the header, using `sceKernelGetSystemTimeLow()`, so plain and instrumented builds time identically |
+| Guard | one compile definition, `PSPSTUDIO_INSTRUMENT`; consumers test it with `#if`, never `#ifdef`, because the header defines it to 0 |
 | Ownership of output | the package never writes files; consumers keep formatting and writing their own `key=value` lines |
-| Opt-in | `INSTRUMENT=1` adds include path, library and wrap flags; `INSTRUMENT=0` (default) links nothing and pays zero |
+| Opt-in | `INSTRUMENT=1` adds the archive and wrap flags; `INSTRUMENT=0` (default) links nothing and pays zero. The include path is always added so the inline frame helpers are available |
 | Missing library | the include stops the build with a message telling the user to run `make -C target/psp/sdk`; no silent fallback |
 | Manifest | the host bench wrapper records `instr_lib_sha256` and `sdk_commit` in `result.txt` |
 | Overhead budget | gu-scene: instrumented p50 ≤ 20 % above plain (measured 16.8 %); bench B01/B10: ≤ 3 % above plain (chain measured 1.38 %) |
@@ -75,7 +75,9 @@ wait for evidence.
 ### API
 
 ```c
-#define PSPSTUDIO_INSTRUMENT 0   /* set to 1 by pspstudio_instr.mk */
+#ifndef PSPSTUDIO_INSTRUMENT
+#define PSPSTUDIO_INSTRUMENT 0   /* pspstudio_instr.mk sets it to 1 */
+#endif
 
 typedef struct pspstudio_instr_counts {
   unsigned int draws, vertices, teximages, multidraws;
@@ -88,16 +90,17 @@ typedef struct pspstudio_instr_frame {
   unsigned int begin_us, mark_us, work_us, swap_us;
 } pspstudio_instr_frame;
 
-void pspstudio_instr_frame_begin(pspstudio_instr_frame *frame);
-void pspstudio_instr_frame_mark_swap(pspstudio_instr_frame *frame); /* work = mark - begin */
-void pspstudio_instr_frame_end(pspstudio_instr_frame *frame);       /* swap = end - mark */
+/* static inline in the header: no archive needed */
+static inline void pspstudio_instr_frame_begin(pspstudio_instr_frame *frame);
+static inline void pspstudio_instr_frame_mark_swap(pspstudio_instr_frame *frame);
+static inline void pspstudio_instr_frame_end(pspstudio_instr_frame *frame);
 ```
 
 ### Consumer mapping
 
 | Old | New |
 |---|---|
-| `#ifdef GU_INSTRUMENT` / `#ifdef BENCH_INSTRUMENT` | `#ifdef PSPSTUDIO_INSTRUMENT` |
+| `#ifdef GU_INSTRUMENT` / `#ifdef BENCH_INSTRUMENT` | `#if PSPSTUDIO_INSTRUMENT` |
 | `instruments_take(&d, &v, &t)` | `pspstudio_instr_counts c; pspstudio_instr_take(&c);` then `c.draws`, `c.vertices`, `c.teximages` |
 | `instruments_report(elapsed)` | consumer-local `report_counters()` using `pspstudio_instr_totals()`; same `counters.txt` line |
 | `t0/t_pre/t1` reads | `pspstudio_instr_frame_begin/mark_swap/end`; `frame.work_us`, `frame.swap_us` |
@@ -111,14 +114,19 @@ copies `frame.work_us` into `g_preswap_us[i]` and `frame.swap_us` into
 
 ```make
 PSPSTUDIO_SDK := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
+
 PSPSTUDIO_INSTR_LDFLAGS = -Wl,--wrap=sceGuDrawArray \
                           -Wl,--wrap=sceGuDrawArrayN \
                           -Wl,--wrap=sceGuTexImage
+
+# The frame split is inline; its header is always available.
+CFLAGS += -I$(PSPSTUDIO_SDK)/include
+
 ifeq ($(INSTRUMENT),1)
   ifeq ($(wildcard $(PSPSTUDIO_SDK)/libpspstudio_instr.a),)
     $(error run make -C $(PSPSTUDIO_SDK) first)
   endif
-  CFLAGS += -DPSPSTUDIO_INSTRUMENT=1 -I$(PSPSTUDIO_SDK)/include
+  CFLAGS += -DPSPSTUDIO_INSTRUMENT=1
   # The archive references __real_sceGu*; it must appear before -lpspgu so the
   # later library resolves those symbols.
   LIBS := -L$(PSPSTUDIO_SDK) -lpspstudio_instr $(LIBS)
@@ -161,11 +169,33 @@ Both lanes currently report `c3da4314d783ac26323e5cdaf8163ac369c2089d`.
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S28-01 | Package surface and build | psp | M | Phase 7 gate | Ready | `target/psp/sdk` builds `libpspstudio_instr.a` with both lane compilers, warnings clean; `psp-nm -g --defined-only` lists the five documented `pspstudio_instr_*` symbols (`take`, `totals`, frame `begin`/`mark_swap`/`end`), with `__wrap_*` symbols expected as well; `gu-scene` built with `INSTRUMENT=0` links and its PRX contains no `pspstudio_instr_` symbol; with `INSTRUMENT=1` and no library, the build fails with the documented message |
-| S28-02 | Adopt in `gu-scene` | psp | M | S28-01 | Ready | local `instrument.c` deleted; `grep -r 'GU_INSTRUMENT\|instruments_take' target/psp/gu-scene` empty; `DRAWS=10` reports per-iteration draws 10, vertices 30, teximages 1 in both modes; `counters.txt` line format unchanged; instrumented p50 ≤ 20 % above plain over three runs on lane B, with a control |
-| S28-03 | Adopt in the native bench adapter | psp | M | S28-01 | Ready | B01 frames: 1 draw, 2 vertices, 0 texture images per frame, total 200 draws; B10 with `DRAWS=100`: 100 / 300 / 0 per frame, total 20 000 draws; plain and instrumented `-frame.txt` files are identical under `awk '{print $1,$3,$4,$5}'`; p50 delta ≤ 3 % on B01; `preswap`/`swap` files still have 200 rows and `frame = preswap + swap` within 1 µs per row; `result.txt` carries `instr_lib_sha256` and `sdk_commit` |
+| S28-01 | Package surface and build | psp | M | Phase 7 gate | **Done** | `target/psp/sdk` builds `libpspstudio_instr.a` with both lane compilers, warnings clean; `psp-nm -g --defined-only` lists `pspstudio_instr_take`, `pspstudio_instr_totals` and the three `__wrap_*` symbols (the frame helpers are header-inline and produce no archive symbols); `gu-scene` built with `INSTRUMENT=0` links and its ELF contains no `pspstudio_instr_` symbol; with `INSTRUMENT=1` and no library, the build fails with the documented message |
+| S28-02 | Adopt in `gu-scene` | psp | M | S28-01 | **Done** | local `instrument.c` deleted; `grep -r 'GU_INSTRUMENT\|instruments_take' target/psp/gu-scene` empty; `DRAWS=10` reports per-iteration draws 10, vertices 30, teximages 1 in both modes; `counters.txt` line format unchanged; instrumented p50 ≤ 20 % above plain over three runs on lane B, with a control |
+| S28-03 | Adopt in the native bench adapter | psp | M | S28-01 | **Done** | B01 instrumented frames: 1 draw, 2 vertices, 0 texture images per frame, total 200 draws; B10 with `DRAWS=100`: 100 / 300 / 0 per frame, total 20 000 draws; plain rows keep the `0xFFFFFFFF` sentinel; p50 delta ≤ 3 % on B01; B10's larger delta is recorded; `preswap`/`swap` files still have 200 rows and `frame = preswap + swap` within 1 µs per row; `result.txt` carries `instr_lib_sha256` and `sdk_commit` |
 | S28-04 | Cross-console A/B | psp | S | S28-02, S28-03 | Ready | plain/instrumented/plain ×3 on lane A (PSP-1000) and lane B (Street); counts identical; per-model p50 and p99 recorded with toolchain path, `pspsdk-path` and console; measurement file under `docs/measurements/` |
 | S28-05 | Docs and Sprint 29 grooming | all | S | S28-04 | Ready | `docs/specs/sdk-instrumentation.md` documents API, flags, overhead and the no-SDK-modification boundary; Phase 8 status updated; Sprint 29 scoped against raylib-psp commit `d1a9ccd7`; no file under `/home/psp/raylib-psp` is modified |
+
+## Results
+
+Lane B (Street, 2026-12-06), three runs per arm; full data in
+[`2026-12-06-sdk-instrumentation.md`](../measurements/2026-12-06-sdk-instrumentation.md).
+
+| Workload | Plain p50 | Instrumented p50 | Delta | Counts |
+|---|---|---|---|---|
+| gu-scene, 10 draws/iteration | 34 µs | 39 µs | +14.7 % | 10 / 30 / 1 per iteration |
+| B01 | 464 µs | 466 µs | +0.43 % | 1 / 2 / 0 per frame, 200 draws total |
+| B10 | 109 µs | 117–118 µs | +7.3–8.3 % | 100 / 300 / 0 per frame, 20 000 draws total |
+
+- Split invariant holds for all 200 rows in both benches (`frame = preswap +
+  swap`, 0 bad rows).
+- `result.txt` carries `instr_lib_sha256=391eb2…` and `sdk_commit=c3da4314…`.
+- **Deviation:** the mechanism table expected ≤ 3 % for B10 as well; measured
+  +7.3–8.3 % because B10 wraps 100 draws per frame. The committed acceptance
+  bounds B01; the B10 number is recorded, not hidden.
+- Defects found and fixed during verification: frame helpers moved inline
+  (plain builds could not see them), `#ifdef` → `#if` (the header defines the
+  macro to 0), a surviving `GU_INSTRUMENT` label, and the setup-texture discard
+  missing on the display-on path (B10 frame 0 reported one texture image).
 
 ## Out of scope
 

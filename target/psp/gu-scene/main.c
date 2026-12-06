@@ -28,6 +28,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "pspstudio/instr.h"
+
 PSP_MODULE_INFO("GuScene", 0, 1, 0);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER);
 
@@ -72,11 +74,6 @@ static int g_capture_on;
 static unsigned int g_threshold_us;
 static unsigned int g_max_lists = MAX_LISTS;
 
-#ifdef GU_INSTRUMENT
-void instruments_take(unsigned int *draws, unsigned int *vertices, unsigned int *teximages);
-void instruments_report(long long elapsed_us);
-#endif
-
 static void write_text(const char *path, const char *text) {
   SceUID fd = sceIoOpen(path, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0666);
   if (fd < 0) {
@@ -85,6 +82,18 @@ static void write_text(const char *path, const char *text) {
   sceIoWrite(fd, text, (SceSize)strlen(text));
   sceIoClose(fd);
 }
+
+#if PSPSTUDIO_INSTRUMENT
+static void report_counters(long long elapsed_us) {
+  pspstudio_instr_counts totals;
+  pspstudio_instr_totals(&totals);
+  char line[192];
+  snprintf(line, sizeof(line),
+           "elapsed_us=%lld draws=%u vertices=%u teximages=%u multidraws=%u\n", elapsed_us,
+           totals.draws, totals.vertices, totals.teximages, totals.multidraws);
+  write_text("host0:/gu-scene/counters.txt", line);
+}
+#endif
 
 static unsigned int parse_number(const char *text) {
   unsigned int value = 0;
@@ -183,14 +192,12 @@ int main(void) {
   sceGuFinish();
   sceGuSync(GU_SYNC_FINISH, GU_SYNC_WHAT_DONE);
 
-#ifdef GU_INSTRUMENT
+#if PSPSTUDIO_INSTRUMENT
   /* The setup teximage happened before the loop; discard it so the first
    * recorded iteration reports one, not two. */
   {
-    unsigned int discard_draws = 0;
-    unsigned int discard_vertices = 0;
-    unsigned int discard_teximages = 0;
-    instruments_take(&discard_draws, &discard_vertices, &discard_teximages);
+    pspstudio_instr_counts discard;
+    pspstudio_instr_take(&discard);
   }
 #endif
 
@@ -237,8 +244,14 @@ int main(void) {
     unsigned int draws = UNINSTRUMENTED;
     unsigned int vertices = UNINSTRUMENTED;
     unsigned int teximages = UNINSTRUMENTED;
-#ifdef GU_INSTRUMENT
-    instruments_take(&draws, &vertices, &teximages);
+#if PSPSTUDIO_INSTRUMENT
+    {
+      pspstudio_instr_counts counts;
+      pspstudio_instr_take(&counts);
+      draws = counts.draws;
+      vertices = counts.vertices;
+      teximages = counts.teximages;
+    }
 #endif
 
     g_records[iteration][0] = (unsigned int)iteration;
@@ -257,7 +270,7 @@ int main(void) {
            ITERATIONS, DRAWS_PER_ITERATION);
   write_text("host0:/gu-scene/result.txt", line);
 
-#ifdef GU_INSTRUMENT
+#if PSPSTUDIO_INSTRUMENT
   const int instrumented = 1;
 #else
   const int instrumented = 0;
@@ -282,8 +295,8 @@ int main(void) {
 
   write_capture_file();
 
-#ifdef GU_INSTRUMENT
-  instruments_report(elapsed);
+#if PSPSTUDIO_INSTRUMENT
+  report_counters(elapsed);
 #endif
   return 0;
 }

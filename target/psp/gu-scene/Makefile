@@ -18,11 +18,7 @@ LIBS = -lpspgu
 # Switching INSTRUMENT changes CFLAGS, so run `make clean` between the two
 # builds; a stale main.o from the other mode links silently.
 INSTRUMENT ?= 0
-ifeq ($(INSTRUMENT),1)
-  OBJS += instrument.o
-  CFLAGS += -DGU_INSTRUMENT=1
-  LDFLAGS += -Wl,--wrap=sceGuDrawArray -Wl,--wrap=sceGuDrawArrayN -Wl,--wrap=sceGuTexImage
-endif
+include ../sdk/pspstudio_instr.mk
 
 BUILD_PRX = 1
 PSP_LARGE_MEMORY = 0

@@ -24,6 +24,8 @@
 
 #include "../bench.h"
 
+#include "pspstudio/instr.h"
+
 PSP_MODULE_INFO("BenchNative", 0, 1, 0);
 
 #define OUT_DIR "host0:/bench"
@@ -38,10 +40,6 @@ static unsigned int g_swap_us[MAX_FRAMES];
 static int g_display_on;
 static int g_vsync_on;
 static char g_text[MAX_FRAMES * 48 + 160];
-
-#ifdef BENCH_INSTRUMENT
-void instruments_take(unsigned int *draws, unsigned int *vertices, unsigned int *teximages);
-#endif
 
 static void write_text(const char *path, const char *text) {
   SceUID fd = sceIoOpen(path, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0666);
@@ -152,21 +150,21 @@ static int bench_thread(SceSize args, void *argp) {
     bench->setup();
     sceGuFinish();
     sceGuSync(GU_SYNC_FINISH, GU_SYNC_WHAT_DONE);
-#ifdef BENCH_INSTRUMENT
-    {
-      /* The setup texture belongs to setup, not to frame 0. */
-      unsigned int discard_draws = 0;
-      unsigned int discard_vertices = 0;
-      unsigned int discard_teximages = 0;
-      instruments_take(&discard_draws, &discard_vertices, &discard_teximages);
-    }
-#endif
   } else {
     bench->setup();
   }
 
+#if PSPSTUDIO_INSTRUMENT
+  {
+    /* Setup work belongs to setup, not to frame 0, on both display paths. */
+    pspstudio_instr_counts discard;
+    pspstudio_instr_take(&discard);
+  }
+#endif
+
   for (int i = 0; i < bench->frames; ++i) {
-    const unsigned int t0 = sceKernelGetSystemTimeLow();
+    pspstudio_instr_frame frame;
+    pspstudio_instr_frame_begin(&frame);
     if (bench->uses_gu) {
       sceGuStart(GU_DIRECT, g_list);
       bench->frame(i);
@@ -175,28 +173,34 @@ static int bench_thread(SceSize args, void *argp) {
     } else {
       bench->frame(i);
     }
-    const unsigned int t_pre = sceKernelGetSystemTimeLow();
+    pspstudio_instr_frame_mark_swap(&frame);
     if (bench->uses_gu && g_display_on) {
       sceGuSwapBuffers();
       if (g_vsync_on) {
         sceDisplayWaitVblankStart();
       }
     }
-    const unsigned int t1 = sceKernelGetSystemTimeLow();
+    pspstudio_instr_frame_end(&frame);
 
-    g_preswap_us[i] = t_pre - t0;
-    g_swap_us[i] = t1 - t_pre;
-    g_frame_us[i] = t1 - t0;
+    g_preswap_us[i] = frame.work_us;
+    g_swap_us[i] = frame.swap_us;
+    g_frame_us[i] = frame.work_us + frame.swap_us;
 
     unsigned int draws = UNINSTRUMENTED;
     unsigned int vertices = UNINSTRUMENTED;
     unsigned int teximages = UNINSTRUMENTED;
-#ifdef BENCH_INSTRUMENT
-    instruments_take(&draws, &vertices, &teximages);
+#if PSPSTUDIO_INSTRUMENT
+    {
+      pspstudio_instr_counts counts;
+      pspstudio_instr_take(&counts);
+      draws = counts.draws;
+      vertices = counts.vertices;
+      teximages = counts.teximages;
+    }
 #endif
 
     g_records[i][0] = (unsigned int)i;
-    g_records[i][1] = t1 - t0;
+    g_records[i][1] = frame.work_us + frame.swap_us;
     g_records[i][2] = draws;
     g_records[i][3] = vertices;
     g_records[i][4] = teximages;

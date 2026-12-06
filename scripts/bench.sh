@@ -127,6 +127,11 @@ for run in $(seq 1 "$runs"); do
     echo "library=$([ "$adapter" = "raylib" ] && echo raylib || echo pspsdk)"
     echo "counts=$([ "$adapter" = "raylib" ] && echo partial || echo exact)"
     echo "git_commit=$commit"
+    if [ "$instrument" = "1" ]; then
+      echo "instr_lib_sha256=$(sha256sum target/psp/sdk/libpspstudio_instr.a | cut -d' ' -f1)"
+      echo "sdk_commit=$(awk '$1 == "pspsdk" {print $2}' \
+        "$(dirname "$(dirname "$(psp-config --pspsdk-path)")")/build.txt")"
+    fi
     echo "date=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   } > "$out/$bench-$adapter/run-$run/result.txt"
 

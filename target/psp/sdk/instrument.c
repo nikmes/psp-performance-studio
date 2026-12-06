@@ -1,14 +1,16 @@
-/* Link-time wrappers: the application's own GU calls are counted without
- * changing the application's source or the SDK's library. */
+/* Link-time wrappers and the frame split, packaged for both probes.
+ *
+ * The counters keep two sets: cumulative for the run and per-frame deltas that
+ * pspstudio_instr_take() hands to the caller and clears. Counting both costs
+ * one increment each and keeps counters.txt comparable with the earlier
+ * local copies.
+ */
 
 #include <pspgu.h>
-#include <pspiofilemgr.h>
-#include <stdio.h>
-#include <string.h>
+#include <pspkernel.h>
 
-/* Two sets: cumulative for the run total, and per-iteration deltas that
- * instruments_take() hands to the caller and clears. Counting both costs one
- * increment each and keeps counters.txt comparable with Sprint 6. */
+#include "pspstudio/instr.h"
+
 static unsigned int g_draws;
 static unsigned int g_vertices;
 static unsigned int g_teximages;
@@ -36,6 +38,7 @@ void __wrap_sceGuDrawArrayN(int prim, int vtype, int count, int primcount, const
                             const void *vertices) {
   ++g_multidraws;
   g_vertices += (unsigned int)count;
+  g_frame_vertices += (unsigned int)count;
   __real_sceGuDrawArrayN(prim, vtype, count, primcount, indices, vertices);
 }
 
@@ -45,24 +48,25 @@ void __wrap_sceGuTexImage(int mipmap, int width, int height, int tbw, const void
   __real_sceGuTexImage(mipmap, width, height, tbw, tbp);
 }
 
-void instruments_take(unsigned int *draws, unsigned int *vertices, unsigned int *teximages) {
-  *draws = g_frame_draws;
-  *vertices = g_frame_vertices;
-  *teximages = g_frame_teximages;
+void pspstudio_instr_take(pspstudio_instr_counts *out) {
+  if (out == 0) {
+    return;
+  }
+  out->draws = g_frame_draws;
+  out->vertices = g_frame_vertices;
+  out->teximages = g_frame_teximages;
+  out->multidraws = g_multidraws;
   g_frame_draws = 0;
   g_frame_vertices = 0;
   g_frame_teximages = 0;
 }
 
-void instruments_report(long long elapsed_us) {
-  char line[192];
-  snprintf(line, sizeof(line),
-           "elapsed_us=%lld draws=%u vertices=%u teximages=%u multidraws=%u\n", elapsed_us,
-           g_draws, g_vertices, g_teximages, g_multidraws);
-  SceUID fd =
-      sceIoOpen("host0:/gu-scene/counters.txt", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0666);
-  if (fd >= 0) {
-    sceIoWrite(fd, line, (SceSize)strlen(line));
-    sceIoClose(fd);
+void pspstudio_instr_totals(pspstudio_instr_counts *out) {
+  if (out == 0) {
+    return;
   }
+  out->draws = g_draws;
+  out->vertices = g_vertices;
+  out->teximages = g_teximages;
+  out->multidraws = g_multidraws;
 }
