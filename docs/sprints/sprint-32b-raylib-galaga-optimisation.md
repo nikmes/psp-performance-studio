@@ -27,10 +27,17 @@ measurable headroom for a real workload.
 - `sampler.prx` + `hotpaths` work on arbitrary PRXs via the app self-report;
   `bench-raylib` provides GE-submission counts and per-frame GE lists.
 - Galaga is at `/home/psp/galaga-psp` with source, a PRX and `STATS` lines
-  (`fps`, `work`, heap/VRAM) already printed.
-- The 2D showcase and its VFPU arm are in `target/psp/bench/raylib-2d`; the 3D
-  showcase source is in the raylib-psp tree and can be copied the same way.
-- `PSP_2D_BATCH=0|1` selects the batched/fallback 2D path in the sample build.
+  (`fps`, `work`, heap/VRAM). Its assets are already deployed at
+  `/home/psp/psp-lanes/{street,p1000}/galaga/res`; the app resolves
+  `host0:/galaga/` when the memory stick copy is absent.
+- Galaga builds deterministically with `FRAMES`/`RUN_SECONDS`, `AUTOPLAY=1`,
+  `START_SCENE=2`, `SEED=1`; `GALAGA_GU_STATS=1` is the default.
+- The 3D showcase lives at
+  `psp-tests/samples/psp/psp_showcase` and needs `psp_counters.c/.h` and
+  `psp_regress.c/.h`; its Makefile wraps the double helpers to produce the
+  `REGRESS` counts, so a natural profile build must not carry those wraps.
+- The 2D showcase copy in `target/psp/bench/raylib-2d` already supports
+  `PSP_2D_BATCH=0|1`; `psp_2d_bunnymark` and B05 are separate workloads.
 - Both lanes are available under the lock protocol.
 
 ## How it will work
@@ -52,9 +59,10 @@ when the profile does not justify one:
 
 | Target | First measurement | Candidate if the profile supports it |
 |---|---|---|
-| Galaga (real game) | hotpaths + `STATS` on both lanes, attract mode and one stage | the top app-side function: collision, AI, sprite update, audio mix, or an invariant recomputed per frame |
-| 3D showcase | hotpaths, specifically `__muldf3`/`__unpack_d` share | remove double math from the CPU frame path in the copied sample, or hoist per-frame invariants |
-| 2D B05 / bunnymark | counters + GE lists, then `PSP_2D_BATCH=0|1` | keep the batched path or fix the vertex/bind cost it exposes; no library change |
+| Galaga (real game) | hotpaths + `STATS` on both lanes, `AUTOPLAY=1`, `START_SCENE=2`, 8 s | the top app-side function: collision, AI, sprite update, audio mix, or an invariant recomputed per frame |
+| 3D showcase | hotpaths on a **natural build** (no double wraps); the stock `REGRESS` build supplies exact double counts | remove double math from the CPU frame path in the copied sample, or hoist per-frame invariants |
+| 2D batcher | `PSP_2D_BATCH=0|1` on the 2D showcase copy: work, counters and GE lists | keep the batched path or fix the vertex/bind cost it exposes; no library change |
+| B05 / bunnymark | counters and GE lists on the existing adapter/sample | batcher/vertex cost; a finding for the catalog, not a library change |
 
 ### Rules
 
@@ -65,17 +73,56 @@ when the profile does not justify one:
   app-side or a future fork decision.
 - **No re-testing upstream rejections** (GUM, VFPU copy, fixed heap, boot clock).
 - **Presentation bound is a verdict, not a failure.** A work-only win is
-  recorded as headroom with its number.
+  recorded as headroom with its number. A change is accepted if it produces a
+  frame gain **or** ≥ 5 % less work with identical output; otherwise it is
+  reverted and recorded as a rejection.
+- **Natural build for hotpaths.** The double-helper wraps in the 3D showcase
+  Makefile are instrumentation; profile a build without them and take exact
+  double counts from the stock `REGRESS` build separately.
 - **One variable per experiment**, control/change/control, both consoles.
+
+### Files touched
+
+| File | Change |
+|---|---|
+| `/home/psp/galaga-psp/src/infra/raylib_impl/Game.cpp` | app self-report (`host0:/sampler/app.txt`) on a local branch; no other gameplay change until a candidate is chosen |
+| `target/psp/bench/raylib-3d/` | copy of `psp_showcase` + `psp_counters` + `psp_regress`, with a `REGRESS_WRAPS` switch: off for the natural profile/A-B, on for the stock `REGRESS` numbers |
+| `target/psp/bench/raylib-2d/` | existing copy; only `PSP_2D_BATCH=0|1` builds, plus the chosen 2D change if one is justified |
+| `target/psp/bench/raylib/` | existing B05 adapter; counters already wired |
+| `docs/measurements/2026-12-XX-raylib-galaga-profiling.md` | new evidence file |
+| `docs/analysis/optimization-catalog.md` | verdict rows |
+
+### Commands
+
+```bash
+export PSPDEV=/home/psp/pspdev PATH=$PSPDEV/bin:$PATH
+
+# Galaga baseline (deterministic, 8 s of stage 1)
+cd /home/psp/galaga-psp
+make -j8 FRAMES=0 RUN_SECONDS=8 AUTOPLAY=1 START_SCENE=2 SEED=1
+
+# 3D showcase copy
+make -C target/psp/bench/raylib-3d REGRESS_WRAPS=0
+
+# 2D batch A/B
+make -C target/psp/bench/raylib-2d PSP_2D_BATCH=1
+make -C target/psp/bench/raylib-2d PSP_2D_BATCH=0
+
+# Sampler while the app runs (lane B example)
+ROOT=/home/psp/psp-lanes/street
+printf 'rate_hz=1000\nduration_ms=5000\n' > "$ROOT/sampler/request.txt"
+cp <app>.prx target/psp/sampler/sampler.prx "$ROOT/"
+( printf "./<app>.prx\n"; sleep 1; printf "./sampler.prx\n"; sleep 7 ) | timeout 60 pspsh -p 10000
+```
 
 ## Committed scope
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S32b-01 | Galaga baseline | psp | M | Sprint 32 | Ready | Galaga sampled ≥ 5 s on both lanes with ≥ 95 % user attribution; top 10 symbols and `STATS` work/fps recorded; the top candidate and its share named |
-| S32b-02 | 3D showcase baseline | psp | M | S32b-01 | Ready | 3D showcase sampled on both lanes; `__muldf3`/`__unpack_d` share quantified; a candidate is either defined (≥ 10 %) or the target is closed with the number |
-| S32b-03 | 2D batcher and B05 | psp | M | S32b-01 | Ready | B05/bunnymark counters and GE lists recorded; `PSP_2D_BATCH=0|1` work delta measured on both lanes; a keep/fix verdict recorded |
-| S32b-04 | One change per justified target | psp | L | S32b-01..03 | Ready | at most three changes, each with control/change/control on both consoles; frame gain, headroom or rejection recorded; no change without a profile share above the threshold |
+| S32b-01 | Galaga baseline | psp | M | Sprint 32 | Ready | Galaga built `AUTOPLAY=1 START_SCENE=2 SEED=1 RUN_SECONDS=8`, with the self-report added on a local branch; sampled ≥ 5 s on both lanes with ≥ 95 % user attribution; top 10 symbols and `STATS` work/fps recorded; the top candidate and its share named |
+| S32b-02 | 3D showcase baseline | psp | M | S32b-01 | Ready | copy builds in `target/psp/bench/raylib-3d` with `REGRESS_WRAPS=0`; sampled on both lanes; `__muldf3`/`__unpack_d` share quantified from hotpaths and the stock `REGRESS` counts; a candidate is defined (≥ 10 %) or the target is closed with the number |
+| S32b-03 | 2D batcher, B05 and bunnymark | psp | M | S32b-01 | Ready | B05 adapter and `psp_2d_bunnymark` counters/lists recorded; 2D showcase `PSP_2D_BATCH=0|1` work delta measured on both lanes; a keep/fix verdict recorded per workload |
+| S32b-04 | One change per justified target | psp | L | S32b-01..03 | Ready | at most three changes, each control/change/control on both consoles; accepted only for a frame gain or ≥ 5 % less work with identical output; otherwise reverted and recorded |
 | S32b-05 | Catalog and docs | all | S | S32b-04 | Ready | measurement file under `docs/measurements/`; catalog rows for every verdict; Phase 8 follow-up note updated; no library or Vita changes |
 
 ## Out of scope
