@@ -1,13 +1,14 @@
-/* Minimal Vita agent: prove build, VPK install, launch and a write to
- * ux0:data/pspstudio/hello.txt that the host can read back over FTP. */
+/* Minimal Vita agent: prove build, VPK install, launch, and the session files
+ * the host reads back over FTP (see session.cpp). */
 
 #include <psp2/io/fcntl.h>
 #include <psp2/io/stat.h>
-#include <psp2/kernel/modulemgr.h>
 #include <psp2/kernel/processmgr.h>
-#include <psp2/kernel/sysmem.h>
+
 #include <stdio.h>
-#include <string.h>
+
+/* Implemented in session.cpp (C++), which writes the handshake answer. */
+int pspstudio_write_session(void);
 
 int main(void) {
     sceIoMkdir("ux0:data", 0777);
@@ -21,22 +22,8 @@ int main(void) {
         sceIoClose(fd);
     }
 
-    SceKernelSystemSwVersion version;
-    version.size = sizeof(version);
-    const int version_rc = sceKernelGetSystemSwVersion(&version);
-    const int model = sceKernelGetModel();
-    char id[256];
-    snprintf(id, sizeof(id),
-             "model=0x%08X\nversion_rc=0x%08X\nversion=%s\nsdk_version=0x%08X\n",
-             (unsigned)model, (unsigned)version_rc,
-             version_rc >= 0 ? version.versionString : "unknown",
-             (unsigned)version.version);
-    SceUID idf = sceIoOpen("ux0:data/pspstudio/identity.txt",
-                           SCE_O_WRONLY | SCE_O_CREAT | SCE_O_TRUNC, 0666);
-    if (idf >= 0) {
-        sceIoWrite(idf, id, (SceSize)strlen(id));
-        sceIoClose(idf);
-    }
+    /* A failed handshake leaves session-error.txt with a named code. */
+    pspstudio_write_session();
 
     sceKernelExitProcess(0);
     return 0;

@@ -8,14 +8,29 @@ if(NOT DEFINED CMAKE_TOOLCHAIN_FILE)
   endif()
 endif()
 
-project(pspstudio_agent C)
+project(pspstudio_agent C CXX)
 include("$ENV{VITASDK}/share/vita.cmake" REQUIRED)
+
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(VITA_APP_NAME "PSP Studio Agent")
 set(VITA_TITLEID "PSPS00001")
 set(VITA_VERSION "01.00")
 
-add_executable(pspstudio_agent src/main.c)
+add_executable(pspstudio_agent
+  src/main.c
+  src/session.cpp
+  ../../../core/src/protocol/handshake.cpp)
+
+target_include_directories(pspstudio_agent PRIVATE
+  ../../../core/include
+  ../../../core/src/protocol)
+
+target_compile_definitions(pspstudio_agent PRIVATE
+  PSPSTUDIO_AGENT_BACKEND_VERSION=0x00010000u)
+
 target_link_libraries(pspstudio_agent SceIofilemgr_stub SceKernelModulemgr_stub SceLibKernel_stub)
 
 vita_create_self(pspstudio_agent.self pspstudio_agent)

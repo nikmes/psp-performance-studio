@@ -8,19 +8,19 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 
 | Field | Value |
 |---|---|
-| Project state | **Phases 0–8 closed; Phase 9 next.** Phase 8 is conditional: the SDK instrumentation package is measured on both consoles (Sprint 28), raylib-psp's own optimisation work was consumed at its final pin `57192548` (Sprint 30), and the gate records two deviations — upstream-delivered before/after evidence, and no device regression in CI. [Sprint 32](sprints/sprint-32-raylib-profiler.md) followed with raylib profiling: user-module attribution, GE-submission counts and per-frame GE lists. Phase 9 (sprints 33–37) is written and Ready. |
+| Project state | **Phases 0–8 closed; Phase 9 next.** Phase 8 is conditional: the SDK instrumentation package is measured on both consoles (Sprint 28), raylib-psp's own optimisation work was consumed at its final pin `57192548` (Sprint 30), and the gate records two deviations — upstream-delivered before/after evidence, and no device regression in CI. [Sprint 32](sprints/sprint-32-raylib-profiler.md) followed with raylib profiling: user-module attribution, GE-submission counts and per-frame GE lists. Phase 9 (sprints 33–37) is in progress: Sprint 33 closed the toolchain, deploy and transport; Sprint 34 S34-01 makes the agent answer `HELLO`/`CAPS` on hardware. |
 | Version control | Git on `main`; documentation and target code committed. Hosted CI disabled; local CI is the gate. |
 | Toolchains | PSP and Vita verified (`psp-gcc 15.2.0`, `arm-vita-eabi-gcc 15.2.0`); Qt 6.4.2 for the reference front end. |
-| Hardware | **Lane B** (default): PSP Street 64 MB / ARK-5, port 10000, `/home/psp/psp-lanes/street`. **Lane A**: PSP-1000 32 MB / ARK-4, port 11000, `/home/psp/psp-lanes/p1000`; both lanes are ours to use, under the lock protocol. Vita is Phase 9. |
+| Hardware | **Lane B** (default): PSP Street 64 MB / ARK-5, port 10000, `/home/psp/psp-lanes/street`. **Lane A**: PSP-1000 32 MB / ARK-4, port 11000, `/home/psp/psp-lanes/p1000`; both lanes are ours to use, under the lock protocol. The Vita (model `0x00010000`, firmware 3.70, VitaCompanion 1.11 at 192.168.0.109) is online for Phase 9. |
 | CFW plan | No changes: Street stays ARK-5, PSP-1000 stays ARK-4 for compatibility; no reflash planned. |
-| Current phase | **Phase 9 — PS Vita target backend** (next; sprints 33–37 Ready). |
-| Active sprint | None — [Sprint 33](sprints/sprint-33-vita-toolchain-transport.md) is done. [Sprint 34](sprints/sprint-34-vita-identity-capabilities.md) is next. Sprint 25 (Win32 shell) remains blocked. |
+| Current phase | **Phase 9 — PS Vita target backend** (in progress; Sprint 33 done, Sprint 34 S34-01 done). |
+| Active sprint | [Sprint 34 — Vita device identity and capability negotiation](sprints/sprint-34-vita-identity-capabilities.md): S34-01 done on hardware; S34-02 next. Sprint 33 is done. Sprint 25 (Win32 shell) remains blocked. |
 | Next gate | Phase 9 gate after Sprint 37. |
 | Documentation site | `mkdocs build --strict` passes into `site/`; `scripts/serve-docs.sh` binds `0.0.0.0:9001` when started (not running now). |
-| Latest evidence | 2D VFPU-trig A/B 2026-12-06: work 6.82 → 3.13 ms (Street) and 10.24 → 4.71 ms (PSP-1000), frame unchanged (presentation-bound). Raylib profiler 2026-12-06: 98 % of user samples attributed; B10 1 draw / 300 vertices per frame; 200 GE lists. Phase 8 gate 2026-12-06; SDK instrumentation 2026-12-06. Older baselines: [`measurements/`](measurements/README.md). |
+| Latest evidence | [Vita session handshake 2026-12-06](measurements/2026-12-06-vita-session-handshake.md): agent answers `HELLO` with `device_type=2`, caps `0x13`, missing request fails closed. 2D VFPU-trig A/B 2026-12-06: work 6.82 → 3.13 ms (Street) and 10.24 → 4.71 ms (PSP-1000), frame unchanged (presentation-bound). Raylib profiler 2026-12-06: 98 % of user samples attributed; B10 1 draw / 300 vertices per frame; 200 GE lists. Phase 8 gate 2026-12-06; SDK instrumentation 2026-12-06. Older baselines: [`measurements/`](measurements/README.md). |
 | CI | `scripts/ci-local.sh` passes; it also checks the raylib-psp pin. No device regression on every push. |
 | Upstream raylib-psp | Frozen at `57192548` (6.5-dev); phases 12 (release gate) and 13 (sample corpus) were unfinished when development stopped; the pin is guarded by `manifests/raylib-psp.txt`. |
-| V1 boundary | Windows production UI (Win32 shell still blocked); Qt reference front end exists; PSP only; one model/CFW baseline; one workload family; no live Remote Screen (recorded frames only), plugin API host-only, no macOS production front end; Vita is Phase 9. |
+| V1 boundary | Windows production UI (Win32 shell still blocked); Qt reference front end exists; PSP only; one model/CFW baseline; one workload family; no live Remote Screen (recorded frames only), plugin API host-only, no macOS production front end; The Vita (model `0x00010000`, firmware 3.70, VitaCompanion 1.11 at 192.168.0.109) is online for Phase 9. |
 
 ## Phase status
 
@@ -35,7 +35,7 @@ This is the one-screen answer to “where are we?”. Update it at every sprint 
 | 6 | Studio UI v1 | **Done** |
 | 7 | Platforms and extensions | **Closed — conditional** |
 | 8 | Optimization and ecosystem evolution | **Closed — conditional** |
-| 9 | PS Vita target backend | **Next** |
+| 9 | PS Vita target backend | **In progress** |
 
 ## Open items
 

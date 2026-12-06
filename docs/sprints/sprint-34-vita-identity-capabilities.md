@@ -1,6 +1,6 @@
 # Sprint 34 — Vita device identity and capability negotiation
 
-> **Status:** Ready · **Phase:** 9 · **Dates:** after Sprint 33
+> **Status:** In progress — S34-01 done · **Phase:** 9 · **Dates:** after Sprint 33
 > **Previous:** [Sprint 33 — toolchain, deploy, transport](sprint-33-vita-toolchain-transport.md) · **Next:** Sprint 35 — Vita telemetry live session
 
 ## Goal
@@ -62,7 +62,7 @@ that identity, show it, and refuse cross-target comparisons.
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S34-01 | Agent `HELLO_ACK`/`CAPS` files | vita | M | S33-04 | Ready | agent reads `hello.bin` and writes valid `hello-ack.bin`/`caps.bin` (`device_type=2`, model, firmware, backend, caps); `identity.txt` agrees; no field invented when the device cannot provide it |
+| S34-01 | Agent `HELLO_ACK`/`CAPS` files | vita | M | S33-04 | Done 2026-12-06 | agent reads `hello.bin` and writes valid `hello-ack.bin`/`caps.bin` (`device_type=2`, model, firmware, backend, caps); `identity.txt` agrees; no field invented when the device cannot provide it |
 | S34-02 | Host identity reader and `--device` | host | M | S34-01 | Ready | `psp-studio-cli identity --dir` decodes the files and matches the agent's values; `--device psp` on Vita data fails with a named error; `--device auto` prints Vita |
 | S34-03 | `SESS` trace metadata and manifest | host | M | S34-01 | Ready | `capture --identity` writes a `SESS` record; replay prints `device_type/model/firmware`; a trace without `SESS` still loads; `bench.sh` writes `device_type` and model/firmware |
 | S34-04 | Comparison guard and tests | host | S | S34-03 | Ready | a PSP-vs-Vita comparison returns `incomparable` with the reason; a same-target comparison still works; doctest/CTest cover identity decode, `SESS` round-trip and the refusal |
@@ -94,9 +94,12 @@ that identity, show it, and refuse cross-target comparisons.
 
 ## Evidence and artifacts
 
-- Encoded `hello-ack.bin`/`caps.bin` fixture and the decoded printout.
-- Vita and PSP trace metadata side by side.
-- Comparison-guard test output.
+- **S34-01 (done):** [`2026-12-06-vita-session-handshake.md`](../measurements/2026-12-06-vita-session-handshake.md)
+  — agent answers `HELLO` with `device_type=2`, model `PS Vita`, firmware `3.70`,
+  caps `0x13`; a missing `hello.bin` leaves only `code=hello-missing`.
+- Encoded `hello-ack.bin`/`caps.bin` fixture and the decoded printout (S34-02).
+- Vita and PSP trace metadata side by side (S34-03).
+- Comparison-guard test output (S34-04).
 
 ## Definition of Done
 

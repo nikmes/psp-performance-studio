@@ -1,0 +1,92 @@
+# Vita session handshake, 2026-12-06
+
+> **Target:** PS Vita, model `0x00010000`, firmware 3.70, VitaCompanion 1.11 ·
+> **Agent:** `PSPS00001`, backend `0x00010000` · **Sprint:** 34 (S34-01)
+
+## Question
+
+Does the Vita agent answer a file-based `HELLO` with a valid `HELLO_ACK` and
+`CAPS` that the host can decode, and does it refuse to invent an identity when
+the request is missing?
+
+## Method
+
+1. Build the agent with the shared protocol sources:
+   `cmake -S target/vita/agent -B build/vita-agent && cmake --build build/vita-agent -j8`.
+2. Write a `HELLO` payload (`01 01 00 00 00 00`: version 1.1, nonce 0) and upload
+   it to `ux0:/data/pspstudio/session/hello.bin` over FTP (port 1337).
+3. Extract the VPK to `ux0:/data/pspstudio-agent/`, `promote`, then `launch PSPS00001`
+   on the command channel (port 1338).
+4. Read back `hello-ack.bin`, `caps.bin`, `identity.txt` and the directory listing.
+5. Negative test: delete `hello.bin`, relaunch, and read `session-error.txt`.
+
+## Result — positive path
+
+```text
+-rw-r--r-- 1 vita vita 6  Dec 6 16:09 hello.bin
+-rw-r--r-- 1 vita vita 27 Dec 6 16:09 hello-ack.bin
+-rw-r--r-- 1 vita vita 24 Dec 6 16:09 caps.bin
+-rw-r--r-- 1 vita vita 208 Dec 6 16:09 identity.txt
+```
+
+`hello-ack.bin` (27 bytes):
+
+```text
+01 01 00 00 00 00  02 00  00 00 01 00  07 00 "PS Vita"  04 00 "3.70"
+```
+
+Decoded: version 1.1, nonce 0, `device_type = 2` (Vita), backend `0x00010000`,
+model `PS Vita`, firmware `3.70`.
+
+`caps.bin` (24 bytes):
+
+```text
+13 00 00 00 00 00 00 00  00 00 00 00  00 10 00 00  00 00 01 00  00 00 00 00
+```
+
+Decoded: features `0x13` = streaming telemetry + events + crash flush (kernel
+bit clear, per ADR-0021); metric registry 0 (unversioned); control payload 4096;
+telemetry payload 65536; ring 0.
+
+`identity.txt`:
+
+```text
+device_type=2
+model=PS Vita
+model_code=0x00010000
+firmware=3.70
+firmware_rc=0x00000000
+backend_version=0x00010000
+caps_features=0x0000000000000013
+metric_registry_version=0
+handshake_version=1.1
+host_nonce=0
+```
+
+The earlier liveness file `ux0:/data/pspstudio/hello.txt` is still written, so a
+deploy check does not depend on the session.
+
+## Result — negative path
+
+With `hello.bin` deleted, the same launch left only `session-error.txt`; the
+previous `hello-ack.bin`, `caps.bin` and `identity.txt` were removed.
+
+```text
+code=hello-missing
+detail=no hello.bin in ux0:data/pspstudio/session; the host must write it before launch
+```
+
+## Conclusion
+
+The file handshake works on hardware and fails closed. The host side
+(`identity-request`, `vita-fetch-session.sh`, `identity`) is S34-02; the trace and
+manifest records are S34-03.
+
+## Host commands used
+
+```bash
+curl --ftp-create-dirs -T hello.bin "ftp://192.168.0.109:1337/ux0:/data/pspstudio/session/hello.bin"
+printf 'promote ux0:data/pspstudio-agent\n' | nc 192.168.0.109 1338
+printf 'launch PSPS00001\n' | nc 192.168.0.109 1338
+curl "ftp://192.168.0.109:1337/ux0:/data/pspstudio/session/identity.txt"
+```

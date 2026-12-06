@@ -155,6 +155,7 @@ nav:
           - 2026-12-06 Galaga music f32: measurements/2026-12-06-galaga-music-f32.md
           - 2026-12-06 3D and batch: measurements/2026-12-06-raylib-3d-and-batch.md
           - 2026-12-06 Vita toolchain: measurements/2026-12-06-vita-toolchain.md
+          - 2026-12-06 Vita session handshake: measurements/2026-12-06-vita-session-handshake.md
           - 2026-12-06 SAS probe: measurements/2026-12-06-sas-probe.md
   - Architecture:
       - System architecture: architecture.md
