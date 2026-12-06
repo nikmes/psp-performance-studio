@@ -9,10 +9,10 @@ sequence so Phase 9 stays 33–37.
 ## Goal
 
 Use the profiler to find and, where the evidence supports it, remove real CPU
-cost in three targets: the **Galaga** game, the **3D showcase**, and the
-**2D batcher** path. Every change is A/B measured on both consoles; a change
-that only moves CPU time into the swap wait is recorded as headroom, not sold
-as a frame-rate gain.
+cost in three targets — the **Galaga** game, the **3D showcase** and the
+**2D batcher** — with **B05/bunnymark** measured as supporting evidence. Every
+change is A/B measured on both consoles; a change that only moves CPU time into
+the swap wait is recorded as headroom, not sold as a frame-rate gain.
 
 ## Why this sprint
 
@@ -119,7 +119,7 @@ cp <app>.prx target/psp/sampler/sampler.prx "$ROOT/"
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S32b-01 | Galaga baseline | psp | M | Sprint 32 | Ready | Galaga built `AUTOPLAY=1 START_SCENE=2 SEED=1 RUN_SECONDS=8`, with the self-report added on a local branch; sampled ≥ 5 s on both lanes with ≥ 95 % user attribution; top 10 symbols and `STATS` work/fps recorded; the top candidate and its share named |
+| S32b-01 | Galaga baseline | psp | M | Sprint 32 | **Done** | Galaga built `AUTOPLAY=1 START_SCENE=2 SEED=1 RUN_SECONDS=8`, with the self-report added on a local copy; sampled on both lanes with 99.7 % / 99.6 % user attribution; top symbols and `STATS` in [`2026-12-06-galaga-profiling.md`](../measurements/2026-12-06-galaga-profiling.md); top candidate: the audio conversion chain, ~43–47 % of user samples |
 | S32b-02 | 3D showcase baseline | psp | M | S32b-01 | Ready | copy builds in `target/psp/bench/raylib-3d` with `REGRESS_WRAPS=0`; sampled on both lanes; `__muldf3`/`__unpack_d` share quantified from hotpaths and the stock `REGRESS` counts; a candidate is defined (≥ 10 %) or the target is closed with the number |
 | S32b-03 | 2D batcher, B05 and bunnymark | psp | M | S32b-01 | Ready | B05 adapter and `psp_2d_bunnymark` counters/lists recorded; 2D showcase `PSP_2D_BATCH=0|1` work delta measured on both lanes; a keep/fix verdict recorded per workload |
 | S32b-04 | One change per justified target | psp | L | S32b-01..03 | Ready | at most three changes, each control/change/control on both consoles; accepted only for a frame gain or ≥ 5 % less work with identical output; otherwise reverted and recorded |
