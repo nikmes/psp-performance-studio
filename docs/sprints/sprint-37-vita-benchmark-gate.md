@@ -1,7 +1,7 @@
-# Sprint 36 — Vita benchmark feasibility and the Phase 9 gate
+# Sprint 37 — Vita benchmark feasibility and the Phase 9 gate
 
-> **Status:** Ready · **Phase:** 9 · **Dates:** after Sprint 35
-> **Previous:** [Sprint 35 — recorder and analysis](sprint-35-vita-recorder-analysis.md) · **Next:** Phase 10 (to be planned)
+> **Status:** Ready · **Phase:** 9 · **Dates:** after Sprint 36
+> **Previous:** [Sprint 36 — recorder and analysis](sprint-36-vita-recorder-analysis.md) · **Next:** Phase 10 (to be planned)
 
 ## Goal
 
@@ -12,9 +12,9 @@ path did not regress and a gate that states what is and is not comparable.
 ## Readiness
 
 - Telemetry, recording, replay and analysis work on the Vita through the shared
-  core (Sprints 34–35).
+  core (Sprints 35–36).
 - The benchmark harness, manifest schema and comparison guard exist from
-  Phase 5, with `device_type` added in Sprint 33.
+  Phase 5, with `device_type` added in Sprint 34.
 - VitaSDK provides GXM headers and `SceDisplay`; the chosen privilege level
   limits what a benchmark may touch.
 - Both PSP lanes remain available for the regression run.
@@ -34,10 +34,10 @@ path did not regress and a gate that states what is and is not comparable.
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S36-01 | Vita benchmark adapter or feasibility report | vita | L | S35-04 | Ready | the adapter builds and runs 200 frames with a recorded manifest, or the report names the exact blocker (API, privilege, toolchain) with evidence; in both cases no performance claim is made beyond what was measured |
-| S36-02 | Manifest and comparison guard | host | S | S36-01 | Ready | the manifest carries `device_type=2`, model, firmware and method; `compare_benchmarks` refuses a PSP/Vita pair with an explicit verdict; a same-target comparison works |
-| S36-03 | PSP regression | psp | M | S36-02 | Ready | host debug/release and CTest green; both PSP lanes run a smoke capture with 0 drops; PSP traces and the Phase 0–8 fixtures still load unchanged |
-| S36-04 | Phase 9 gate | all | M | S36-03 | Ready | gate document labels every deliverable and exit criterion met/deviation/blocked with evidence; device confinement (`core/` has no Vita dependency) proven; carried items listed |
+| S37-01 | Vita benchmark adapter or feasibility report | vita | L | S36-04 | Ready | the adapter builds and runs 200 frames with a recorded manifest, or the report names the exact blocker (API, privilege, toolchain) with evidence; in both cases no performance claim is made beyond what was measured |
+| S37-02 | Manifest and comparison guard | host | S | S37-01 | Ready | the manifest carries `device_type=2`, model, firmware and method; `compare_benchmarks` refuses a PSP/Vita pair with an explicit verdict; a same-target comparison works |
+| S37-03 | PSP regression | psp | M | S37-02 | Ready | host debug/release and CTest green; both PSP lanes run a smoke capture with 0 drops; PSP traces and the Phase 0–8 fixtures still load unchanged |
+| S37-04 | Phase 9 gate | all | M | S37-03 | Ready | gate document labels every deliverable and exit criterion met/deviation/blocked with evidence; device confinement (`core/` has no Vita dependency) proven; carried items listed |
 
 ## Out of scope
 

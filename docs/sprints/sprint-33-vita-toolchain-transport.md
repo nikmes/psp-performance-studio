@@ -1,7 +1,7 @@
-# Sprint 32 — Vita toolchain, deploy and transport/privilege spike
+# Sprint 33 — Vita toolchain, deploy and transport/privilege spike
 
 > **Status:** Ready · **Phase:** 9 · **Dates:** after Phase 8
-> **Previous:** Phase 8 · **Next:** Sprint 33 — device identity and capability negotiation
+> **Previous:** Phase 8 · **Next:** Sprint 34 — device identity and capability negotiation
 
 ## Goal
 
@@ -42,14 +42,14 @@ depends on: **transport** and **privilege**.
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S32-01 | Hello agent, VPK and deploy | vita | M | Phase 8 | Ready | `target/vita/agent` builds with the Vita preset, packs a VPK, runs on hardware, writes `ux0:data/pspstudio/hello.txt`; the host reads the exact content back over FTP |
-| S32-02 | Transport comparison | vita | M | S32-01 | Ready | all three candidates attempted or explicitly marked unavailable with a reason; the table carries setup, throughput, latency and the 20-run loss count; one candidate is chosen for telemetry and one for deploy |
-| S32-03 | Privilege model and ADR | vita | S | S32-01 | Ready | ADR-0021 (written in this sprint) records the chosen privilege level, what it can and cannot measure, and the security boundary |
-| S32-04 | Identity and environment record | vita | S | S32-01 | Ready | model, firmware, VitaCompanion version, IP/MAC, SDK commit and the exact deploy command recorded in `docs/hardware.md` and the sprint results |
+| S33-01 | Hello agent, VPK and deploy | vita | M | Phase 8 | Ready | `target/vita/agent` builds with the Vita preset, packs a VPK, runs on hardware, writes `ux0:data/pspstudio/hello.txt`; the host reads the exact content back over FTP |
+| S33-02 | Transport comparison | vita | M | S33-01 | Ready | all three candidates attempted or explicitly marked unavailable with a reason; the table carries setup, throughput, latency and the 20-run loss count; one candidate is chosen for telemetry and one for deploy |
+| S33-03 | Privilege model and ADR | vita | S | S33-01 | Ready | ADR-0021 (written in this sprint) records the chosen privilege level, what it can and cannot measure, and the security boundary |
+| S33-04 | Identity and environment record | vita | S | S33-01 | Ready | model, firmware, VitaCompanion version, IP/MAC, SDK commit and the exact deploy command recorded in `docs/hardware.md` and the sprint results |
 
 ## Out of scope
 
-- Telemetry frames, protocol handshake or trace recording; Sprint 33+ owns them.
+- Telemetry frames, protocol handshake or trace recording; Sprint 34+ owns them.
 - Kernel hooks or system-wide profiling; the privilege decision may defer them.
 - Benchmark adapters, GXM rendering and performance claims.
 - Any change under `core/` for Vita.

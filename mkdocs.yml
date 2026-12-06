@@ -101,13 +101,14 @@ nav:
           - 29 raylib VFPU: sprints/sprint-29-raylib-vfpu.md
           - 30 Final pin and catalog: sprints/sprint-30-final-pin-and-catalog.md
           - 31 Phase 8 gate: sprints/sprint-31-phase-8-gate.md
+          - 32 Raylib profiler: sprints/sprint-32-raylib-profiler.md
       - Vita:
           - Overview: sprints/phase-9.md
-          - 32 Toolchain and transport: sprints/sprint-32-vita-toolchain-transport.md
-          - 33 Identity and capabilities: sprints/sprint-33-vita-identity-capabilities.md
-          - 34 Telemetry: sprints/sprint-34-vita-telemetry.md
-          - 35 Recorder and analysis: sprints/sprint-35-vita-recorder-analysis.md
-          - 36 Benchmark and gate: sprints/sprint-36-vita-benchmark-gate.md
+          - 33 Toolchain and transport: sprints/sprint-33-vita-toolchain-transport.md
+          - 34 Identity and capabilities: sprints/sprint-34-vita-identity-capabilities.md
+          - 35 Telemetry: sprints/sprint-35-vita-telemetry.md
+          - 36 Recorder and analysis: sprints/sprint-36-vita-recorder-analysis.md
+          - 37 Benchmark and gate: sprints/sprint-37-vita-benchmark-gate.md
       - Template: sprints/template.md
       - Measurements and evidence:
           - Overview: measurements/README.md

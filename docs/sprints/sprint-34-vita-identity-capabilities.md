@@ -1,7 +1,7 @@
-# Sprint 33 — Vita device identity and capability negotiation
+# Sprint 34 — Vita device identity and capability negotiation
 
-> **Status:** Ready · **Phase:** 9 · **Dates:** after Sprint 32
-> **Previous:** [Sprint 32 — toolchain, deploy, transport](sprint-32-vita-toolchain-transport.md) · **Next:** Sprint 34 — Vita telemetry live session
+> **Status:** Ready · **Phase:** 9 · **Dates:** after Sprint 33
+> **Previous:** [Sprint 33 — toolchain, deploy, transport](sprint-33-vita-toolchain-transport.md) · **Next:** Sprint 35 — Vita telemetry live session
 
 ## Goal
 
@@ -16,7 +16,7 @@ that identity, show it, and refuse cross-target comparisons.
   `device_type=2` for Vita.
 - The trace format records device model/firmware as session metadata; the
   benchmark manifest carries a device block.
-- Sprint 32 chose the transport and the privilege level (ADR-0021).
+- Sprint 33 chose the transport and the privilege level (ADR-0021).
 - The PSP handshake path is exercised by the live session and its tests.
 
 ## How it will work
@@ -38,14 +38,14 @@ that identity, show it, and refuse cross-target comparisons.
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S33-01 | Agent HELLO/HELLO_ACK | vita | M | S32-04 | Ready | the agent answers a handshake with `device_type=2`, model, firmware, backend version and a capability bitmap; the host prints the same values; no field is invented when the device cannot provide it |
-| S33-02 | Host device switch and identity | host | M | S33-01 | Ready | `--device auto` follows `HELLO_ACK`; `--device psp|vita` rejects a mismatch with a named error; the UI shows the target in the status bar and the trace view |
-| S33-03 | Trace and manifest metadata | host | M | S33-01 | Ready | a recorded Vita session stores `device_type=2` and its identity; replay prints them; a PSP trace still loads unchanged; the trace-format spec documents the field |
-| S33-04 | Comparison guard and tests | host | S | S33-03 | Ready | a PSP-vs-Vita comparison returns an explicit `incomparable` verdict with the reason; a same-target comparison still works; doctest and CTest cover both |
+| S34-01 | Agent HELLO/HELLO_ACK | vita | M | S33-04 | Ready | the agent answers a handshake with `device_type=2`, model, firmware, backend version and a capability bitmap; the host prints the same values; no field is invented when the device cannot provide it |
+| S34-02 | Host device switch and identity | host | M | S34-01 | Ready | `--device auto` follows `HELLO_ACK`; `--device psp|vita` rejects a mismatch with a named error; the UI shows the target in the status bar and the trace view |
+| S34-03 | Trace and manifest metadata | host | M | S34-01 | Ready | a recorded Vita session stores `device_type=2` and its identity; replay prints them; a PSP trace still loads unchanged; the trace-format spec documents the field |
+| S34-04 | Comparison guard and tests | host | S | S34-03 | Ready | a PSP-vs-Vita comparison returns an explicit `incomparable` verdict with the reason; a same-target comparison still works; doctest and CTest cover both |
 
 ## Out of scope
 
-- Telemetry streams and frame capture; Sprint 34.
+- Telemetry streams and frame capture; Sprint 35.
 - A Vita metric registry beyond the fields the agent actually measures.
 - GUI redesign; the existing status bar and trace pages are enough.
 - Cross-target performance claims of any kind.

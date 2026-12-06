@@ -1,7 +1,7 @@
-# Sprint 34 — Vita telemetry live session
+# Sprint 35 — Vita telemetry live session
 
-> **Status:** Ready · **Phase:** 9 · **Dates:** after Sprint 33
-> **Previous:** [Sprint 33 — identity and capabilities](sprint-33-vita-identity-capabilities.md) · **Next:** Sprint 35 — recorder, replay and analysis
+> **Status:** Ready · **Phase:** 9 · **Dates:** after Sprint 34
+> **Previous:** [Sprint 34 — identity and capabilities](sprint-34-vita-identity-capabilities.md) · **Next:** Sprint 36 — recorder, replay and analysis
 
 ## Goal
 
@@ -11,8 +11,8 @@ forking the core.
 
 ## Readiness
 
-- The transport and privilege level are chosen in Sprint 32 (ADR-0021); the
-  identity handshake is in place from Sprint 33.
+- The transport and privilege level are chosen in Sprint 33 (ADR-0021); the
+  identity handshake is in place from Sprint 34.
 - Core already has: frame encode/decode, `LiveSession` state machine, trace
   import, stale threshold and quarantine accounting.
 - The PSP file channel is the reference behaviour to match.
@@ -35,15 +35,15 @@ forking the core.
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S34-01 | Agent telemetry loop | vita | M | S33-01 | Ready | the agent emits frames at the configured rate with sequence and CRC; a 60 s run produces no sequence gap and no CRC failure; CPU cost per frame is recorded |
-| S34-02 | Vita frame source in the core | host | M | S34-01 | Ready | `LiveSession` accepts a Vita stream through a source interface; start/poll/stop and stale transitions are covered by an injected-clock test, same as the PSP path |
-| S34-03 | Device run | vita | S | S34-02 | Ready | a ≥ 60 s session through the chosen transport records frames and records with 0 drops, 0 gaps; the trace verifies; identity is Vita |
-| S34-04 | Failure modes | host | S | S34-02 | Ready | Wi-Fi loss, agent exit and a wrong IP each end in a named state/error; no case reports live with zero data, and no quarantined frame is silently dropped |
+| S35-01 | Agent telemetry loop | vita | M | S34-01 | Ready | the agent emits frames at the configured rate with sequence and CRC; a 60 s run produces no sequence gap and no CRC failure; CPU cost per frame is recorded |
+| S35-02 | Vita frame source in the core | host | M | S35-01 | Ready | `LiveSession` accepts a Vita stream through a source interface; start/poll/stop and stale transitions are covered by an injected-clock test, same as the PSP path |
+| S35-03 | Device run | vita | S | S35-02 | Ready | a ≥ 60 s session through the chosen transport records frames and records with 0 drops, 0 gaps; the trace verifies; identity is Vita |
+| S35-04 | Failure modes | host | S | S35-02 | Ready | Wi-Fi loss, agent exit and a wrong IP each end in a named state/error; no case reports live with zero data, and no quarantined frame is silently dropped |
 
 ## Out of scope
 
-- Recorder persistence and replay; Sprint 35.
-- Analysis views over Vita metrics; Sprint 35.
+- Recorder persistence and replay; Sprint 36.
+- Analysis views over Vita metrics; Sprint 36.
 - Kernel-assisted metrics; the privilege level may exclude them.
 - Wi-Fi reconnection automation beyond a clean error and manual retry.
 
@@ -54,7 +54,7 @@ forking the core.
 | Wi-Fi jitter looks like drops | False drop reports | Sequence gaps are counted separately from late frames; heartbeat offset recorded; three runs | Planned |
 | Agent allocation in the loop | The measurement changes the workload | Fixed buffers, no malloc in the frame path; assert with a counter | Planned |
 | Core gains a platform dependency | The "no fork" criterion fails | Adapter uses plain byte buffers; a CI grep forbids Vita headers under `core/` | Planned |
-| Port chosen by Sprint 32 conflicts with another service | Handshake fails | Port is a config value with a named default; the error says which port | Planned |
+| Port chosen by Sprint 33 conflicts with another service | Handshake fails | Port is a config value with a named default; the error says which port | Planned |
 
 ## Verification
 

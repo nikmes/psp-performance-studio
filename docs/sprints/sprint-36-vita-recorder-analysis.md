@@ -1,7 +1,7 @@
-# Sprint 35 — Vita recorder, replay and target-aware analysis
+# Sprint 36 — Vita recorder, replay and target-aware analysis
 
-> **Status:** Ready · **Phase:** 9 · **Dates:** after Sprint 34
-> **Previous:** [Sprint 34 — telemetry live session](sprint-34-vita-telemetry.md) · **Next:** Sprint 36 — benchmark feasibility and Phase 9 gate
+> **Status:** Ready · **Phase:** 9 · **Dates:** after Sprint 35
+> **Previous:** [Sprint 35 — telemetry live session](sprint-35-vita-telemetry.md) · **Next:** Sprint 37 — benchmark feasibility and Phase 9 gate
 
 ## Goal
 
@@ -11,9 +11,9 @@ and no cross-target arithmetic.
 
 ## Readiness
 
-- Sprint 34 delivers live Vita frames through the shared `LiveSession`.
+- Sprint 35 delivers live Vita frames through the shared `LiveSession`.
 - The trace container, replay and analysis paths already handle PSP traces and
-  carry device metadata from Sprint 33.
+  carry device metadata from Sprint 34.
 - Phase 6 views and the CLI already render provenance and unavailable states.
 
 ## How it will work
@@ -33,14 +33,14 @@ and no cross-target arithmetic.
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S35-01 | Recorder and crash marker | host | M | S34-03 | Ready | a Vita session records to a trace that `verify` accepts; killing the agent mid-run leaves a valid trace with a stop/crash marker and a count of the frames received |
-| S35-02 | Target-aware analysis | host | M | S35-01 | Ready | frames and the measured Vita counters render from a Vita trace; unmeasured metrics show `unavailable` with a reason, never zero; units and provenance come from the registry |
-| S35-03 | UI target labels and comparison guard | host | S | S35-02 | Ready | the device name appears in the status bar and on the pages; a mixed-target comparison is refused with a visible verdict; the self-test covers a Vita fixture |
-| S35-04 | Ten-minute soak and replay | vita | S | S35-01 | Ready | a 10-minute session records with 0 drops and 0 gaps; replay reproduces the summary; memory and trace size are recorded |
+| S36-01 | Recorder and crash marker | host | M | S35-03 | Ready | a Vita session records to a trace that `verify` accepts; killing the agent mid-run leaves a valid trace with a stop/crash marker and a count of the frames received |
+| S36-02 | Target-aware analysis | host | M | S36-01 | Ready | frames and the measured Vita counters render from a Vita trace; unmeasured metrics show `unavailable` with a reason, never zero; units and provenance come from the registry |
+| S36-03 | UI target labels and comparison guard | host | S | S36-02 | Ready | the device name appears in the status bar and on the pages; a mixed-target comparison is refused with a visible verdict; the self-test covers a Vita fixture |
+| S36-04 | Ten-minute soak and replay | vita | S | S36-01 | Ready | a 10-minute session records with 0 drops and 0 gaps; replay reproduces the summary; memory and trace size are recorded |
 
 ## Out of scope
 
-- Benchmark adapters and cross-target performance claims; Sprint 36.
+- Benchmark adapters and cross-target performance claims; Sprint 37.
 - Kernel-level metrics the privilege model excludes.
 - New UI pages; existing views become target-aware instead.
 - Long-term storage or compression changes.
