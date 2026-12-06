@@ -154,6 +154,7 @@ nav:
           - 2026-12-06 Galaga audio f32: measurements/2026-12-06-galaga-audio-f32.md
           - 2026-12-06 Galaga music f32: measurements/2026-12-06-galaga-music-f32.md
           - 2026-12-06 3D and batch: measurements/2026-12-06-raylib-3d-and-batch.md
+          - 2026-12-06 Vita toolchain: measurements/2026-12-06-vita-toolchain.md
           - 2026-12-06 SAS probe: measurements/2026-12-06-sas-probe.md
   - Architecture:
       - System architecture: architecture.md
@@ -182,6 +183,7 @@ nav:
           - ADR-0018 — Sampling requires a kernel module: decisions/0018-sampling-requires-kernel.md
           - ADR-0019 — Sampling deferred: decisions/0019-sampling-deferred.md
           - ADR-0020 — UI order: decisions/0020-ui-order-model-first.md
+          - ADR-0021 — Vita transport: decisions/0021-vita-transport-and-privilege.md
       - Specifications:
           - Overview: specs/README.md
           - Protocol: specs/protocol.md

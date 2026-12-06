@@ -1,6 +1,6 @@
 # Phase 9 — PS Vita target backend
 
-> **Status:** Planned — sprints 33–37 written and Ready · **Indicative sprints:** 33–37 · **Phase definition:** [Phases](../phases.md)
+> **Status:** In progress — Sprint 33 done; 34–37 Ready · **Indicative sprints:** 33–37 · **Phase definition:** [Phases](../phases.md)
 
 Add PS Vita as a second target backend after the PSP measurement path is proven, without forking the core.
 
@@ -8,7 +8,7 @@ Add PS Vita as a second target backend after the PSP measurement path is proven,
 
 | Sprint | Focus | Status |
 |---|---|---|
-| 33 | [Vita toolchain, deploy and transport/privilege spike](sprint-33-vita-toolchain-transport.md) | **Ready** |
+| 33 | [Vita toolchain, deploy and transport/privilege spike](sprint-33-vita-toolchain-transport.md) | **Done** |
 | 34 | [Device identity and capability negotiation](sprint-34-vita-identity-capabilities.md) | **Ready** |
 | 35 | [Vita telemetry live session](sprint-35-vita-telemetry.md) | **Ready** |
 | 36 | [Recorder, replay and target-aware analysis](sprint-36-vita-recorder-analysis.md) | **Ready** |

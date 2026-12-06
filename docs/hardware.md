@@ -47,7 +47,7 @@ onward, this project measures lane B only.
 |---|---|---|---|---|---|---|---|---|---|
 | **Lane B (ours)** | PSP Street (user: 1002) | `054c:01ca` | 10000 | 6.60 `0x06060010` | ARK-5 | 64 MB | 333 / 166 MHz | part. 1 (PSPLink modules) ~750 KiB free; part. 2 ~55 MiB free when idle | `ARKCompatLayer`, `PSPLINK`, `USBHostFS` loaded; external power 4.150 V; `psplink.ini` `pid=0x1CA`, `resetonexit=0` (changed 2026-11-28) |
 | **Lane A (reference)** | PSP-1000 | `054c:01c9` | 11000 | 6.60 `0x06060010` | ARK-4 (reported) | 32 MB | 222 / 111 MHz | part. 1 (PSPLink modules) ~330 KiB free; part. 2 ~24 MiB free when idle | Owned by raylib-psp; not used from this project |
-| **Vita / Phase 9** | PS Vita | `054c:1337` | n/a | TBD | VitaCompanion + tools | TBD | TBD | TBD | UDCD UVC; not a v1 target |
+| **Vita / Phase 9** | PS Vita, model `0x00010000`, firmware 3.70 | `054c:1337` | 192.168.0.109 (DHCP) | 1337 FTP, 1338 command | VitaCompanion 1.11 | TBD | 2026-12-06 | `PSPS00001` agent | UDCD UVC; userland agent writes `ux0:/data/pspstudio` |
 
 Measured with `pspsh` on 2026-11-28:
 

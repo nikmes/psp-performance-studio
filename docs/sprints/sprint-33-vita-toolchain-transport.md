@@ -1,6 +1,6 @@
 # Sprint 33 — Vita toolchain, deploy and transport/privilege spike
 
-> **Status:** Ready · **Phase:** 9 · **Dates:** after Phase 8
+> **Status:** Done · **Phase:** 9 · **Dates:** 2026-12-06
 > **Previous:** Phase 8 · **Next:** Sprint 34 — device identity and capability negotiation
 
 ## Goal
@@ -42,10 +42,10 @@ depends on: **transport** and **privilege**.
 
 | ID | Task | Owner | Size | Depends on | State | Acceptance |
 |---|---|---|---|---|---|---|
-| S33-01 | Hello agent, VPK and deploy | vita | M | Phase 8 | Ready | `target/vita/agent` builds with the Vita preset, packs a VPK, runs on hardware, writes `ux0:data/pspstudio/hello.txt`; the host reads the exact content back over FTP |
-| S33-02 | Transport comparison | vita | M | S33-01 | Ready | all three candidates attempted or explicitly marked unavailable with a reason; the table carries setup, throughput, latency and the 20-run loss count; one candidate is chosen for telemetry and one for deploy |
-| S33-03 | Privilege model and ADR | vita | S | S33-01 | Ready | ADR-0021 (written in this sprint) records the chosen privilege level, what it can and cannot measure, and the security boundary |
-| S33-04 | Identity and environment record | vita | S | S33-01 | Ready | model, firmware, VitaCompanion version, IP/MAC, SDK commit and the exact deploy command recorded in `docs/hardware.md` and the sprint results |
+| S33-01 | Hello agent, VPK and deploy | vita | M | Phase 8 | **Done** | `target/vita/agent` builds with the Vita preset, packs a VPK, runs on hardware, writes `ux0:data/pspstudio/hello.txt`; the host reads the exact content back over FTP |
+| S33-02 | Transport comparison | vita | M | S33-01 | **Done** | all three candidates attempted or explicitly marked unavailable with a reason; the table carries setup, throughput, latency and the 20-run loss count; one candidate is chosen for telemetry and one for deploy |
+| S33-03 | Privilege model and ADR | vita | S | S33-01 | **Done** | ADR-0021 (written in this sprint) records the chosen privilege level, what it can and cannot measure, and the security boundary |
+| S33-04 | Identity and environment record | vita | S | S33-01 | **Done** | model, firmware, VitaCompanion version, IP/MAC, SDK commit and the exact deploy command recorded in `docs/hardware.md` and the sprint results |
 
 ## Out of scope
 
