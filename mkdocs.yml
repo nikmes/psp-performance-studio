@@ -133,6 +133,7 @@ nav:
           - 2026-12-04 UI smoke: measurements/2026-12-04-ui-smoke.md
           - 2026-12-04 Phase 6 gate: measurements/2026-12-04-phase-6-gate.md
           - 2026-12-05 UI live session: measurements/2026-12-05-ui-live-session.md
+          - 2026-12-06 Phase 7 gate: measurements/2026-12-06-phase-7-gate.md
   - Architecture:
       - System architecture: architecture.md
       - Repository structure: repository-structure.md

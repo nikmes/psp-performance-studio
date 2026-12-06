@@ -265,7 +265,7 @@ The memo's proposed stack, retained as the starting point:
 | Development environment | Visual Studio |
 | GUI prototyping | Dear ImGui / ImPlot |
 
-Windows remains the production target; the Qt 6 reference front end was built in Phase 6 and the Win32 shell is Phase 7 ([ADR-0020](decisions/0020-ui-order-model-first.md)). The stack is a proposal, not adopted behavior.
+Windows remains the production target; the Qt 6 reference front end was built in Phase 6 and the Win32 shell was scheduled in Phase 7 but remains blocked without a Windows environment ([ADR-0020](decisions/0020-ui-order-model-first.md)). The stack is a proposal, not adopted behavior.
 
 ## 14. Decisions and open items
 

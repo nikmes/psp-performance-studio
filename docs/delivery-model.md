@@ -27,7 +27,7 @@ If a program phase and a Studio phase disagree, the Studio phase governs this re
 
 **Studio MVP** — a thin diagnostic UI or data-shape spike used to validate that the core snapshots are usable. It is not the production UI and may use Dear ImGui. It exists to catch bad data contracts early.
 
-**Studio UI v1** — the production Windows front end: Win32, Direct2D, DirectWrite, DirectComposition, accessibility, high-DPI and CLI parity. The model and Qt reference front end are Phase 6; the Win32 shell is Phase 7 per [ADR-0020](decisions/0020-ui-order-model-first.md).
+**Studio UI v1** — the production Windows front end: Win32, Direct2D, DirectWrite, DirectComposition, accessibility, high-DPI and CLI parity. The model and Qt reference front end are Phase 6; the Win32 shell is Phase 7 work and is still blocked without a Windows environment ([ADR-0020](decisions/0020-ui-order-model-first.md)).
 
 The program roadmap puts a “Studio MVP” at program phase 4. The maintained Studio plan keeps the full UI at Phase 6. Both are true because they mean different things; this definition resolves the apparent conflict.
 
@@ -90,9 +90,9 @@ This gives an earlier, testable proof and avoids building a UI over an unstable 
 - Windows only for the production UI.
 - One PSP model and one CFW/HEN baseline, expanded after proof.
 - One workload family first, then a small benchmark set.
-- No Remote Screen, plugin API or macOS in v1.
+- No live Remote Screen, Win32 plugin surface or macOS front end in v1; the host plugin API, recorded screen source and release archive exist as Phase 7 extensions.
 - PS Vita is post-v1; the toolchains and abstractions are prepared from Sprint 0.
-- Linux and macOS deferred to Phase 7.
+- The Qt reference front end covers Linux; a macOS production front end remains deferred.
 - Emulator allowed for functional checks only.
 
 ## 8. Updating the model

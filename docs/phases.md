@@ -58,8 +58,8 @@ Phases are sequential gates, not calendar promises. A phase may run some work in
 | 4 | Memory, VFPU, Media Engine, cache | Subsystem views with honest provenance | **Done** |
 | 5 | Graphics lab and benchmarks | Reproducible cross-library comparison and regression gates | **Done** |
 | 6 | UI v1 (model and reference front end) | Toolkit-free model, parity harness and Qt reference front end; Win32 shell moved to Phase 7 | **Done** |
-| 7 | Platforms and extensions | Win32 production shell, Linux/macOS front ends, plugin API, remote execution | **Next** |
-| 8 | Optimization and ecosystem evolution | Verified techniques shipped into PSPSDK and raylib-psp | Not started |
+| 7 | Platforms and extensions | Win32 production shell, Linux/macOS front ends, plugin API, remote execution | **Closed — conditional** |
+| 8 | Optimization and ecosystem evolution | Verified techniques shipped into PSPSDK and raylib-psp | **Next** |
 | 9 | PS Vita target backend | Vita capture, analysis and device-aware UI without forking the core | Not started |
 
 ---

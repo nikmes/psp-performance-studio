@@ -1,6 +1,6 @@
 # Sprint 27 — Plugin API, Remote Screen, installer and the Phase 7 gate
 
-> **Status:** In progress — S27-01..S27-04 done · **Phase:** 7 · **Dates:** after Sprint 26
+> **Status:** Done · **Phase:** 7 · **Dates:** 2026-12-05–2026-12-06
 > **Previous:** [Sprint 26 — Stable C ABI](sprint-26-c-abi.md) · **Next:** Phase 8 — optimisation and ecosystem evolution (or Sprint 25 when a Windows machine exists)
 
 ## Goal
@@ -49,7 +49,7 @@ verified and what is blocked.
 | S27-02 | Sample CSV exporter plugin | host | M | S27-01 | **Done** | CTest `plugin-host` loads `csv-export.so`, passes the counts fixture, and compares the produced CSV against 2 rows: `hot_loop,10,1000` then `light_loop,40,200`; a failure leaves no silent empty file |
 | S27-03 | Screen pane with a recorded source | host | M | S27-02 | **Done** | With a temp sequence of 2 frames, starts at index 0, advances to 1, shows `source=recorded`; without `--screen` the destination is disabled with the reason and the page shows `unavailable` |
 | S27-04 | Installer and release archive | host | S | S27-03 | **Done** | `cpack` produces a TGZ whose listing contains `include/pspstudio/capi/pspstudio.h`, `lib/libpspstudio_capi.a`, `lib/libpspstudio_core.a` and `bin/psp-studio-ui`; a `.sha256` file matches; `cmake --install` unchanged |
-| S27-05 | Phase 7 gate | all | M | S27-04 | Ready | Gate document labels every criterion met / deviation / blocked; RemoteJoy streaming and the Win32 shell are recorded blocked with reasons; no criterion is claimed without evidence |
+| S27-05 | Phase 7 gate | all | M | S27-04 | **Done** | Gate document labels every criterion met / deviation / blocked; RemoteJoy streaming and the Win32 shell are recorded blocked with reasons; no criterion is claimed without evidence |
 
 ## Out of scope
 
@@ -78,11 +78,11 @@ verified and what is blocked.
 
 ## Definition of Done
 
-- [ ] Plugin header, host, sample plugin and tests.
-- [ ] Screen pane with recorded source and unavailable state.
-- [ ] CPack archive and checksum.
-- [ ] Phase 7 gate with blocked rows stated.
-- [ ] `scripts/ci-local.sh` green.
+- [x] Plugin header, host, sample plugin and tests.
+- [x] Screen pane with recorded source and unavailable state.
+- [x] CPack archive and checksum.
+- [x] Phase 7 gate with blocked rows stated.
+- [x] `scripts/ci-local.sh` green.
 
 ## Links
 
