@@ -1,6 +1,6 @@
 # Sprint 34 — Vita device identity and capability negotiation
 
-> **Status:** In progress — S34-01, S34-02 done · **Phase:** 9 · **Dates:** after Sprint 33
+> **Status:** In progress — S34-01..S34-03 done · **Phase:** 9 · **Dates:** after Sprint 33
 > **Previous:** [Sprint 33 — toolchain, deploy, transport](sprint-33-vita-toolchain-transport.md) · **Next:** Sprint 35 — Vita telemetry live session
 
 ## Goal
@@ -66,7 +66,7 @@ that identity, show it, and refuse cross-target comparisons.
 |---|---|---|---|---|---|---|
 | S34-01 | Agent `HELLO_ACK`/`CAPS` files | vita | M | S33-04 | Done 2026-12-06 | agent reads `hello.bin` and writes valid `hello-ack.bin`/`caps.bin` (`device_type=2`, model, firmware, backend, caps); `identity.txt` agrees; no field invented when the device cannot provide it |
 | S34-02 | Host identity reader and `--device` | host | M | S34-01 | Done 2026-12-06 | `psp-studio-cli identity --dir` decodes the files and matches the agent's values; `--device psp` on Vita data fails with a named error; `--device auto` prints Vita |
-| S34-03 | `SESS` trace metadata and manifest | host | M | S34-01 | Ready | `capture --identity` writes a `SESS` record; replay prints `device_type/model/firmware`; a trace without `SESS` still loads; `bench.sh` writes `device_type` and model/firmware |
+| S34-03 | `SESS` trace metadata and manifest | host | M | S34-01 | Done 2026-12-06 | `capture --identity` writes a `SESS` record; replay prints `device_type/model/firmware`; a trace without `SESS` still loads; `bench.sh` writes `device_type` and model/firmware |
 | S34-04 | Comparison guard and tests | host | S | S34-03 | Ready | a PSP-vs-Vita comparison returns `incomparable` with the reason; a same-target comparison still works; doctest/CTest cover identity decode, `SESS` round-trip and the refusal |
 
 ## Out of scope
@@ -103,12 +103,16 @@ that identity, show it, and refuse cross-target comparisons.
   identity; a fresh nonce 7 round-trips through `vita-session-request.sh` →
   `launch` → `vita-fetch-session.sh` → `identity`; `--device psp` exits 1 with
   `device-mismatch` and a missing ack is `hello-ack-missing`.
+- **S34-03 (done):** `capture --identity /tmp/vita-session` on the UI fixture traces
+  replays with `device_type: vita`, `model: PS Vita`, `firmware: 3.70`; the same
+  trace without `--identity` prints no target lines and keeps the same
+  `content_hash`; an invalid identity directory fails before writing a trace.
 - Vita and PSP trace metadata side by side (S34-03).
 - Comparison-guard test output (S34-04).
 
 ## Definition of Done
 
 - [x] Vita identity round-trips through `HELLO_ACK`/`CAPS` files (2026-12-06).
-- [ ] `SESS` metadata recorded and replayable; old traces unchanged.
+- [x] `SESS` metadata recorded and replayable; old traces unchanged (2026-12-06).
 - [ ] Manifest carries `device_type`; mixed comparison refused.
 - [ ] `scripts/ci-local.sh` green; `mkdocs build --strict` passes.

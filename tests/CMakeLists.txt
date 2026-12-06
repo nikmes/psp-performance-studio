@@ -7,6 +7,7 @@ add_executable(
   protocol_payload_test.cpp
   protocol_handshake_test.cpp
   protocol_session_files_test.cpp
+  protocol_session_meta_test.cpp
   trace_roundtrip_test.cpp
   simulator_test.cpp
   live_import_test.cpp

@@ -7,6 +7,7 @@ add_library(
     src/protocol/payload.cpp
     src/protocol/handshake.cpp
     src/protocol/session_files.cpp
+    src/protocol/session_meta.cpp
     src/trace/trace.cpp
     src/trace/live_import.cpp
     src/trace/retention.cpp

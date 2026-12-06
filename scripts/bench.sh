@@ -48,6 +48,15 @@ if [ "$lane" = "a" ]; then
   export BENCH_CFW="${BENCH_CFW:-ARK-4}"
 fi
 source scripts/bench-env.sh
+if [ -n "${BENCH_IDENTITY_DIR:-}" ]; then
+  identity_text="$BENCH_IDENTITY_DIR/identity.txt"
+  [ -f "$identity_text" ] || { echo "bench: no identity.txt in $BENCH_IDENTITY_DIR" >&2; exit 2; }
+  BENCH_DEVICE_TYPE=${BENCH_DEVICE_TYPE:-$(sed -n 's/^device_type=//p' "$identity_text" | head -n1)}
+  BENCH_FIRMWARE=${BENCH_FIRMWARE:-$(sed -n 's/^firmware=//p' "$identity_text" | head -n1)}
+  if [ -z "$bench_model_set" ]; then
+    BENCH_MODEL=$(sed -n 's/^model=//p' "$identity_text" | head -n1)
+  fi
+fi
 commit=$(git rev-parse --short HEAD 2>/dev/null || true)
 [ -n "$commit" ] || { echo "bench: no git commit; refusing to write a result" >&2; exit 2; }
 toolchain=$(psp-gcc --version 2>/dev/null | head -1 || echo unknown)
@@ -130,7 +139,9 @@ for run in $(seq 1 "$runs"); do
     echo "p50_frame_us=$frame"
     echo "p50_preswap_us=$preswap"
     echo "p50_swap_us=$swap"
+    echo "device_type=${BENCH_DEVICE_TYPE:-1}"
     echo "model=$BENCH_MODEL"
+    [ -n "${BENCH_FIRMWARE:-}" ] && echo "firmware=$BENCH_FIRMWARE"
     echo "cfw=$BENCH_CFW"
     echo "toolchain=$toolchain"
     echo "library=$([ "$adapter" = "raylib" ] && echo raylib || echo pspsdk)"

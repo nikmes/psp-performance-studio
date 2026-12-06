@@ -117,10 +117,31 @@ exit=1
 
 The nonce is echoed, so the answer belongs to the request that was just made.
 
+## `SESS` in a trace (S34-03)
+
+```text
+$ psp-studio-cli capture --frame-times tests/fixtures/ui/frames.txt \
+    --identity /tmp/vita-session --output /tmp/vita-trace.psptrace
+$ psp-studio-cli replay /tmp/vita-trace.psptrace
+  content_hash: 97771d9e2dfca15b
+  device_type: vita
+  model: PS Vita
+  firmware: 3.70
+```
+
+The same capture without `--identity` prints no target lines and yields the same
+`content_hash`: the record lives in the opaque metadata block, so measured
+content is unchanged and a trace without it still loads. An invalid identity
+directory (`/tmp/vita-bad`) fails with `capture: identity: hello-ack-missing: …`
+before a trace is written.
+
+`scripts/bench.sh` writes `device_type` (default 1) and, with
+`BENCH_IDENTITY_DIR`, the identity's `device_type`, `model` and `firmware`.
+
 ## Conclusion
 
-The file handshake works on hardware in both directions and fails closed. The
-trace and manifest records are S34-03; the comparison guard is S34-04.
+The file handshake works on hardware in both directions and fails closed, and
+the identity reaches traces and manifests. The comparison guard is S34-04.
 
 ## Host commands used
 

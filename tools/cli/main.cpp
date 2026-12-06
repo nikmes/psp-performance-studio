@@ -15,6 +15,7 @@
 #include "pspstudio/protocol/frame.hpp"
 #include "pspstudio/protocol/payload.hpp"
 #include "pspstudio/protocol/session_files.hpp"
+#include "pspstudio/protocol/session_meta.hpp"
 #include "pspstudio/sim/simulator.hpp"
 #include "pspstudio/trace/live_import.hpp"
 #include "pspstudio/ge/list_file.hpp"
@@ -47,6 +48,9 @@ Usage:
                                   joined to windows by index.
   psp-studio-cli capture --simulator --output <file> [--duration 10s]
                          [--seed 1] [--rate 60] [--drop-every <n>]
+  psp-studio-cli capture ... [--identity <dir>]
+                                  Embed the session identity (SESS record) read
+                                  from a fetched session directory.
   psp-studio-cli replay <file> --summary
   psp-studio-cli identity-request --dir <dir> [--nonce N]
                                   Write hello.bin for the target agent.
@@ -94,12 +98,32 @@ bool take_value(const std::vector<std::string>& args, std::size_t index, std::st
   return true;
 }
 
-int import_frames(const std::string& frames_path, const std::string& output, bool pin);
+/// Text lines first, then the binary session record, separated by a newline so
+/// the records stay findable inside the opaque metadata block.
+std::vector<std::byte> metadata_bytes(std::string_view text,
+                                      const std::vector<std::byte>& session_meta) {
+  std::vector<std::byte> out;
+  out.reserve(text.size() + session_meta.size() + 1);
+  for (const char ch : text) {
+    out.push_back(static_cast<std::byte>(ch));
+  }
+  if (!session_meta.empty() && (out.empty() || out.back() != std::byte{'\n'})) {
+    out.push_back(std::byte{'\n'});
+  }
+  out.insert(out.end(), session_meta.begin(), session_meta.end());
+  return out;
+}
+
+int import_frames(const std::string& frames_path, const std::string& output, bool pin,
+                  const std::vector<std::byte>& session_meta);
 int import_frame_times(const std::string& path, const std::string& output, bool pin,
-                       const std::string& ge_lists);
-int import_samples(const std::string& path, const std::string& output);
+                       const std::string& ge_lists,
+                       const std::vector<std::byte>& session_meta);
+int import_samples(const std::string& path, const std::string& output,
+                   const std::vector<std::byte>& session_meta);
 int run_live(const std::string& directory, const std::string& output, std::uint64_t duration_us,
-             const pspstudio::trace::RetentionPolicy& retention, bool pin);
+             const pspstudio::trace::RetentionPolicy& retention, bool pin,
+             const std::vector<std::byte>& session_meta);
 
 int run_capture(const std::vector<std::string>& args) {
   Options options;
@@ -109,6 +133,7 @@ int run_capture(const std::vector<std::string>& args) {
   std::string frame_times;
   std::string ge_lists;
   std::string watch;
+  std::string identity_dir;
   bool simulator = false;
   bool pin = false;
   pspstudio::trace::RetentionPolicy retention;
@@ -135,6 +160,9 @@ int run_capture(const std::vector<std::string>& args) {
       ++i;
     } else if (arg == "--watch" && take_value(args, i, value)) {
       watch = value;
+      ++i;
+    } else if (arg == "--identity" && take_value(args, i, value)) {
+      identity_dir = value;
       ++i;
     } else if (arg == "--retain-size" && take_value(args, i, value)) {
       const auto bytes = pspstudio::trace::parse_size(value);
@@ -179,21 +207,34 @@ int run_capture(const std::vector<std::string>& args) {
     std::cerr << "capture: --output is required\n";
     return kExitUsage;
   }
+
+  std::vector<std::byte> session_meta;
+  if (!identity_dir.empty()) {
+    pspstudio::protocol::SessionIdentity identity;
+    const auto load = pspstudio::protocol::load_session_identity(identity_dir, identity);
+    if (!load.ok) {
+      std::cerr << "capture: identity: " << load.code << ": " << load.detail << "\n";
+      return kExitFailure;
+    }
+    session_meta = pspstudio::protocol::encode_session_meta_record(
+        pspstudio::protocol::session_meta_from_identity(identity));
+  }
+
   if (!samples_path.empty()) {
-    return import_samples(samples_path, output);
+    return import_samples(samples_path, output, session_meta);
   }
   if (!ge_lists.empty() && frame_times.empty()) {
     std::cerr << "capture: --ge-lists needs --frame-times to join against\n";
     return kExitUsage;
   }
   if (!frame_times.empty()) {
-    return import_frame_times(frame_times, output, pin, ge_lists);
+    return import_frame_times(frame_times, output, pin, ge_lists, session_meta);
   }
   if (!watch.empty()) {
-    return run_live(watch, output, options.duration_us, retention, pin);
+    return run_live(watch, output, options.duration_us, retention, pin, session_meta);
   }
   if (!frames.empty()) {
-    return import_frames(frames, output, pin);
+    return import_frames(frames, output, pin, session_meta);
   }
   if (!simulator) {
     std::cerr << "capture: pass --simulator, --frames <file> or --watch <dir>\n";
@@ -202,11 +243,7 @@ int run_capture(const std::vector<std::string>& args) {
 
   const std::string metadata = "source=simulator\nseed=" + std::to_string(options.seed) +
                                "\nrate_hz=" + std::to_string(options.rate_hz) + "\n";
-  std::vector<std::byte> meta_bytes;
-  meta_bytes.reserve(metadata.size());
-  for (const char ch : metadata) {
-    meta_bytes.push_back(static_cast<std::byte>(ch));
-  }
+  const auto meta_bytes = metadata_bytes(metadata, session_meta);
   const auto created = static_cast<std::uint64_t>(
       std::chrono::duration_cast<std::chrono::microseconds>(
           std::chrono::system_clock::now().time_since_epoch())
@@ -253,7 +290,8 @@ std::vector<std::byte> read_file_bytes(const std::string& path) {
   return out;
 }
 
-int import_frames(const std::string& frames_path, const std::string& output, bool pin) {
+int import_frames(const std::string& frames_path, const std::string& output, bool pin,
+                  const std::vector<std::byte>& session_meta) {
   const auto bytes = read_file_bytes(frames_path);
   if (bytes.empty()) {
     std::cerr << "capture: cannot read " << frames_path << "\n";
@@ -268,10 +306,7 @@ int import_frames(const std::string& frames_path, const std::string& output, boo
   }
 
   const std::string metadata = "source=frames\nframes_file=" + frames_path + "\n";
-  std::vector<std::byte> meta_bytes;
-  for (const char ch : metadata) {
-    meta_bytes.push_back(static_cast<std::byte>(ch));
-  }
+  const auto meta_bytes = metadata_bytes(metadata, session_meta);
 
   pspstudio::trace::Writer writer(output, meta_bytes, 0, 0);
   if (!writer.open(error)) {
@@ -300,12 +335,9 @@ int import_frames(const std::string& frames_path, const std::string& output, boo
 /// Watches a directory of frames and appends them to a trace as they arrive.
 int run_live(const std::string& directory, const std::string& output,
              std::uint64_t duration_us, const pspstudio::trace::RetentionPolicy& retention,
-             bool pin) {
+             bool pin, const std::vector<std::byte>& session_meta) {
   const std::string metadata = "source=live\nwatch_dir=" + directory + "\n";
-  std::vector<std::byte> meta_bytes;
-  for (const char ch : metadata) {
-    meta_bytes.push_back(static_cast<std::byte>(ch));
-  }
+  const auto meta_bytes = metadata_bytes(metadata, session_meta);
 
   pspstudio::trace::LiveImporter importer(directory, output, meta_bytes);
   std::string error;
@@ -433,7 +465,8 @@ std::vector<std::byte> frame_payload(const pspstudio::trace::FrameTime& frame) {
 }
 
 int import_frame_times(const std::string& path, const std::string& output, bool pin,
-                       const std::string& ge_lists) {
+                       const std::string& ge_lists,
+                       const std::vector<std::byte>& session_meta) {
   const auto bytes = read_file_bytes(path);
   if (bytes.empty()) {
     std::cerr << "capture: cannot read " << path << "\n";
@@ -470,8 +503,7 @@ int import_frame_times(const std::string& path, const std::string& output, bool 
     metadata += "lists=" + std::to_string(lists.lists.size()) +
                 "\nlists_malformed=" + std::to_string(lists.malformed) + "\n";
   }
-  std::vector<std::byte> meta_bytes;
-  for (const char ch : metadata) meta_bytes.push_back(static_cast<std::byte>(ch));
+  const auto meta_bytes = metadata_bytes(metadata, session_meta);
 
   pspstudio::trace::Writer writer(output, meta_bytes, 0, 0);
   if (!writer.open(error)) {
@@ -535,7 +567,8 @@ int import_frame_times(const std::string& path, const std::string& output, bool 
   return 0;
 }
 
-int import_samples(const std::string& path, const std::string& output) {
+int import_samples(const std::string& path, const std::string& output,
+                   const std::vector<std::byte>& session_meta) {
   const auto bytes = read_file_bytes(path);
   if (bytes.empty()) {
     std::cerr << "capture: cannot read " << path << "\n";
@@ -554,8 +587,7 @@ int import_samples(const std::string& path, const std::string& output) {
 
   const std::string metadata = "source=sampler\nrate_hz=" + std::to_string(file->rate_hz) +
                                "\ndropped=" + std::to_string(file->dropped) + "\n";
-  std::vector<std::byte> meta_bytes;
-  for (const char ch : metadata) meta_bytes.push_back(static_cast<std::byte>(ch));
+  const auto meta_bytes = metadata_bytes(metadata, session_meta);
 
   pspstudio::trace::Writer writer(output, meta_bytes, 0, 0);
   if (!writer.open(error)) {
@@ -769,6 +801,14 @@ int run_replay(const std::vector<std::string>& args) {
   }
   static_cast<void>(summary);  // accepted for compatibility; replay always summarises
   std::cout << pspstudio::trace::format_summary(path, result);
+  const auto session = pspstudio::protocol::find_session_meta(reader->info().metadata);
+  if (session.has_value()) {
+    std::cout << "  device_type: "
+              << pspstudio::protocol::device_type_name(session->device_type) << "\n";
+    std::cout << "  model: " << session->model << "\n";
+    std::cout << "  firmware: "
+              << (session->firmware.empty() ? "(unavailable)" : session->firmware) << "\n";
+  }
   return 0;
 }
 
