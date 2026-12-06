@@ -1,7 +1,25 @@
 # Sprint 29 — VFPU math and loader copy in raylib-psp
 
-> **Status:** Ready · **Phase:** 8 · **Dates:** after Sprint 28
+> **Status:** On hold — waiting for raylib-psp to finalize its current phases · **Phase:** 8 · **Dates:** written 2026-12-06
 > **Previous:** [Sprint 28 — SDK instrumentation package](sprint-28-sdk-instrumentation.md) · **Next:** Sprint 30 — raylib-psp game features
+
+## Hold (2026-12-06)
+
+Studio stops here until raylib-psp finishes its own in-flight phases. The
+checkout is being actively changed by that project's Phase 11 (sprints
+052–059, 071–074) and Phase 13 (sample porting), and this sprint would execute
+P11-S5 — the same tasks. Starting now would duplicate work, measure a moving
+tree and risk staging conflicts in someone else's repository.
+
+**Re-open when all of these hold:**
+
+1. raylib-psp's phase index marks Phase 11 closed (or at minimum P11-S5 closed
+   by that project), and Phase 12/13 have reached a stable point.
+2. `git -C /home/psp/raylib-psp status` is clean at a recorded commit.
+3. No other worker is active on the checkout.
+
+Then re-review this sprint against the new pin, re-run S29-01's reproduction,
+and only then continue.
 
 ## Goal
 
