@@ -1,7 +1,19 @@
 # Sprint 29 — VFPU math and loader copy in raylib-psp
 
-> **Status:** On hold — waiting for raylib-psp to finalize its current phases · **Phase:** 8 · **Dates:** written 2026-12-06
-> **Previous:** [Sprint 28 — SDK instrumentation package](sprint-28-sdk-instrumentation.md) · **Next:** Sprint 30 — raylib-psp game features
+> **Status:** Superseded — raylib-psp closed P11-S5 itself · **Phase:** 8 · **Dates:** written 2026-12-06
+
+## Superseded (2026-12-06)
+
+raylib-psp finished active development on 2026-12-06. At commit
+`57192548` its Phase 11 is **done**: 052–054 closed, 055 at 6/7 (one task
+parked with a reason), and **056 (P11-S5) closed 6/6** — the exact tasks this
+sprint planned. The checkout is clean.
+
+Every task below was therefore delivered upstream. We do not re-run it; doing
+so would duplicate work and measure a tree that no longer changes. The useful
+work left is on our side: verify the final pin, record provenance, and turn
+the upstream results into our optimization catalog and regression baseline —
+see the revised Phase 8 sequencing.
 
 ## Hold (2026-12-06)
 
