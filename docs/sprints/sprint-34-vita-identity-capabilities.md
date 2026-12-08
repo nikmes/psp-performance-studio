@@ -69,6 +69,15 @@ that identity, show it, and refuse cross-target comparisons.
 | S34-03 | `SESS` trace metadata and manifest | host | M | S34-01 | Done 2026-12-06 | `capture --identity` writes a `SESS` record; replay prints `device_type/model/firmware`; a trace without `SESS` still loads; `bench.sh` writes `device_type` and model/firmware |
 | S34-04 | Comparison guard and tests | host | S | S34-03 | Ready | a PSP-vs-Vita comparison returns `incomparable` with the reason; a same-target comparison still works; doctest/CTest cover identity decode, `SESS` round-trip and the refusal |
 
+**Realignment (2026-12-08).** S34-03 landed the prerequisites this task was written against:
+`core/include/pspstudio/protocol/session_meta.hpp` (the `SESS` record), `scripts/bench.sh` writing
+`device_type` and the identity's model/firmware, and the measurement record. The guard can therefore read
+`device_type` from the benchmark manifest rows and, when present, from a trace's `SESS` metadata — no new host
+option is needed for the comparison itself. The transport facts are as ADR-0021 recorded: FTP file channel,
+fixed nonce 0 for v1, `--device auto|psp|vita`. Touch points: `core/src/analysis/bench_results.cpp`
+(manifest parse and verdict), `tools/cli/main.cpp` (comparison output), `platform/linux/main.cpp` (Benchmarks
+view), `tests/` for the refusal and same-target cases.
+
 ## Out of scope
 
 - Telemetry streams and frame capture; Sprint 35.
