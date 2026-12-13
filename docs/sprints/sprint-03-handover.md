@@ -1,8 +1,11 @@
 # Sprint 3 — Handover
 
-> **Status:** Living · **Last updated:** 2026-11-28
+> **Status:** Historical · **Last updated:** 2026-11-28
 > **For:** the next agent picking this up cold
 > **Sprint:** [3 — Live channel and handshake](sprint-03-live-channel.md) · **Phase:** 1
+>
+> The environment notes and traps below still apply. For the current state and what is next, use
+> [`docs/status.md`](../status.md); this file's "what is left" reflects Sprint 3.
 
 Read this file end to end before touching anything. It contains the rules, the
 environment, the traps that cost us time, and exactly what is left.
