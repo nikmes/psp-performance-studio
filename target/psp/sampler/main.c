@@ -262,38 +262,60 @@ static int sampler_thread(SceSize args, void *argp) {
 
   const long long start = sceKernelGetSystemTimeWide();
   const long long duration_us = (long long)g_duration_ms * 1000;
-  while (sceKernelGetSystemTimeWide() - start < duration_us) {
-    while (g_tail != g_head) {
+  unsigned char batch[8 * 256];
+  unsigned int written = 0;
+  int ended = 0;
+  while (!ended) {
+    int n = 0;
+    while ((g_tail != g_head) && (n < 256)) {
       const Sample *sample = &g_ring[g_tail];
-      unsigned char record[8];
+      unsigned char *record = batch + n * 8;
       put_u32(record, sample->epc);
       record[4] = sample->mode;
       record[5] = sample->flags;
       record[6] = 0;
       record[7] = 0;
-      sceIoWrite(fd, record, sizeof(record));
       g_tail = (g_tail + 1) % RING;
+      ++n;
     }
-    sceKernelDelayThread(10 * 1000);
+    if (n > 0) {
+      sceIoWrite(fd, batch, (SceSize)(n * 8));
+      written += (unsigned int)n;
+    }
+    if (sceKernelGetSystemTimeWide() - start >= duration_us) {
+      ended = 1;
+    } else if (n == 0) {
+      sceKernelDelayThread(10 * 1000);
+    }
   }
 
   g_running = 0;
   sceKernelSetAlarm(0, 0, 0);
+  /* Let an in-flight alarm handler finish before the final drain so the record
+   * count always equals the bytes written. */
+  sceKernelDelayThread(2 * 1000);
   while (g_tail != g_head) {
-    const Sample *sample = &g_ring[g_tail];
-    unsigned char record[8];
-    put_u32(record, sample->epc);
-    record[4] = sample->mode;
-    record[5] = sample->flags;
-    record[6] = 0;
-    record[7] = 0;
-    sceIoWrite(fd, record, sizeof(record));
-    g_tail = (g_tail + 1) % RING;
+    int n = 0;
+    while ((g_tail != g_head) && (n < 256)) {
+      const Sample *sample = &g_ring[g_tail];
+      unsigned char *record = batch + n * 8;
+      put_u32(record, sample->epc);
+      record[4] = sample->mode;
+      record[5] = sample->flags;
+      record[6] = 0;
+      record[7] = 0;
+      g_tail = (g_tail + 1) % RING;
+      ++n;
+    }
+    if (n > 0) {
+      sceIoWrite(fd, batch, (SceSize)(n * 8));
+      written += (unsigned int)n;
+    }
   }
 
   sceIoLseek(fd, 20, PSP_SEEK_SET);
   unsigned char counts[8];
-  put_u32(counts, g_samples);
+  put_u32(counts, written);
   put_u32(counts + 4, g_dropped);
   sceIoWrite(fd, counts, sizeof(counts));
   sceIoClose(fd);
