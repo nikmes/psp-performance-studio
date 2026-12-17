@@ -112,3 +112,21 @@ Profile build: `FRAMES=0 VSYNC=1 PSP_PROFILE_SELF=1`; module `psp_2d_storm_stree
 - `vsync0_run1.log`, `vsync0_run2.log` — `avg=15.453/15.436`, `work=15.371/15.356`.
 - `profile1/hotpaths.txt`, `profile1/samples.bin`, `profile1/meta.txt`,
   `profile1/summary.txt` — sampler run, 4933 samples, 100 % user attribution.
+
+## Sprint 134 follow-up (2026-12-17) — result
+
+Measured on PSP Street (Lane B, lib `eec74419…`, driver `b63`), two runs per arm:
+
+| stage | VSYNC=0 work | notes |
+|---|---|---|
+| baseline (T0) | 15.369 / 15.360 ms | VSYNC=1 20.487/20.486 ms, work 15.142/15.147; profile 4932/3694 user |
+| T1 cull transform cache | 13.915 / 13.912 ms | `rlpspNativeGetCull2D`, capture 0 diff |
+| T2 pinned no-copy sprite batch | 11.970 / 11.975 ms | `pspguDrawSpritesPinned`, capture 0 diff |
+| T4/T5/T6 demo culling + trig/audio | **8.450 / 8.450 ms** | −45.0 % from baseline; VSYNC=1 16.789/16.790 ms, 59.6 fps; capture 0 diff |
+| T5 `TRIG_VFPU=1` arm | 7.972 / 7.977 ms | −48.1 %; capture pixel diff 0/130560 |
+
+Final profile: 4882 samples (2604 user, 2278 kernel, 1 unknown), `DrawRectanglePro` 53.0 % of user,
+`fillAudioBuffer` 4.8 %, `DrawRectangle` 4.7 %, `drawSkylineTile` 4.1 %, `drawRain` 3.8 %; `memcpy`
+and `lrintf` no longer in the top paths. Gates: `basic_shapes`/`batch_check` captures 0 diff,
+`psp_showcase` `FBHASH 86b1e3c2` and capture 0 diff, `light2d_probe` PASS. Evidence under
+`/home/psp/evidence/p7s8/`.
